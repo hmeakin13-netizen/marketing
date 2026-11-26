@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { syncGhlIfStale } from "@/lib/ghl";
 import { StaffNav, type NavItem } from "@/components/staff/StaffNav";
 import { loadQuestions } from "@/components/staff/HarryQuestions";
+import { countOpenAiFlags } from "@/lib/staff/flags-ai";
 
 export const dynamic = "force-dynamic";
 
@@ -32,7 +33,9 @@ export default async function StaffLayout({ children }: { children: React.ReactN
   );
   if (me.role === "closer") items.push({ href: "/contracts", label: "Contracts", icon: "✒", group: "Sales" });
   if (manager) {
+    const openFlags = await countOpenAiFlags(createAdminClient());
     items.push(
+      { href: "/ad-maker/flags", label: "Flags", icon: "⚑", group: "AI team", badge: openFlags },
       { href: "/ads", label: "Ads", icon: "▤", group: "AI team" },
       { href: "/ad-maker", label: "Rules", icon: "⚖", group: "AI team", indent: true, under: "/ads" },
       { href: "/ad-maker/learnings", label: "Learnings", icon: "✦", group: "AI team", indent: true, under: "/ads" },
