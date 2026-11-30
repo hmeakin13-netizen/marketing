@@ -19,6 +19,12 @@ This is how we write and run the Meta ads that get homeowner enquiries for trade
 - **Don't touch it for 3 days after a change.** Every edit (creative, form, targeting, placement) sends ads back to review and restarts learning. Make all your changes at once, then leave it.
 - **Late November (Black Friday) costs about 40% more to reach people.** Don't judge new tests that week, and consider cutting spend on Black Friday itself.
 
+### Added 30 Nov 2026 (ideas taken from a US Meta ads creator, checked against our numbers)
+- **One prospecting ad set per client, 4 to 6 creatives that really differ** (different hook, format or person). Not 20: at £20 a day most would never get spend. Keep the retarget ad set separate.
+- **Raw beats polished.** Add a selfie-style talking-head clip (the owner on the job, 15 to 25 seconds, filmed on a phone) to each ad set as one creative. Keep burned-in captions: most people watch with the sound off, and captioned video beat images on every client.
+- **No deliberate typos.** Homeowners need to trust a trade before giving their number.
+- Apex own ads: once the roofer video test has run, merge down to two ad sets (prospecting with all creatives, plus retarget).
+
 ## 2. Rules (never break these)
 
 1. **Real photos and real footage only.** No AI images, AI video or stock footage pretending to be the client's work.
