@@ -33,6 +33,14 @@
       "go_live": "auto",
       "daily_budget": 20,
       "notes": "Landscaper, West Midlands (Birmingham, Worcestershire). Joined Nov 2026. Retainer starts when the campaign is live: go-live = first day of spend (worked out automatically)."
+    },
+    {
+      "name": "JRP Landscape & Gardening",
+      "ad_account_id": "act_1680769110495873",
+      "guarantee": "30_in_60",
+      "go_live": "auto",
+      "daily_budget": 20,
+      "notes": "Jamie Ryder-Phillips, Newbury RG14. Tree felling, trimming and pruning from the ground, hedge cutting, fencing (no climbing until after his course 24-26 Feb 2027). Not live yet: go-live = first day of spend (worked out automatically)."
     }
   ]
 }
