@@ -60,6 +60,9 @@ export function computeStats(
   };
   const booked = calls.filter((c) => {
     if (!inRange(c.booked_at, from, to)) return false;
+    // Bookings synced from the GoHighLevel calendar carry the setter who made them, and their
+    // source is the ad campaign, so those count by setter. Older Calendly bookings count by name.
+    if (c.ghl_event_id) return mine(c);
     const viaSource = bookedBySource(c);
     return viaSource === null ? mine(c) : viaSource;
   }).length;

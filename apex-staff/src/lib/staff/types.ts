@@ -16,6 +16,8 @@ export interface StaffRow {
   full_name: string;
   role: StaffRole;
   active: boolean;
+  /** A setter Harry has let see their own KPI card (never anyone else's). */
+  sees_own_kpis?: boolean;
   calendly_email: string | null;
   /** GoHighLevel user id, so the Call Grader credits their calls to them. */
   ghl_user_id: string | null;
@@ -33,6 +35,8 @@ export interface CallRow {
   lead_email: string | null;
   lead_phone: string | null;
   source: string | null;
+  /** Set when the booking came from the GoHighLevel calendar. */
+  ghl_event_id?: string | null;
   setter_id: string | null;
   closer_id: string | null;
   booked_at: string;

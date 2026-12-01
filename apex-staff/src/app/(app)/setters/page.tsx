@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { requireRole } from "@/lib/staff/auth";
+import { redirect } from "next/navigation";
+import { requireStaff } from "@/lib/staff/auth";
 import { loadCore } from "@/lib/staff/data";
 import { fmtDate, fmtDateTime, todayIso } from "@/lib/staff/dates";
 import { pct } from "@/lib/staff/metrics";
@@ -27,26 +28,33 @@ function weekLine(w: WeekScore) {
   return `${w.passed} of ${w.total} checks${w.excusedDays ? `, ${w.excusedDays} day${w.excusedDays === 1 ? "" : "s"} ran out of leads` : ""}`;
 }
 
-/** Harry's scorecard: each setter against their own targets and the playbook. Only the admin can open it. */
+/**
+ * Harry's scorecard: each setter against their own targets and the playbook.
+ * A setter Harry has switched it on for sees their own card only: never another setter, never the replace warning.
+ */
 export default async function SetterKpisPage() {
-  const { supabase } = await requireRole("admin");
+  const { supabase, me } = await requireStaff();
+  const admin = me.role === "admin";
+  if (!admin && !(me.role === "setter" && me.sees_own_kpis)) redirect("/");
   const today = todayIso();
   const since = new Date(`${weekStart(today)}T00:00:00Z`);
   since.setUTCDate(since.getUTCDate() - 15);
   const { staff, calls } = await loadCore(supabase, since);
-  const setters = staff.filter((s) => s.active && s.role === "setter");
+  const setters = staff.filter((s) => s.active && s.role === "setter" && (admin || s.id === me.id));
   const reports = await loadSetterReports(supabase, setters, calls, today);
   const anyMisses = reports.some((r) => r.missesAvailable);
 
   return (
     <>
       <PageHeader
-        title="Setter KPIs"
-        subtitle={`Each setter against their own targets, Monday to Saturday: ${TARGETS.dials} dials, ${TARGETS.conversations} conversations, ${TARGETS.booked} calls booked, no overdue tasks. Only you can see this page.`}
+        title={admin ? "Setter KPIs" : "My KPIs"}
+        subtitle={`Each setter against their own targets, Monday to Saturday: ${TARGETS.dials} dials, ${TARGETS.conversations} conversations, ${TARGETS.booked} calls booked, no overdue tasks. ${admin ? "Only you can see this page, plus any setter you have let see their own card." : "Only you and Harry can see your numbers."}`}
         action={
-          <Link href="/setters/activity" className="text-sm font-medium text-emerald-400 hover:text-emerald-300">
-            Raw activity →
-          </Link>
+          admin ? (
+            <Link href="/setters/activity" className="text-sm font-medium text-emerald-400 hover:text-emerald-300">
+              Raw activity →
+            </Link>
+          ) : undefined
         }
       />
       {reports.length === 0 ? <Card><p className="text-sm text-zinc-400">No active setters.</p></Card> : null}
@@ -63,7 +71,7 @@ export default async function SetterKpisPage() {
           <div key={r.setter.id} className="mb-10">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
               <h2 className="text-lg font-semibold text-white">{r.setter.full_name}</h2>
-              {r.replace ? <Badge tone="bad">Consider replacing: {r.replace}</Badge> : null}
+              {admin && r.replace ? <Badge tone="bad">Consider replacing: {r.replace}</Badge> : null}
             </div>
 
             <div className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">

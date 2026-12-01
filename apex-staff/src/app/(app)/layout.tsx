@@ -22,6 +22,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
     { href: "/call-grades", label: "Call grades", icon: "★", group: "Sales" },
   ];
   if (me.role === "admin") items.push({ href: "/setters", label: "Setter KPIs", icon: "⇄", group: "Sales" });
+  if (me.role === "setter" && me.sees_own_kpis) items.push({ href: "/setters", label: "My KPIs", icon: "⇄", group: "Sales" });
   if (me.role === "setter" || manager) items.push({ href: "/report", label: "End of day report", icon: "✍", group: "Sales" });
   items.push(
     { href: "/attention", label: "Needs attention", icon: "⚑", group: "Sales" },
