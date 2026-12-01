@@ -31,7 +31,31 @@
       "mcp__claude-code-remote__send_later",
       "mcp__claude-code-remote__create_trigger",
       "mcp__claude-code-remote__update_trigger",
-      "mcp__claude-code-remote__delete_trigger"
+      "mcp__claude-code-remote__delete_trigger",
+      "mcp__claude-code-remote__get_trigger",
+      "mcp__claude-code-remote__list_triggers",
+      "mcp__claude-code-remote__fire_trigger",
+      "mcp__claude-code-remote__read_documentation",
+      "mcp__claude-code-remote__send_message",
+      "mcp__claude-code-remote__list_sessions",
+      "mcp__claude-code-remote__get_session",
+      "mcp__Google_Calendar__*",
+      "mcp__ElevenLabs-eb404e26__*",
+      "mcp__Higgsfield__*",
+      "mcp__Higgsfield_AI__*",
+      "mcp__Notion__*",
+      "Bash",
+      "Read",
+      "Edit",
+      "Write",
+      "Glob",
+      "Grep",
+      "WebFetch",
+      "WebSearch",
+      "SendUserFile"
+    ],
+    "ask": [
+      "Bash(git push:*)"
     ]
   }
 }
