@@ -13,6 +13,8 @@ export interface OfferTier {
   min_term_months: number;
   notice_days: number;
   extras: string | null;
+  /** A trial tier ends after this many leads; null for a normal paid tier. */
+  trial_leads?: number | null;
 }
 
 export interface ContractDetails {
@@ -49,6 +51,7 @@ const longDate = (iso: string) =>
 
 /** One-line summary of what a tier includes, for pickers and client cards. */
 export function tierSummary(t: OfferTier): string {
+  if (t.trial_leads) return [`free until ${t.trial_leads} leads`, `ad spend from ${gbp(t.min_daily_ad_spend)} a day`, "then Growth or Pro", "no guarantee", "no exclusive area"].join(" · ");
   return [
     `${gbp(t.monthly_fee)} a month`,
     `ad spend from ${gbp(t.min_daily_ad_spend)} a day`,

@@ -7,7 +7,7 @@ import type { RetainerClient } from "@/lib/staff/types";
 import { minimumTermEnd, type OfferTier } from "@/lib/staff/contracts";
 import { SubmitButton } from "@/components/staff/SubmitButton";
 import { Badge, Card, Field, Notice, PageHeader, SectionTitle, Stat, btnPrimary, inputCls } from "@/components/staff/ui";
-import { markClientLeft, setClientLive, updateClientRecord } from "./actions";
+import { markClientLeft, setClientLive, updateClientRecord, upgradeFromTrial } from "./actions";
 
 export const metadata = { title: "Clients | Apex Team" };
 
@@ -32,13 +32,15 @@ const ordinal = (d: number) => `${d}${[1, 21, 31].includes(d) ? "st" : [2, 22].i
 /** One card per client. The money detail (commission, pauses, payment dates) lives on Billing details. */
 export default async function ClientsPage({ searchParams }: { searchParams: { ok?: string; error?: string } }) {
   const { supabase } = await requireRole("admin");
-  const [{ data: profileData }, { data: retainerData }, { data: contactData }, { data: tierData }, { data: contractData }] = await Promise.all([
+  const [{ data: profileData }, { data: retainerData }, { data: contactData }, { data: tierData }, { data: contractData }, { data: trialData }] = await Promise.all([
     supabase.from("ad_client_profiles").select("*").neq("trade", "agency").order("client_name"),
     supabase.from("retainer_clients").select("*"),
     supabase.from("care_contacts").select("client_name, contact_name, ghl_contact_id"),
     supabase.from("offer_tiers").select("*").order("sort"),
     supabase.from("contracts").select("client_name, status").neq("status", "ended"),
+    supabase.rpc("trial_lead_counts"),
   ]);
+  const trialOf = new Map(((trialData ?? []) as { client_name: string; target: number; leads: number }[]).map((t) => [t.client_name, t]));
   const tiers = (tierData ?? []) as OfferTier[];
   const tierOf = new Map(tiers.map((t) => [t.key, t]));
   const signed = new Set((contractData ?? []).filter((c) => c.status === "signed").map((c) => c.client_name as string));
@@ -80,6 +82,8 @@ export default async function ClientsPage({ searchParams }: { searchParams: { ok
     const termEnd = tier && r ? minimumTermEnd(tier, r.start_date) : null;
     const inMinimum = Boolean(termEnd && termEnd > today);
     const missing = checks.filter(([, ok]) => !ok).length;
+    const trial = tier?.trial_leads ? { target: tier.trial_leads, leads: trialOf.get(p.client_name)?.leads ?? 0 } : null;
+    const trialDone = Boolean(trial && trial.leads >= trial.target);
     return (
       <Card key={p.client_name}>
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -88,6 +92,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: { ok
               {p.client_name}
               <Badge tone={p.status === "live" ? "good" : "info"}>{p.status === "live" ? "live" : "setting up"}</Badge>
               {tier ? <Badge>{tier.name}</Badge> : null}
+              {trial ? <Badge tone={trialDone ? "warn" : "info"}>{trial.leads}/{trial.target} leads</Badge> : null}
               {paused ? <Badge tone="warn">payments paused</Badge> : null}
             </p>
             <p className="mt-1 text-xs text-zinc-400">
@@ -102,6 +107,32 @@ export default async function ClientsPage({ searchParams }: { searchParams: { ok
             <span className="text-xs font-normal text-zinc-500"> /mo</span>
           </p>
         </div>
+
+        {trial ? (
+          <div className={`mt-3 rounded-xl border p-3 ${trialDone ? "border-amber-500/40 bg-amber-500/10" : "border-white/10 bg-white/5"}`}>
+            <div className="flex items-baseline justify-between gap-3 text-sm">
+              <span className="font-medium text-white">{trialDone ? "Free trial finished: time to upgrade" : "Free trial"}</span>
+              <span className="tabular-nums text-zinc-300">{trial.leads}/{trial.target} leads</span>
+            </div>
+            <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/10">
+              <div className={`h-full rounded-full ${trialDone ? "bg-amber-400" : "bg-emerald-500"}`} style={{ width: `${Math.min(100, (trial.leads / trial.target) * 100)}%` }} />
+            </div>
+            {trialDone ? (
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <span className="text-xs text-zinc-300">Move them to:</span>
+                {tiers.filter((t) => t.key === "growth" || t.key === "pro").map((t) => (
+                  <form key={t.key} action={upgradeFromTrial}>
+                    <input type="hidden" name="client_name" value={p.client_name} />
+                    <input type="hidden" name="tier" value={t.key} />
+                    <SubmitButton pendingText="Upgrading…">{t.name} · {money(Number(t.monthly_fee))}/mo</SubmitButton>
+                  </form>
+                ))}
+              </div>
+            ) : !p.meta_ad_account_id ? (
+              <p className="mt-2 text-xs text-zinc-400">Leads start counting once their ad account is added and ads are running.</p>
+            ) : null}
+          </div>
+        ) : null}
 
         {p.status === "onboarding" || missing > 0 ? (
           <p className="mt-3 flex flex-wrap gap-1.5">

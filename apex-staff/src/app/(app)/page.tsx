@@ -42,6 +42,13 @@ export default async function HomePage({ searchParams }: { searchParams: { ok?: 
       });
     }
   }
+  if (me.role === "admin") {
+    const { data: trials } = await supabase.rpc("trial_lead_counts");
+    for (const t of (trials ?? []) as { client_name: string; target: number; leads: number }[]) {
+      if (t.leads >= t.target)
+        todos.push({ key: `trial-${t.client_name}`, text: `${t.client_name} has had ${t.leads}/${t.target} free trial leads`, detail: "Time to upgrade them to Growth (£497) or Pro (£1,000).", href: "/clients", tone: "warn" });
+    }
+  }
   if (manager) {
     const waiting = (table: string, status: string) => supabase.from(table).select("id", { count: "exact", head: true }).eq("status", status);
     const [care, recovery, ads, posts] = await Promise.all([

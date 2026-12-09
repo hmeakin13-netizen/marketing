@@ -154,3 +154,47 @@ export async function updateClientRecord(formData: FormData) {
   revalidatePath("/", "layout");
   back("/clients", "ok", `${name} saved.`);
 }
+
+/**
+ * A free trial has had its leads: move the client onto a paid tier. Sets the tier, the monthly fee
+ * (from today, paid on today's date each month) and the monitor's guarantee and ad spend, and tells the desks.
+ */
+export async function upgradeFromTrial(formData: FormData) {
+  await requireRole("admin");
+  const db = createAdminClient();
+  const name = str(formData, "client_name");
+  const { data: tier } = await db.from("offer_tiers").select("*").eq("key", str(formData, "tier")).maybeSingle();
+  if (!tier || tier.trial_leads) back("/clients", "error", "Pick the paid tier to move them to.");
+  const { data: profile } = await db.from("ad_client_profiles").select("tier, monitor").eq("client_name", name).maybeSingle();
+  if (!profile) back("/clients", "error", `No client called ${name}.`);
+  const { data: was } = profile!.tier ? await db.from("offer_tiers").select("trial_leads").eq("key", profile!.tier).maybeSingle() : { data: null };
+  if (!was?.trial_leads) back("/clients", "error", `${name} is not on a free trial, so nothing changed.`);
+
+  const now = new Date();
+  const todayLondon = now.toLocaleDateString("en-CA", { timeZone: "Europe/London" });
+  const guarantee = tier!.guarantee_leads ? `${tier!.guarantee_leads}_in_${tier!.guarantee_days}` : "none";
+  const { error } = await db
+    .from("ad_client_profiles")
+    .update({
+      tier: tier!.key,
+      ...(profile!.monitor ? { monitor: { ...profile!.monitor, guarantee, daily_budget: Number(tier!.min_daily_ad_spend) } } : {}),
+      updated_at: now.toISOString(),
+    })
+    .eq("client_name", name);
+  if (error) back("/clients", "error", error.message);
+  const { error: feeError } = await db
+    .from("retainer_clients")
+    .update({ monthly_fee: Number(tier!.monthly_fee), billing_day: Number(todayLondon.slice(8, 10)), first_billing_date: todayLondon })
+    .eq("client_name", name)
+    .is("end_date", null);
+  if (feeError) back("/clients", "error", `Tier changed, but the fee did not save: ${feeError.message}`);
+
+  const day = now.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Europe/London" });
+  const { data: rules } = await db.from("team_playbooks").select("body").eq("key", "standing_rules").maybeSingle();
+  if (rules) {
+    const line = `${day} TRIAL ENDED (Harry, portal): ${name} finished the free trial and is now on ${tier!.name} at £${Number(tier!.monthly_fee)} a month from today. Tier terms are in offer_tiers.`;
+    await db.from("team_playbooks").update({ body: `${rules.body}\n${line}`, updated_at: now.toISOString() }).eq("key", "standing_rules");
+  }
+  revalidatePath("/", "layout");
+  back("/clients", "ok", `${name} is now on ${tier!.name} at £${Number(tier!.monthly_fee)} a month. The team has been told.`);
+}
