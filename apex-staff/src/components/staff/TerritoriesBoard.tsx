@@ -20,6 +20,7 @@ import {
   tradeLabel,
   type AreaStatus,
   type Circle,
+  type Poly,
   type PopulationIndex,
   type TerritoryArea,
   type TradeKey,
@@ -28,6 +29,9 @@ import { deleteTerritory, saveTerritory } from "@/app/(app)/territories/actions"
 import { Badge, Card, Field, SectionTitle, btnGhost, btnPrimary, inputCls } from "./ui";
 
 interface DraftCircle extends Circle {
+  uid: string;
+}
+interface DraftPoly extends Poly {
   uid: string;
 }
 interface Place {
@@ -57,10 +61,15 @@ const OSM_STYLE: StyleSpecification = {
 const DRAFT_OK = "#2563eb";
 const DRAFT_CLASH = "#dc2626";
 const DEFAULT_RADIUS = 10;
-const emptyForm = (trade: TradeKey | ""): FormState => ({ id: null, client_name: "", profile_client: "", trade, status: "proposed", reserved_until: "", legacy: false, notes: "" });
+const STAFF_RESERVE_DAYS = 14;
 const uid = () => Math.random().toString(36).slice(2, 10);
 const clampRadius = (km: number) => Math.min(100, Math.max(0.5, Math.round(km * 10) / 10));
 const looksLikePostcode = (s: string) => /^[a-z]{1,2}\d[a-z\d]?(\s*\d[a-z]{0,2})?$/i.test(s.trim());
+const plusDays = (iso: string, days: number) => {
+  const d = new Date(`${iso}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+};
 
 /** A town, village or postcode, from the free postcodes.io service (Ordnance Survey and ONS open data). */
 async function findPlaces(query: string): Promise<Place[]> {
@@ -96,13 +105,11 @@ async function findPlaces(query: string): Promise<Place[]> {
 export function TerritoriesBoard({
   areas,
   clients,
-  canSave,
   isAdmin,
   today,
 }: {
   areas: TerritoryArea[];
   clients: { name: string; trade: TradeKey }[];
-  canSave: boolean;
   isAdmin: boolean;
   today: string;
 }) {
@@ -114,20 +121,40 @@ export function TerritoriesBoard({
   const dragging = useRef<string | null>(null);
   const [ready, setReady] = useState(0); // bumps each time the base map style (re)loads
 
-  const [filter, setFilter] = useState<TradeKey | "all">("all");
+  const emptyForm = useCallback(
+    (trade: TradeKey | ""): FormState => ({
+      id: null,
+      client_name: "",
+      profile_client: "",
+      trade,
+      // On a call the useful thing is to hold the area for the prospect; Harry mostly records real clients.
+      status: isAdmin ? "proposed" : "reserved",
+      reserved_until: isAdmin ? "" : plusDays(today, 7),
+      legacy: false,
+      notes: "",
+    }),
+    [isAdmin, today]
+  );
+
+  const [filter, setFilter] = useState<TradeKey | "all">("roofing");
   const [index, setIndex] = useState<PopulationIndex | null>(null);
   const [indexError, setIndexError] = useState(false);
   const [draft, setDraft] = useState<DraftCircle[]>([]);
   const draftRef = useRef<DraftCircle[]>([]);
   draftRef.current = draft;
-  const [form, setForm] = useState<FormState>(emptyForm(""));
+  const [polys, setPolys] = useState<DraftPoly[]>([]);
+  // The shape being drawn: tap the map to add corners. null = not drawing.
+  const [sketch, setSketch] = useState<[number, number][] | null>(null);
+  const sketching = useRef(false);
+  sketching.current = sketch !== null;
+  const [form, setForm] = useState<FormState>(() => emptyForm("roofing"));
   const [query, setQuery] = useState("");
   const [busy, setBusy] = useState(false);
   const [places, setPlaces] = useState<Place[] | null>(null);
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
   const [saving, setSaving] = useState(false);
 
-  // ---- population data: one small file of census points, fetched once and added up in the browser
+  // ---- population data: one file of census points, fetched once and added up in the browser
   useEffect(() => {
     let dead = false;
     fetch("/data/uk-population.json")
@@ -141,17 +168,19 @@ export function TerritoriesBoard({
 
   const shown = useMemo(() => areas.filter((a) => filter === "all" || a.trade === filter), [areas, filter]);
   const counted = useMemo(() => {
-    const m = new Map<string, { each: number[]; total: number }>();
-    if (index) for (const a of areas) m.set(a.id, populationOf(index, a.circles));
+    const m = new Map<string, ReturnType<typeof populationOf>>();
+    if (index) for (const a of areas) m.set(a.id, populationOf(index, a.circles, a.polygons));
     return m;
   }, [areas, index]);
 
+  const hasDraft = draft.length + polys.length > 0;
   const draftTrade: TradeKey | null = form.trade || (filter === "all" ? null : filter);
-  const draftPop = useMemo(() => (index && draft.length ? populationOf(index, draft) : null), [index, draft]);
-  const clashes = useMemo(() => findClashes(draft, draftTrade, areas, today, form.id), [draft, draftTrade, areas, today, form.id]);
+  const draftPop = useMemo(() => (index && hasDraft ? populationOf(index, draft, polys) : null), [index, hasDraft, draft, polys]);
+  const clashes = useMemo(() => findClashes({ circles: draft, polygons: polys }, draftTrade, areas, today, form.id), [draft, polys, draftTrade, areas, today, form.id]);
   const taken = clashes.filter((c) => c.area.status === "active");
-  const exempt = form.legacy;
-  const tooSmall = !!draftPop && !exempt && draftPop.total < MIN_POPULATION;
+  const tooSmall = !!draftPop && !form.legacy && draftPop.total < MIN_POPULATION;
+  // One firm per trade per area: the team cannot save over a taken area. Harry can overrule.
+  const blocked = taken.length > 0 && !isAdmin;
 
   // ---- the map
   useEffect(() => {
@@ -163,7 +192,7 @@ export function TerritoriesBoard({
       ml.current = lib;
       const m = new lib.Map({
         container: el.current,
-        style: "https://tiles.openfreemap.org/styles/positron", // free vector map, no account or key
+        style: "https://tiles.openfreemap.org/styles/positron", // OpenStreetMap data, free, no account or key
         center: [-2.6, 54.3],
         zoom: 4.9,
         // Keeps the drawn map readable so "Save picture" can copy it.
@@ -171,16 +200,19 @@ export function TerritoriesBoard({
       });
       m.addControl(new lib.NavigationControl({ showCompass: false }), "top-right");
       m.addControl(new lib.ScaleControl({ unit: "metric" }), "bottom-left");
+      m.dragRotate.disable();
+      m.touchZoomRotate.disableRotation();
       const overlay = () => {
         if (m.getSource("areas")) return;
         const empty = { type: "FeatureCollection" as const, features: [] };
-        m.addSource("areas", { type: "geojson", data: empty });
-        m.addSource("draft", { type: "geojson", data: empty });
+        for (const id of ["areas", "draft", "sketch"]) m.addSource(id, { type: "geojson", data: empty });
         m.addLayer({ id: "areas-fill", type: "fill", source: "areas", paint: { "fill-color": ["get", "colour"], "fill-opacity": ["get", "fill"] } });
         m.addLayer({ id: "areas-line", type: "line", source: "areas", filter: ["!", ["get", "dashed"]], paint: { "line-color": ["get", "colour"], "line-width": 2 } });
         m.addLayer({ id: "areas-dash", type: "line", source: "areas", filter: ["get", "dashed"], paint: { "line-color": ["get", "colour"], "line-width": 2, "line-dasharray": [2, 2] } });
         m.addLayer({ id: "draft-fill", type: "fill", source: "draft", paint: { "fill-color": ["get", "colour"], "fill-opacity": 0.18 } });
         m.addLayer({ id: "draft-line", type: "line", source: "draft", paint: { "line-color": ["get", "colour"], "line-width": 3 } });
+        m.addLayer({ id: "sketch-line", type: "line", source: "sketch", paint: { "line-color": DRAFT_OK, "line-width": 3, "line-dasharray": [1, 1.5] } });
+        m.addLayer({ id: "sketch-dots", type: "circle", source: "sketch", filter: ["==", ["geometry-type"], "Point"], paint: { "circle-radius": 6, "circle-color": "#fff", "circle-stroke-color": DRAFT_OK, "circle-stroke-width": 3 } });
         setReady((n) => n + 1);
       };
       let fellBack = false;
@@ -193,8 +225,9 @@ export function TerritoriesBoard({
           m.setStyle(OSM_STYLE, { diff: false });
         }
       });
-      m.on("click", "areas-fill", (e) => {
-        const f = e.features?.[0];
+      m.on("click", (e) => {
+        if (sketching.current) return setSketch((s) => (s ? [...s, [e.lngLat.lng, e.lngLat.lat]] : s));
+        const f = m.getLayer("areas-fill") ? m.queryRenderedFeatures(e.point, { layers: ["areas-fill"] })[0] : null;
         if (f) new lib.Popup().setLngLat(e.lngLat).setText(String(f.properties?.title)).addTo(m);
       });
       map.current = m;
@@ -223,31 +256,27 @@ export function TerritoriesBoard({
           const lapsed = isLapsed(a, today);
           const pop = counted.get(a.id)?.total;
           const state = a.unconfirmed ? "taken (old map, not confirmed)" : lapsed ? "reservation lapsed" : STATUSES.find((s) => s.key === a.status)!.label.toLowerCase();
-          return a.circles.map((c) => ({
-            type: "Feature" as const,
-            properties: {
-              colour: STATUS_COLOUR[a.status],
-              fill: lapsed ? 0.08 : a.unconfirmed ? 0.22 : 0.38,
-              dashed: !!a.unconfirmed || lapsed,
-              title: `${a.client_name} · ${tradeLabel(a.trade)} · ${state}${pop != null ? ` · ${people(pop)} people` : ""}`,
-            },
-            geometry: { type: "Polygon" as const, coordinates: [circleRing(c.lat, c.lng, Number(c.radius_km))] },
-          }));
+          const properties = {
+            colour: STATUS_COLOUR[a.status],
+            fill: lapsed ? 0.08 : a.unconfirmed ? 0.22 : 0.38,
+            dashed: !!a.unconfirmed || lapsed,
+            title: `${a.client_name} · ${tradeLabel(a.trade)} · ${state}${pop != null ? ` · ${people(pop)} people` : ""}`,
+          };
+          const rings = [...a.circles.map((c) => circleRing(c.lat, c.lng, Number(c.radius_km))), ...a.polygons.map((p) => [...p.points, p.points[0]])];
+          return rings.map((ring) => ({ type: "Feature" as const, properties, geometry: { type: "Polygon" as const, coordinates: [ring] } }));
         }),
     });
   }, [shown, counted, today, form.id, ready]);
 
-  // the circles being checked → map, with a drag pin at each centre and a handle on each edge
+  // the area being checked → map, with a drag pin at each circle's centre and a handle on its edge
   useEffect(() => {
     const m = map.current;
     const lib = ml.current;
     const src = m?.getSource("draft") as GeoJSONSource | undefined;
     if (!m || !lib || !src) return;
     const colour = taken.length ? DRAFT_CLASH : DRAFT_OK;
-    src.setData({
-      type: "FeatureCollection",
-      features: draft.map((c) => ({ type: "Feature" as const, properties: { colour }, geometry: { type: "Polygon" as const, coordinates: [circleRing(c.lat, c.lng, c.radius_km)] } })),
-    });
+    const rings = [...draft.map((c) => circleRing(c.lat, c.lng, c.radius_km)), ...polys.map((p) => [...p.points, p.points[0]])];
+    src.setData({ type: "FeatureCollection", features: rings.map((ring) => ({ type: "Feature" as const, properties: { colour }, geometry: { type: "Polygon" as const, coordinates: [ring] } })) });
     const pins = markers.current;
     pins.forEach((p, id) => {
       if (!draft.some((c) => c.uid === id)) {
@@ -259,11 +288,12 @@ export function TerritoriesBoard({
     for (const c of draft) {
       let p = pins.get(c.uid);
       if (!p) {
+        // Big enough to grab with a thumb.
         const dot = document.createElement("div");
-        dot.style.cssText = "width:18px;height:18px;border-radius:50%;background:#2563eb;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.5);cursor:move";
+        dot.style.cssText = "width:22px;height:22px;border-radius:50%;background:#2563eb;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.5);cursor:move;touch-action:none";
         dot.title = "Drag to move the circle";
         const grip = document.createElement("div");
-        grip.style.cssText = "width:16px;height:16px;border-radius:4px;background:#fff;border:3px solid #2563eb;box-shadow:0 1px 4px rgba(0,0,0,.5);cursor:ew-resize";
+        grip.style.cssText = "width:22px;height:22px;border-radius:5px;background:#fff;border:3px solid #2563eb;box-shadow:0 1px 4px rgba(0,0,0,.5);cursor:ew-resize;touch-action:none";
         grip.title = "Drag to change the radius";
         const centre = new lib.Marker({ element: dot, draggable: true }).setLngLat([c.lng, c.lat]).addTo(m);
         const handle = new lib.Marker({ element: grip, draggable: true }).setLngLat(edgePoint(c)).addTo(m);
@@ -289,23 +319,40 @@ export function TerritoriesBoard({
       p.centre.setLngLat([c.lng, c.lat]);
       if (dragging.current !== c.uid) p.handle.setLngLat(edgePoint(c));
     }
-  }, [draft, taken.length, ready]);
+  }, [draft, polys, taken.length, ready]);
 
-  const flyTo = useCallback((circles: Circle[]) => {
+  // the shape being drawn → map
+  useEffect(() => {
+    const m = map.current;
+    const src = m?.getSource("sketch") as GeoJSONSource | undefined;
+    if (!m || !src) return;
+    m.getCanvas().style.cursor = sketch ? "crosshair" : "";
+    const pts = sketch ?? [];
+    src.setData({
+      type: "FeatureCollection",
+      features: [
+        ...pts.map((p) => ({ type: "Feature" as const, properties: {}, geometry: { type: "Point" as const, coordinates: p } })),
+        ...(pts.length > 1 ? [{ type: "Feature" as const, properties: {}, geometry: { type: "LineString" as const, coordinates: pts.length > 2 ? [...pts, pts[0]] : pts } }] : []),
+      ],
+    });
+  }, [sketch, ready]);
+
+  const flyTo = useCallback((circles: Circle[], polygons: Poly[] = []) => {
     const m = map.current;
     const lib = ml.current;
-    if (!m || !lib || circles.length === 0) return;
+    if (!m || !lib || circles.length + polygons.length === 0) return;
     const b = new lib.LngLatBounds();
     for (const c of circles) for (const pt of circleRing(c.lat, c.lng, Number(c.radius_km), 8)) b.extend(pt);
-    m.fitBounds(b, { padding: 70, maxZoom: 11, duration: 600 });
+    for (const p of polygons) for (const pt of p.points) b.extend(pt);
+    m.fitBounds(b, { padding: 50, maxZoom: 11, duration: 600 });
   }, []);
 
   // ---- actions
-  function drop(place: Place, replace: boolean) {
+  function drop(place: Place) {
     const c: DraftCircle = { uid: uid(), label: place.label, lat: place.lat, lng: place.lng, radius_km: DEFAULT_RADIUS };
-    const next = replace ? [c] : [...draftRef.current, c];
+    const next = [...draftRef.current, c];
     setDraft(next);
-    flyTo(next);
+    flyTo(next, polys);
   }
 
   async function search(e: FormEvent) {
@@ -315,16 +362,23 @@ export function TerritoriesBoard({
     const found = await findPlaces(query);
     setBusy(false);
     setPlaces(found);
-    if (found.length) drop(found[0], false);
+    if (found.length) drop(found[0]);
   }
 
   function addAtCentre() {
     const at = map.current?.getCenter();
-    if (at) drop({ label: "Circle", detail: "", lat: at.lat, lng: at.lng }, false);
+    if (at) drop({ label: "Circle", detail: "", lat: at.lat, lng: at.lng });
+  }
+
+  function finishSketch() {
+    if (sketch && sketch.length >= 3) setPolys((p) => [...p, { uid: uid(), label: `Shape ${p.length + 1}`, points: sketch }]);
+    setSketch(null);
   }
 
   function clear() {
     setDraft([]);
+    setPolys([]);
+    setSketch(null);
     setPlaces(null);
     setForm(emptyForm(filter === "all" ? "" : filter));
     setNote(null);
@@ -332,6 +386,8 @@ export function TerritoriesBoard({
 
   function edit(a: TerritoryArea) {
     setDraft(a.circles.map((c) => ({ ...c, radius_km: Number(c.radius_km), uid: uid() })));
+    setPolys(a.polygons.map((p) => ({ ...p, uid: uid() })));
+    setSketch(null);
     setForm({
       id: a.unconfirmed ? null : a.id,
       client_name: a.client_name,
@@ -344,7 +400,7 @@ export function TerritoriesBoard({
     });
     setPlaces(null);
     setNote(null);
-    flyTo(a.circles);
+    flyTo(a.circles, a.polygons);
     el.current?.scrollIntoView({ behavior: "smooth", block: "center" });
   }
 
@@ -354,14 +410,15 @@ export function TerritoriesBoard({
     setSaving(true);
     const res = await saveTerritory({
       ...form,
-      status: isAdmin ? form.status : "proposed",
       circles: draft.map((c, i) => ({ label: c.label, lat: c.lat, lng: c.lng, radius_km: c.radius_km, population: draftPop?.each[i] ?? null })),
+      polygons: polys.map((p, i) => ({ label: p.label, points: p.points, population: draftPop?.eachPoly[i] ?? null })),
       population: draftPop?.total ?? null,
     });
     setSaving(false);
     setNote({ ok: res.ok, text: res.message });
     if (res.ok) {
       setDraft([]);
+      setPolys([]);
       setPlaces(null);
       setForm(emptyForm(filter === "all" ? "" : filter));
       router.refresh();
@@ -375,6 +432,8 @@ export function TerritoriesBoard({
     if (res.ok) router.refresh();
   }
 
+  const whereLabel = [...draft.map((c) => `${c.label} (${c.radius_km} km)`), ...polys.map((p) => p.label)].join(" + ");
+
   /** The map as you see it, plus a caption strip, as a PNG: shared straight to WhatsApp on a phone, downloaded on a computer. */
   async function savePicture() {
     const m = map.current;
@@ -383,7 +442,8 @@ export function TerritoriesBoard({
     await new Promise((r) => m.once("render", r));
     const src = m.getCanvas();
     const scale = src.width / src.clientWidth;
-    const strip = Math.round(132 * scale);
+    const narrow = src.clientWidth < 520;
+    const strip = Math.round((narrow ? 150 : 132) * scale);
     const out = document.createElement("canvas");
     out.width = src.width;
     out.height = src.height + strip;
@@ -393,41 +453,40 @@ export function TerritoriesBoard({
     g.fillRect(0, 0, out.width, out.height);
     g.drawImage(src, 0, 0);
     const px = (n: number) => Math.round(n * scale);
+    const font = (size: number, bold = false) => `${bold ? "700" : "400"} ${px(size)}px system-ui, -apple-system, "Segoe UI", Arial, sans-serif`;
     const line = (text: string, y: number, size: number, colour: string, bold = false) => {
-      g.font = `${bold ? "700" : "400"} ${px(size)}px system-ui, -apple-system, "Segoe UI", Arial, sans-serif`;
+      g.font = font(size, bold);
       g.fillStyle = colour;
-      g.fillText(text, px(18), src.height + px(y), out.width - px(36));
+      g.fillText(text, px(16), src.height + px(y), out.width - px(32));
     };
-    if (draft.length) {
-      const where = draft.map((c) => `${c.label} (${c.radius_km} km)`).join(" + ");
-      line(where, 34, 20, "#111827", true);
-      const bits = [draftPop ? `About ${people(draftPop.total)} people` : null, draftTrade ? tradeLabel(draftTrade) : null].filter(Boolean).join(" · ");
-      line(bits, 62, 16, "#374151");
-      line(taken.length ? "Overlaps an area that is already taken" : "Available: no other firm in this trade", 88, 16, taken.length ? DRAFT_CLASH : "#047857", true);
+    if (hasDraft) {
+      line(whereLabel, 32, 19, "#111827", true);
+      line([draftPop ? `About ${people(draftPop.total)} people` : null, draftTrade ? tradeLabel(draftTrade) : null].filter(Boolean).join(" · "), 58, 15, "#374151");
+      line(taken.length ? "Overlaps an area that is already taken" : "Available: no other firm in this trade", 82, 15, taken.length ? DRAFT_CLASH : "#047857", true);
     } else {
-      line(`Apex-Leads territories${filter === "all" ? "" : `: ${tradeLabel(filter)}`}`, 40, 20, "#111827", true);
-      line("One firm per trade per area.", 70, 16, "#374151");
+      line(`Apex-Leads territories${filter === "all" ? "" : `: ${tradeLabel(filter)}`}`, 38, 19, "#111827", true);
+      line("One firm per trade per area.", 66, 15, "#374151");
     }
-    // key
-    let x = px(18);
-    const y = src.height + px(112);
-    g.font = `400 ${px(13)}px system-ui, -apple-system, "Segoe UI", Arial, sans-serif`;
+    let x = px(16);
+    const y = src.height + px(108);
+    g.font = font(12);
     const key: [string, string][] = [[STATUS_COLOUR.active, "Taken"], [STATUS_COLOUR.reserved, "Reserved"], [STATUS_COLOUR.proposed, "Proposed"]];
-    if (draft.length) key.push([taken.length ? DRAFT_CLASH : DRAFT_OK, "This area"]);
+    if (hasDraft) key.push([taken.length ? DRAFT_CLASH : DRAFT_OK, "This area"]);
     for (const [colour, label] of key) {
       g.fillStyle = colour;
-      g.fillRect(x, y - px(11), px(13), px(13));
+      g.fillRect(x, y - px(10), px(12), px(12));
       g.fillStyle = "#374151";
-      g.fillText(label, x + px(18), y);
-      x += px(18) + g.measureText(label).width + px(18);
+      g.fillText(label, x + px(16), y);
+      x += px(16) + g.measureText(label).width + px(14);
     }
     g.fillStyle = "#6b7280";
-    const stamp = `Apex-Leads · ${new Date().toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })} · Population: Census 2021/22 · Map © OpenStreetMap`;
-    g.fillText(stamp, Math.max(x, out.width - g.measureText(stamp).width - px(18)), y);
+    const stamp = `Apex-Leads · ${new Date().toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })} · Census 2021/22 · © OpenStreetMap`;
+    if (narrow) g.fillText(stamp, px(16), y + px(24), out.width - px(32));
+    else g.fillText(stamp, Math.max(x, out.width - g.measureText(stamp).width - px(16)), y);
 
     const blob = await new Promise<Blob | null>((r) => out.toBlob(r, "image/png"));
     if (!blob) return setNote({ ok: false, text: "Couldn't make the picture. Take a screenshot instead." });
-    const name = `apex-territory-${(draft[0]?.label ?? "map").toLowerCase().replace(/[^a-z0-9]+/g, "-")}.png`;
+    const name = `apex-territory-${(draft[0]?.label ?? polys[0]?.label ?? "map").toLowerCase().replace(/[^a-z0-9]+/g, "-")}.png`;
     const file = new File([blob], name, { type: "image/png" });
     const touch = typeof navigator !== "undefined" && navigator.maxTouchPoints > 0;
     if (touch && navigator.canShare?.({ files: [file] })) {
@@ -448,35 +507,52 @@ export function TerritoriesBoard({
   const setCircle = (id: string, patch: Partial<DraftCircle>) => setDraft((d) => d.map((c) => (c.uid === id ? { ...c, ...patch } : c)));
   const select = `${inputCls} [&>option]:bg-zinc-900`;
   const tone: Record<AreaStatus, "default" | "warn" | "bad"> = { active: "default", reserved: "warn", proposed: "bad" };
+  const describe = (c: { area: TerritoryArea }) =>
+    c.area.unconfirmed ? "taken, from the old map and not confirmed" : c.area.status === "active" ? "taken" : c.area.status === "reserved" ? `reserved${c.area.reserved_until ? ` until ${c.area.reserved_until}` : ""}` : "proposed";
 
   return (
     <div className="space-y-5">
-      <Card>
-        <div className="mb-4 flex flex-wrap items-end gap-3">
-          <Field label="Show trade" className="w-44">
-            <select
-              value={filter}
-              onChange={(e) => {
-                const v = e.target.value as TradeKey | "all";
-                setFilter(v);
-                if (!form.id && !form.client_name) setForm((f) => ({ ...f, trade: v === "all" ? "" : v }));
-              }}
-              className={select}
-            >
-              <option value="all">All trades</option>
-              {TRADES.map((t) => (
-                <option key={t.key} value={t.key}>{t.label}</option>
-              ))}
-            </select>
-          </Field>
-          <form onSubmit={search} className="flex min-w-[16rem] flex-1 items-end gap-2">
-            <Field label="Check an area: town or postcode" className="flex-1">
-              <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Leeds, or LS13 4BS" className={inputCls} />
-            </Field>
-            <button disabled={busy || !query.trim()} className={btnPrimary}>{busy ? "Looking…" : draft.length ? "Add circle" : "Drop circle"}</button>
-          </form>
-          <button type="button" onClick={savePicture} className={btnGhost}>Save picture</button>
+      <Card className="!p-3 sm:!p-5">
+        {/* One trade at a time, so the map only shows the firms that matter for this call. */}
+        <div className="mb-3 flex gap-1.5 overflow-x-auto pb-1" role="tablist" aria-label="Trade">
+          {([["roofing", "Roofing"], ["landscaping", "Landscaping"], ["tree_surgery", "Tree surgery"], ["all", "All trades"]] as const).map(([key, label]) => {
+            const n = key === "all" ? areas.length : areas.filter((a) => a.trade === key).length;
+            const on = filter === key;
+            return (
+              <button
+                key={key}
+                type="button"
+                role="tab"
+                aria-selected={on}
+                onClick={() => {
+                  setFilter(key);
+                  if (!form.id) setForm((f) => ({ ...f, trade: key === "all" ? "" : key }));
+                }}
+                className={`whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition ${on ? "bg-emerald-500 text-zinc-950" : "border border-white/15 text-zinc-200 hover:bg-white/5"}`}
+              >
+                {label} <span className={on ? "text-zinc-800" : "text-zinc-500"}>{n}</span>
+              </button>
+            );
+          })}
         </div>
+        <div className="mb-3 grid grid-cols-2 items-end gap-2 sm:flex sm:flex-wrap sm:gap-3">
+          <form onSubmit={search} className="col-span-2 flex items-end gap-2 sm:min-w-[16rem] sm:flex-1">
+            <Field label="Town or postcode" className="min-w-0 flex-1">
+              <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Leeds, or LS13 4BS" enterKeyHint="search" className={inputCls} />
+            </Field>
+            <button disabled={busy || !query.trim()} className={`${btnPrimary} whitespace-nowrap`}>{busy ? "Looking…" : hasDraft ? "Add circle" : "Drop circle"}</button>
+          </form>
+          <button type="button" onClick={() => setSketch(sketch ? null : [])} className={`${btnGhost} whitespace-nowrap`}>{sketch ? "Cancel drawing" : "Draw a shape"}</button>
+          <button type="button" onClick={savePicture} className={`${btnGhost} whitespace-nowrap`}>Save picture</button>
+        </div>
+
+        {sketch ? (
+          <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-sky-500/40 bg-sky-500/10 p-3 text-sm text-zinc-200">
+            <span className="mr-auto">Tap the map to mark each corner of the area. {sketch.length} point{sketch.length === 1 ? "" : "s"} so far.</span>
+            <button type="button" disabled={sketch.length === 0} onClick={() => setSketch((s) => (s ? s.slice(0, -1) : s))} className={btnGhost}>Undo</button>
+            <button type="button" disabled={sketch.length < 3} onClick={finishSketch} className={btnPrimary}>Finish shape</button>
+          </div>
+        ) : null}
 
         {places && places.length === 0 ? <p className="mb-3 text-sm text-amber-300">Couldn&apos;t find that place. Check the spelling, or try the postcode.</p> : null}
         {places && places.length > 1 ? (
@@ -499,48 +575,55 @@ export function TerritoriesBoard({
           </div>
         ) : null}
 
-        {draft.length > 0 ? (
-          <div className={`mb-4 rounded-xl border p-4 ${taken.length ? "border-rose-500/40 bg-rose-500/10" : tooSmall ? "border-amber-500/40 bg-amber-500/10" : "border-emerald-500/40 bg-emerald-500/10"}`}>
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
+        {hasDraft ? (
+          <div className={`mb-3 rounded-xl border p-3 sm:p-4 ${taken.length ? "border-rose-500/40 bg-rose-500/10" : tooSmall ? "border-amber-500/40 bg-amber-500/10" : "border-emerald-500/40 bg-emerald-500/10"}`}>
+            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
               <p className={`text-lg font-semibold ${taken.length ? "text-rose-300" : tooSmall ? "text-amber-300" : "text-emerald-300"}`}>
-                {taken.length ? "✕ Clash: this overlaps a taken area" : tooSmall ? "Free, but under 250,000 people" : "✓ Free"}
+                {taken.length ? "✕ Taken: this overlaps another firm" : tooSmall ? "Free, but under 250,000 people" : "✓ Free"}
               </p>
               <p className="text-sm text-zinc-200">
-                {draftPop ? <><span className="text-xl font-semibold text-white">{people(draftPop.total)}</span> people in this territory</> : indexError ? "Population data didn't load. Refresh the page." : "Counting people…"}
+                {draftPop ? <><span className="text-2xl font-semibold tabular-nums text-white">{people(draftPop.total)}</span> people</> : indexError ? "Population data didn't load. Refresh the page." : "Counting people…"}
               </p>
             </div>
             {!draftTrade ? <p className="mt-1 text-xs text-zinc-400">No trade picked, so this is checked against every trade. Pick a trade for a true answer.</p> : null}
             {clashes.map((c) => (
               <p key={c.area.id} className="mt-1 text-sm text-zinc-200">
-                Overlaps <strong>{c.area.client_name}</strong> ({tradeLabel(c.area.trade)},{" "}
-                {c.area.unconfirmed ? "taken, from the old map and not confirmed" : c.area.status === "active" ? "taken" : c.area.status === "reserved" ? `reserved${c.area.reserved_until ? ` until ${c.area.reserved_until}` : ""}` : "proposed"}) by {c.overlapKm.toFixed(1)} km.
+                Overlaps <strong>{c.area.client_name}</strong> ({tradeLabel(c.area.trade)}, {describe(c)}).
               </p>
             ))}
-            {tooSmall ? <p className="mt-1 text-sm text-zinc-200">New territories need at least {people(MIN_POPULATION)} people. This is {people(MIN_POPULATION - draftPop!.total)} short: widen a circle or add another.</p> : null}
+            {tooSmall ? <p className="mt-1 text-sm text-zinc-200">A territory needs at least {people(MIN_POPULATION)} people. This is {people(MIN_POPULATION - draftPop!.total)} short: widen it or add another circle.</p> : null}
 
             <ul className="mt-3 space-y-2">
               {draft.map((c, i) => (
-                <li key={c.uid} className="flex flex-wrap items-center gap-3 text-sm text-zinc-200">
-                  <input value={c.label} onChange={(e) => setCircle(c.uid, { label: e.target.value })} aria-label="Circle name" className={`${inputCls} !w-40`} />
-                  <input type="range" min={1} max={60} step={0.5} value={Math.min(60, c.radius_km)} onChange={(e) => setCircle(c.uid, { radius_km: clampRadius(Number(e.target.value)) })} aria-label="Radius" className="w-40 accent-emerald-500" />
+                <li key={c.uid} className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-zinc-200">
+                  <input value={c.label} onChange={(e) => setCircle(c.uid, { label: e.target.value })} aria-label="Circle name" className={`${inputCls} !w-36`} />
+                  <input type="range" min={1} max={60} step={0.5} value={Math.min(60, c.radius_km)} onChange={(e) => setCircle(c.uid, { radius_km: clampRadius(Number(e.target.value)) })} aria-label="Radius" className="h-8 min-w-[8rem] flex-1 accent-emerald-500 sm:max-w-[14rem]" />
                   <span className="flex items-center gap-1">
-                    <input type="number" min={0.5} max={100} step={0.5} value={c.radius_km} onChange={(e) => setCircle(c.uid, { radius_km: clampRadius(Number(e.target.value) || DEFAULT_RADIUS) })} aria-label="Radius in km" className={`${inputCls} !w-24`} />
+                    <input type="number" inputMode="decimal" min={0.5} max={100} step={0.5} value={c.radius_km} onChange={(e) => setCircle(c.uid, { radius_km: clampRadius(Number(e.target.value) || DEFAULT_RADIUS) })} aria-label="Radius in km" className={`${inputCls} !w-20`} />
                     km
                   </span>
-                  <span className="text-zinc-300">{draftPop ? `${people(draftPop.each[i])} people` : ""}</span>
+                  <span className="tabular-nums text-zinc-300">{draftPop ? `${people(draftPop.each[i])} people` : ""}</span>
                   <button type="button" onClick={() => setDraft((d) => d.filter((x) => x.uid !== c.uid))} className="text-xs text-zinc-400 underline hover:text-white">Remove</button>
+                </li>
+              ))}
+              {polys.map((p, i) => (
+                <li key={p.uid} className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-zinc-200">
+                  <input value={p.label} onChange={(e) => setPolys((d) => d.map((x) => (x.uid === p.uid ? { ...x, label: e.target.value } : x)))} aria-label="Shape name" className={`${inputCls} !w-36`} />
+                  <span className="text-zinc-400">drawn shape, {p.points.length} corners</span>
+                  <span className="tabular-nums text-zinc-300">{draftPop ? `${people(draftPop.eachPoly[i])} people` : ""}</span>
+                  <button type="button" onClick={() => setPolys((d) => d.filter((x) => x.uid !== p.uid))} className="text-xs text-zinc-400 underline hover:text-white">Remove</button>
                 </li>
               ))}
             </ul>
             <div className="mt-3 flex flex-wrap gap-2">
-              <button type="button" onClick={addAtCentre} className={btnGhost}>Add a circle at the middle of the map</button>
+              <button type="button" onClick={addAtCentre} className={btnGhost}>Add a circle mid-map</button>
               <button type="button" onClick={clear} className={btnGhost}>Clear</button>
             </div>
-            <p className="mt-2 text-xs text-zinc-400">Drag the blue dot to move a circle. Drag the white square on its edge to change the radius.</p>
+            {draft.length ? <p className="mt-2 text-xs text-zinc-400">Drag the blue dot to move a circle. Drag the white square on its edge to change the radius.</p> : null}
           </div>
         ) : null}
 
-        <div ref={el} className="h-[560px] w-full overflow-hidden rounded-2xl border border-white/10" />
+        <div ref={el} className="h-[62vh] min-h-[340px] w-full overflow-hidden rounded-2xl border border-white/10 sm:h-[560px]" />
         <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-zinc-400">
           {STATUSES.map((s) => (
             <span key={s.key} className="flex items-center gap-1.5"><span className="inline-block h-3 w-3 rounded-sm" style={{ background: STATUS_COLOUR[s.key] }} />{s.label}</span>
@@ -551,11 +634,11 @@ export function TerritoriesBoard({
         </div>
       </Card>
 
-      {draft.length > 0 && canSave ? (
+      {hasDraft ? (
         <Card>
-          <SectionTitle>{form.id ? "Change this territory" : "Save this territory"}</SectionTitle>
+          <SectionTitle>{form.id ? "Change this territory" : isAdmin ? "Save this territory" : "Reserve this area"}</SectionTitle>
           <form onSubmit={save} className="grid gap-3 sm:grid-cols-4">
-            <Field label="Firm *" className="sm:col-span-2">
+            <Field label={isAdmin ? "Firm *" : "Prospect's firm *"} className="sm:col-span-2">
               <input required value={form.client_name} onChange={(e) => setForm({ ...form, client_name: e.target.value })} className={inputCls} placeholder="Oakwood Tree Care" />
             </Field>
             <Field label="Trade *">
@@ -567,10 +650,17 @@ export function TerritoriesBoard({
               </select>
             </Field>
             <Field label="Status">
-              <select value={isAdmin ? form.status : "proposed"} disabled={!isAdmin} onChange={(e) => setForm({ ...form, status: e.target.value as AreaStatus })} className={select}>
-                <option value="proposed">Proposed</option>
-                <option value="reserved">Reserved</option>
-                <option value="active">Active (taken)</option>
+              <select
+                value={form.status}
+                onChange={(e) => {
+                  const status = e.target.value as AreaStatus;
+                  setForm({ ...form, status, reserved_until: status === "reserved" ? form.reserved_until || plusDays(today, 7) : form.reserved_until });
+                }}
+                className={select}
+              >
+                <option value="reserved">Reserved for a prospect</option>
+                <option value="proposed">Proposed (does not hold it)</option>
+                {isAdmin ? <option value="active">Taken by a client</option> : null}
               </select>
             </Field>
             {isAdmin ? (
@@ -590,9 +680,9 @@ export function TerritoriesBoard({
                 </select>
               </Field>
             ) : null}
-            {isAdmin && form.status === "reserved" ? (
+            {form.status === "reserved" ? (
               <Field label="Reserved until *">
-                <input type="date" required min={today} value={form.reserved_until} onChange={(e) => setForm({ ...form, reserved_until: e.target.value })} className={inputCls} />
+                <input type="date" required min={today} max={isAdmin ? undefined : plusDays(today, STAFF_RESERVE_DAYS)} value={form.reserved_until} onChange={(e) => setForm({ ...form, reserved_until: e.target.value })} className={inputCls} />
               </Field>
             ) : null}
             {isAdmin ? (
@@ -602,13 +692,14 @@ export function TerritoriesBoard({
               </label>
             ) : null}
             <Field label="Notes" className="sm:col-span-4">
-              <input value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} className={inputCls} placeholder="Anything worth remembering about this area" />
+              <input value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} className={inputCls} placeholder="Who you spoke to, when they decide" />
             </Field>
             <div className="flex flex-wrap items-center gap-3 sm:col-span-4">
-              <button disabled={saving} className={btnPrimary}>{saving ? "Saving…" : form.id ? "Save changes" : isAdmin ? "Save territory" : "Save as proposed"}</button>
-              {taken.length ? <span className="text-sm text-rose-300">Heads up: this overlaps a taken area in the same trade.</span> : null}
+              <button disabled={saving || blocked} className={btnPrimary}>{saving ? "Saving…" : form.id ? "Save changes" : form.status === "reserved" ? "Reserve area" : "Save territory"}</button>
+              {blocked ? <span className="text-sm text-rose-300">Blocked: another {draftTrade ? tradeLabel(draftTrade).toLowerCase() : ""} firm has this area. Move or shrink it, or ask Harry.</span> : null}
+              {taken.length && isAdmin ? <span className="text-sm text-rose-300">Heads up: this overlaps a taken area in the same trade. You can still save it.</span> : null}
               {tooSmall ? <span className="text-sm text-amber-300">Under 250,000 people.</span> : null}
-              {!isAdmin ? <span className="text-xs text-zinc-500">Only Harry can reserve or take an area.</span> : null}
+              {!isAdmin && form.status === "reserved" ? <span className="text-xs text-zinc-500">You can hold an area for up to {STAFF_RESERVE_DAYS} days.</span> : null}
             </div>
           </form>
         </Card>
@@ -624,12 +715,16 @@ export function TerritoriesBoard({
             const pop = counted.get(a.id);
             const lapsed = isLapsed(a, today);
             const small = !!pop && !a.legacy && pop.total < MIN_POPULATION;
-            const hits = findClashes(a.circles, a.trade, areas, today, a.id).filter((c) => c.area.status === "active" || a.status === "active");
+            const hits = findClashes(a, a.trade, areas, today, a.id).filter((c) => c.area.status === "active" || a.status === "active");
+            const parts = [
+              ...a.circles.map((c, i) => `${c.label} ${Number(c.radius_km)} km${pop ? ` (${people(pop.each[i])})` : ""}`),
+              ...a.polygons.map((p, i) => `${p.label}${pop ? ` (${people(pop.eachPoly[i])})` : ""}`),
+            ];
             return (
               <li key={a.id} className="flex flex-wrap items-start justify-between gap-3 py-3">
                 <div className="min-w-0">
                   <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-white">
-                    <button type="button" onClick={() => flyTo(a.circles)} className="hover:underline">{a.client_name}</button>
+                    <button type="button" onClick={() => { flyTo(a.circles, a.polygons); el.current?.scrollIntoView({ behavior: "smooth", block: "center" }); }} className="text-left hover:underline">{a.client_name}</button>
                     <Badge>{tradeLabel(a.trade)}</Badge>
                     {a.unconfirmed ? <Badge tone="info">Old map, not confirmed</Badge> : <Badge tone={tone[a.status]}>{lapsed ? "Reservation lapsed" : STATUSES.find((s) => s.key === a.status)!.label}{a.status === "reserved" && a.reserved_until && !lapsed ? ` until ${a.reserved_until}` : ""}</Badge>}
                     {a.legacy && !a.unconfirmed ? <Badge>Legacy</Badge> : null}
@@ -637,7 +732,7 @@ export function TerritoriesBoard({
                     {hits.length ? <Badge tone="bad">Overlaps {hits.map((h) => h.area.client_name).join(", ")}</Badge> : null}
                   </p>
                   <p className="mt-1 text-xs text-zinc-400">
-                    {a.circles.map((c, i) => `${c.label} ${Number(c.radius_km)} km${pop ? ` (${people(pop.each[i])})` : ""}`).join(" + ")}
+                    {parts.join(" + ")}
                     {pop ? <span className="text-zinc-200"> · {people(pop.total)} people in total</span> : null}
                   </p>
                   {a.notes ? <p className="mt-1 text-xs text-zinc-500">{a.notes}</p> : null}

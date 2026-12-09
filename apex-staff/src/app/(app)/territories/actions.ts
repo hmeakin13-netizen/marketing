@@ -1,9 +1,14 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireRole } from "@/lib/staff/auth";
+import { requireRole, requireStaff } from "@/lib/staff/auth";
+import { todayIso } from "@/lib/staff/dates";
+import { loadTerritories } from "@/lib/staff/territoryData";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { STATUSES, TRADES, type Circle } from "@/lib/staff/territories";
+import { STATUSES, TRADES, findClashes, type Circle, type Poly, type TradeKey } from "@/lib/staff/territories";
+
+/** How long a setter or closer can hold an area for a prospect. Harry can reserve for as long as he likes. */
+const STAFF_RESERVE_DAYS = 14;
 
 export interface SaveTerritoryInput {
   id?: string | null;
@@ -15,6 +20,7 @@ export interface SaveTerritoryInput {
   legacy?: boolean;
   notes?: string | null;
   circles: Circle[];
+  polygons?: Poly[];
   population?: number | null;
 }
 
@@ -23,18 +29,19 @@ type Result = { ok: true; message: string } | { ok: false; message: string };
 const isDate = (v: unknown): v is string => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
 
 /**
- * Save a territory: Harry can save anything; closers and managers can only add a new "proposed"
- * area (so a call's area can be pencilled in), never change or take one.
+ * Save a territory. Harry can save anything. Setters, closers and managers can add a new area as
+ * proposed or reserved (for up to two weeks), and never one that cuts into an area already taken
+ * in the same trade.
  */
 export async function saveTerritory(input: SaveTerritoryInput): Promise<Result> {
-  const { me } = await requireRole("admin", "closer", "manager");
+  const { supabase, me } = await requireStaff();
   const admin = me.role === "admin";
 
   const name = String(input.client_name ?? "").trim();
   if (!name) return { ok: false, message: "Add the firm's name." };
   if (!TRADES.some((t) => t.key === input.trade)) return { ok: false, message: "Pick a trade." };
   if (!STATUSES.some((s) => s.key === input.status)) return { ok: false, message: "Pick a status." };
-  if (!admin && (input.id || input.status !== "proposed")) return { ok: false, message: "Only Harry can take, reserve or change an area. You can save it as proposed." };
+  if (!admin && (input.id || input.status === "active")) return { ok: false, message: "Only Harry can take or change an area. You can reserve it or save it as proposed." };
 
   const circles: Circle[] = [];
   for (const c of Array.isArray(input.circles) ? input.circles : []) {
@@ -52,11 +59,31 @@ export async function saveTerritory(input: SaveTerritoryInput): Promise<Result> 
       population: Number.isFinite(pop) && pop >= 0 ? Math.round(pop) : null,
     });
   }
-  if (circles.length === 0) return { ok: false, message: "Drop at least one circle first." };
-  if (circles.length > 12) return { ok: false, message: "Twelve circles is the most one territory can have." };
+  const polygons: Poly[] = [];
+  for (const p of Array.isArray(input.polygons) ? input.polygons : []) {
+    const points = (Array.isArray(p.points) ? p.points : []).map((q) => [Math.round(Number(q[0]) * 1e5) / 1e5, Math.round(Number(q[1]) * 1e5) / 1e5] as [number, number]);
+    if (points.length < 3 || points.length > 200) return { ok: false, message: "A drawn shape needs between 3 and 200 points." };
+    if (points.some(([lng, lat]) => !(lat > 49 && lat < 61.5 && lng > -9 && lng < 2.5))) return { ok: false, message: "A drawn shape is outside the UK." };
+    const pop = Number(p.population);
+    polygons.push({ label: String(p.label ?? "").trim().slice(0, 80) || "Shape", points, population: Number.isFinite(pop) && pop >= 0 ? Math.round(pop) : null });
+  }
+  if (circles.length + polygons.length === 0) return { ok: false, message: "Drop a circle or draw a shape first." };
+  if (circles.length > 12 || polygons.length > 6) return { ok: false, message: "That is too many circles or shapes for one territory." };
+
+  const today = todayIso();
+  if (!admin) {
+    const { areas } = await loadTerritories(supabase);
+    const taken = findClashes({ circles, polygons }, input.trade as TradeKey, areas, today).filter((c) => c.area.status === "active");
+    if (taken.length) return { ok: false, message: `That overlaps ${taken[0].area.client_name}'s area, which is taken. Only Harry can overrule.` };
+  }
 
   const reservedUntil = input.status === "reserved" && isDate(input.reserved_until) ? input.reserved_until : null;
   if (input.status === "reserved" && !reservedUntil) return { ok: false, message: "Add the date the reservation runs until." };
+  if (!admin && reservedUntil) {
+    const limit = new Date(`${today}T12:00:00Z`);
+    limit.setUTCDate(limit.getUTCDate() + STAFF_RESERVE_DAYS);
+    if (reservedUntil > limit.toISOString().slice(0, 10)) return { ok: false, message: `You can reserve an area for up to ${STAFF_RESERVE_DAYS} days. Ask Harry for longer.` };
+  }
   const total = Number(input.population);
 
   const row = {
@@ -68,6 +95,7 @@ export async function saveTerritory(input: SaveTerritoryInput): Promise<Result> 
     legacy: admin ? !!input.legacy : false,
     notes: String(input.notes ?? "").trim().slice(0, 500) || null,
     circles,
+    polygons,
     population: Number.isFinite(total) && total >= 0 ? Math.round(total) : null,
     updated_at: new Date().toISOString(),
   };

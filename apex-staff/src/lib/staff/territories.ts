@@ -38,6 +38,13 @@ export interface Circle {
   population?: number | null;
 }
 
+/** A hand-drawn shape: corner points as [lng, lat], not closed (the last point joins the first). */
+export interface Poly {
+  label: string;
+  points: [number, number][];
+  population?: number | null;
+}
+
 export interface TerritoryArea {
   id: string;
   client_name: string;
@@ -47,6 +54,7 @@ export interface TerritoryArea {
   reserved_until: string | null;
   legacy: boolean;
   circles: Circle[];
+  polygons: Poly[];
   population: number | null;
   notes: string | null;
   /** True for a circle carried over from the old postcode map that nobody has confirmed yet. */
@@ -57,33 +65,61 @@ export interface TerritoryArea {
 export const isLapsed = (a: Pick<TerritoryArea, "status" | "reserved_until">, today: string) =>
   a.status === "reserved" && !!a.reserved_until && a.reserved_until < today;
 
-export const circlesOverlap = (a: Circle, b: Circle) => distanceKm(a.lat, a.lng, b.lat, b.lng) < Number(a.radius_km) + Number(b.radius_km);
+type Ring = [number, number][];
+export interface Shapes {
+  circles: Circle[];
+  polygons?: Poly[];
+}
+
+function inRing(lng: number, lat: number, ring: Ring): boolean {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i];
+    const [xj, yj] = ring[j];
+    if (yi > lat !== yj > lat && lng < ((xj - xi) * (lat - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+function segmentsCross(a: [number, number], b: [number, number], c: [number, number], d: [number, number]): boolean {
+  const side = (p: [number, number], q: [number, number], r: [number, number]) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
+  return side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0;
+}
+
+function ringsOverlap(a: Ring, b: Ring): boolean {
+  if (a.some(([x, y]) => inRing(x, y, b)) || b.some(([x, y]) => inRing(x, y, a))) return true;
+  for (let i = 0; i < a.length; i++)
+    for (let j = 0; j < b.length; j++) if (segmentsCross(a[i], a[(i + 1) % a.length], b[j], b[(j + 1) % b.length])) return true;
+  return false;
+}
+
+/** Do two territories cut into each other? Circles against circles are exact; anything hand-drawn is compared outline to outline. */
+export function shapesOverlap(a: Shapes, b: Shapes): boolean {
+  for (const x of a.circles) for (const y of b.circles) if (distanceKm(x.lat, x.lng, y.lat, y.lng) < Number(x.radius_km) + Number(y.radius_km)) return true;
+  if (!(a.polygons?.length || b.polygons?.length)) return false;
+  const rings = (s: Shapes) => [
+    ...s.circles.map((c) => ({ round: true, ring: circleRing(c.lat, c.lng, Number(c.radius_km), 64).slice(0, -1) })),
+    ...(s.polygons ?? []).filter((p) => p.points.length >= 3).map((p) => ({ round: false, ring: p.points })),
+  ];
+  const rb = rings(b);
+  for (const x of rings(a)) for (const y of rb) if (!(x.round && y.round) && ringsOverlap(x.ring, y.ring)) return true;
+  return false;
+}
 
 export interface Clash {
   area: TerritoryArea;
-  /** How far the two closest circles cut into each other, in km. */
-  overlapKm: number;
 }
 
 /**
- * Every saved area these circles cut into. One firm per trade per area: only the same trade
+ * Every saved area these shapes cut into. One firm per trade per area: only the same trade
  * clashes (pass trade null to check against every trade). Lapsed reservations do not count.
  */
-export function findClashes(circles: Circle[], trade: TradeKey | null, areas: TerritoryArea[], today: string, ignoreId?: string | null): Clash[] {
-  const out: Clash[] = [];
-  for (const area of areas) {
-    if (area.id === ignoreId || isLapsed(area, today)) continue;
-    if (trade && area.trade !== trade) continue;
-    let worst = 0;
-    for (const a of circles)
-      for (const b of area.circles) {
-        const cut = Number(a.radius_km) + Number(b.radius_km) - distanceKm(a.lat, a.lng, b.lat, b.lng);
-        if (cut > worst) worst = cut;
-      }
-    if (worst > 0) out.push({ area, overlapKm: worst });
-  }
+export function findClashes(shapes: Shapes, trade: TradeKey | null, areas: TerritoryArea[], today: string, ignoreId?: string | null): Clash[] {
   const rank: Record<AreaStatus, number> = { active: 0, reserved: 1, proposed: 2 };
-  return out.sort((x, y) => rank[x.area.status] - rank[y.area.status] || y.overlapKm - x.overlapKm);
+  return areas
+    .filter((area) => area.id !== ignoreId && !isLapsed(area, today) && (!trade || area.trade === trade) && shapesOverlap(shapes, area))
+    .map((area) => ({ area }))
+    .sort((x, y) => rank[x.area.status] - rank[y.area.status]);
 }
 
 /** A circle of `km` radius as a polygon ring (lng, lat pairs). */
@@ -152,11 +188,19 @@ function lowerBound(a: Float64Array, v: number): number {
   return lo;
 }
 
-/** People inside each circle, and inside the whole set with nobody counted twice where circles overlap. */
-export function populationOf(index: PopulationIndex, circles: Circle[]): { each: number[]; total: number } {
+/** People inside each circle and each hand-drawn shape, and inside the whole set with nobody counted twice where they overlap. */
+export function populationOf(index: PopulationIndex, circles: Circle[], polygons: Poly[] = []): { each: number[]; eachPoly: number[]; total: number } {
   const each = circles.map(() => 0);
+  const eachPoly = polygons.map(() => 0);
   const seen = new Set<number>();
   let total = 0;
+  const count = (i: number, bump: () => void) => {
+    bump();
+    if (!seen.has(i)) {
+      seen.add(i);
+      total += index.pop[i];
+    }
+  };
   circles.forEach((c, k) => {
     const r = Number(c.radius_km);
     const dLat = (r / 6371) * (180 / Math.PI);
@@ -166,14 +210,22 @@ export function populationOf(index: PopulationIndex, circles: Circle[]): { each:
     for (let i = from; i < to; i++) {
       if (Math.abs(index.lng[i] - c.lng) > dLng) continue;
       if (distanceKm(c.lat, c.lng, index.lat[i], index.lng[i]) > r) continue;
-      each[k] += index.pop[i];
-      if (!seen.has(i)) {
-        seen.add(i);
-        total += index.pop[i];
-      }
+      count(i, () => (each[k] += index.pop[i]));
     }
   });
-  return { each, total };
+  polygons.forEach((p, k) => {
+    if (p.points.length < 3) return;
+    const lats = p.points.map((q) => q[1]);
+    const lngs = p.points.map((q) => q[0]);
+    const minLng = Math.min(...lngs);
+    const maxLng = Math.max(...lngs);
+    const to = lowerBound(index.lat, Math.max(...lats));
+    for (let i = lowerBound(index.lat, Math.min(...lats)); i < to; i++) {
+      if (index.lng[i] < minLng || index.lng[i] > maxLng) continue;
+      if (inRing(index.lng[i], index.lat[i], p.points)) count(i, () => (eachPoly[k] += index.pop[i]));
+    }
+  });
+  return { each, eachPoly, total };
 }
 
 export const people = (n: number | null | undefined) => (n == null ? "…" : Math.round(n).toLocaleString("en-GB"));
