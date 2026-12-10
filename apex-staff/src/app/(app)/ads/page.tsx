@@ -239,8 +239,10 @@ function AppointmentCard({ p, rows, ads }: { p: AppointmentProgress; rows: Clien
     ["Booked this month", String(p.this_month)],
     ["Still to come", String(p.upcoming)],
     ["Went ahead", String(p.attended)],
+    ["Jobs won", p.won ? `${p.won} · ${gbp(p.won_value, 0)}` : "0"],
     ["Ad spend", gbp(p.spend)],
     ["Cost per appointment", p.booked ? gbp(p.spend / p.booked) : "–"],
+    ["Cost per job won", p.won ? gbp(p.spend / p.won) : "–"],
     ["Leads (for reference)", String(p.leads)],
   ];
   return (
@@ -256,7 +258,7 @@ function AppointmentCard({ p, rows, ads }: { p: AppointmentProgress; rows: Clien
         </p>
         <p className="text-sm text-zinc-400">{p.since ? `Since ${fmtDate(p.since)}` : "All time"}</p>
       </div>
-      <dl className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3">
+      <dl className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
         {stats.map(([label, value]) => (
           <div key={label}>
             <dt className="text-xs uppercase tracking-wider text-zinc-500">{label}</dt>
@@ -264,6 +266,12 @@ function AppointmentCard({ p, rows, ads }: { p: AppointmentProgress; rows: Clien
           </div>
         ))}
       </dl>
+
+      {p.awaiting_outcome ? (
+        <p className="mt-4 rounded-lg bg-amber-500/10 px-3 py-2 text-sm font-medium text-amber-300">
+          Ask {p.client_name}: {p.awaiting_outcome} visit{p.awaiting_outcome === 1 ? " has" : "s have"} happened with no result yet. Did they win the job?
+        </p>
+      ) : null}
 
       {rows.length ? (
         <ul className="mt-5 divide-y divide-white/5 border-t border-white/5">
@@ -273,14 +281,22 @@ function AppointmentCard({ p, rows, ads }: { p: AppointmentProgress; rows: Clien
                 <span className="font-medium text-white">{fmtDateTime(r.visit_at)}</span>
                 {r.homeowner ? ` · ${r.homeowner}` : ""}
                 {r.job ? ` · ${r.job}` : ""}
+                {r.outcome === "won" ? <span className="ml-2 font-medium text-emerald-300">Won{r.job_value ? ` ${gbp(Number(r.job_value), 0)}` : ""}</span> : null}
+                {r.outcome === "lost" ? <span className="ml-2 text-zinc-500">Not won</span> : null}
               </span>
-              <form action={setAppointmentStatus} className="flex items-center gap-2">
+              <form action={setAppointmentStatus} className="flex flex-wrap items-center gap-2">
                 <input type="hidden" name="id" value={r.id} />
                 <select name="status" defaultValue={r.status} aria-label="How it went" className={`${inputCls} !w-auto !py-1 [&>option]:bg-zinc-900`}>
                   {Object.entries(APPOINTMENT_STATUS).map(([k, label]) => (
                     <option key={k} value={k}>{label}</option>
                   ))}
                 </select>
+                <select name="outcome" defaultValue={r.outcome ?? ""} aria-label="Did they win the job" className={`${inputCls} !w-auto !py-1 [&>option]:bg-zinc-900`}>
+                  <option value="">Result not known</option>
+                  <option value="won">Won the job</option>
+                  <option value="lost">Not won</option>
+                </select>
+                <input name="job_value" inputMode="decimal" defaultValue={r.job_value ?? ""} placeholder="£ if won" aria-label="Job value" className={`${inputCls} !w-24 !py-1`} />
                 <button className="rounded-full border border-white/15 px-3 py-1 text-xs font-medium text-zinc-200 hover:bg-white/5">Save</button>
               </form>
             </li>

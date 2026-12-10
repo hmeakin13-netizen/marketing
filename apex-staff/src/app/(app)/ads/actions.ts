@@ -80,13 +80,19 @@ export async function addClientAppointment(formData: FormData) {
   back("ok", `Appointment added for ${name}.`);
 }
 
-/** Mark how an appointment went (or that it was cancelled, which stops it counting). */
+/** Record how an appointment went, whether the client won the job and what it was worth. Cancelled ones stop counting. */
 export async function setAppointmentStatus(formData: FormData) {
   await requireRole("admin", "manager");
   const back = (kind: "ok" | "error", message: string): never => redirect(`/ads?${kind}=${encodeURIComponent(message)}`);
   const status = String(formData.get("status") ?? "");
   if (!["booked", "attended", "no_show", "cancelled"].includes(status)) back("error", "Pick a status.");
-  const { error } = await createAdminClient().from("client_appointments").update({ status }).eq("id", Number(formData.get("id")));
+  const outcome = String(formData.get("outcome") ?? "");
+  if (!["", "won", "lost"].includes(outcome)) back("error", "Pick won or not won.");
+  const value = Number(String(formData.get("job_value") ?? "").replace(/[£,\s]/g, ""));
+  const { error } = await createAdminClient()
+    .from("client_appointments")
+    .update({ status, outcome: outcome || null, job_value: outcome === "won" && Number.isFinite(value) && value > 0 ? value : null })
+    .eq("id", Number(formData.get("id")));
   if (error) back("error", error.message);
   revalidatePath("/ads");
   back("ok", "Appointment updated.");
