@@ -6,6 +6,7 @@ import { rangeBounds, todayIso, ukIso } from "@/lib/staff/dates";
 import { computeStats, pct } from "@/lib/staff/metrics";
 import { bandTone, loadClientHealth } from "@/lib/staff/health";
 import { loadQuestions } from "@/components/staff/HarryQuestions";
+import { TRIAL_DONE_TEXT, loadTrials, trialDone } from "@/lib/staff/trials";
 import { KPI_LABEL, STEP_LABEL, STREAK_DAYS, TARGETS, FIX_WINDOW_DAYS, loadSetterReports } from "@/lib/staff/setterKpis";
 import { Badge, Card, Notice, PageHeader, SectionTitle, Stat } from "@/components/staff/ui";
 
@@ -43,10 +44,8 @@ export default async function HomePage({ searchParams }: { searchParams: { ok?: 
     }
   }
   if (me.role === "admin") {
-    const { data: trials } = await supabase.rpc("trial_lead_counts");
-    for (const t of (trials ?? []) as { client_name: string; target: number; leads: number }[]) {
-      if (t.leads >= t.target)
-        todos.push({ key: `trial-${t.client_name}`, text: `${t.client_name} has had ${t.leads}/${t.target} free trial leads`, detail: "Time to upgrade them to Growth (£497) or Pro (£1,000).", href: "/clients", tone: "warn" });
+    for (const t of await loadTrials(supabase)) {
+      if (trialDone(t)) todos.push({ key: `trial-${t.client_name}`, text: `${t.client_name}: ${TRIAL_DONE_TEXT}`, detail: `${t.qualified} qualified leads out of ${t.target}.`, href: "/ads", tone: "warn" });
     }
   }
   if (manager) {

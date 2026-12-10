@@ -38,9 +38,9 @@ export default async function ClientsPage({ searchParams }: { searchParams: { ok
     supabase.from("care_contacts").select("client_name, contact_name, ghl_contact_id"),
     supabase.from("offer_tiers").select("*").order("sort"),
     supabase.from("contracts").select("client_name, status").neq("status", "ended"),
-    supabase.rpc("trial_lead_counts"),
+    supabase.rpc("trial_progress"),
   ]);
-  const trialOf = new Map(((trialData ?? []) as { client_name: string; target: number; leads: number }[]).map((t) => [t.client_name, t]));
+  const trialOf = new Map(((trialData ?? []) as { client_name: string; target: number; leads: number; qualified: number }[]).map((t) => [t.client_name, t]));
   const tiers = (tierData ?? []) as OfferTier[];
   const tierOf = new Map(tiers.map((t) => [t.key, t]));
   const signed = new Set((contractData ?? []).filter((c) => c.status === "signed").map((c) => c.client_name as string));
@@ -82,7 +82,9 @@ export default async function ClientsPage({ searchParams }: { searchParams: { ok
     const termEnd = tier && r ? minimumTermEnd(tier, r.start_date) : null;
     const inMinimum = Boolean(termEnd && termEnd > today);
     const missing = checks.filter(([, ok]) => !ok).length;
-    const trial = tier?.trial_leads ? { target: tier.trial_leads, leads: trialOf.get(p.client_name)?.leads ?? 0 } : null;
+    const progress = trialOf.get(p.client_name);
+    // Only qualified leads count towards a trial; Harry sets that number on the Ads page.
+    const trial = tier?.trial_leads || progress ? { target: Number(progress?.target ?? tier?.trial_leads), leads: Number(progress?.qualified ?? 0), all: Number(progress?.leads ?? 0) } : null;
     const trialDone = Boolean(trial && trial.leads >= trial.target);
     return (
       <Card key={p.client_name}>
@@ -92,7 +94,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: { ok
               {p.client_name}
               <Badge tone={p.status === "live" ? "good" : "info"}>{p.status === "live" ? "live" : "setting up"}</Badge>
               {tier ? <Badge>{tier.name}</Badge> : null}
-              {trial ? <Badge tone={trialDone ? "warn" : "info"}>{trial.leads}/{trial.target} leads</Badge> : null}
+              {trial ? <Badge tone={trialDone ? "warn" : "info"}>{trial.leads}/{trial.target} qualified</Badge> : null}
               {paused ? <Badge tone="warn">payments paused</Badge> : null}
             </p>
             <p className="mt-1 text-xs text-zinc-400">
@@ -112,7 +114,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: { ok
           <div className={`mt-3 rounded-xl border p-3 ${trialDone ? "border-amber-500/40 bg-amber-500/10" : "border-white/10 bg-white/5"}`}>
             <div className="flex items-baseline justify-between gap-3 text-sm">
               <span className="font-medium text-white">{trialDone ? "Free trial finished: time to upgrade" : "Free trial"}</span>
-              <span className="tabular-nums text-zinc-300">{trial.leads}/{trial.target} leads</span>
+              <span className="tabular-nums text-zinc-300">{trial.leads}/{trial.target} qualified · {trial.all} lead{trial.all === 1 ? "" : "s"} in all</span>
             </div>
             <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/10">
               <div className={`h-full rounded-full ${trialDone ? "bg-amber-400" : "bg-emerald-500"}`} style={{ width: `${Math.min(100, (trial.leads / trial.target) * 100)}%` }} />
@@ -130,7 +132,9 @@ export default async function ClientsPage({ searchParams }: { searchParams: { ok
               </div>
             ) : !p.meta_ad_account_id ? (
               <p className="mt-2 text-xs text-zinc-400">Leads start counting once their ad account is added and ads are running.</p>
-            ) : null}
+            ) : (
+              <p className="mt-2 text-xs text-zinc-400">Only qualified leads count. Set the number on the <Link href="/ads" className="text-emerald-400 hover:text-emerald-300">Ads page</Link>.</p>
+            )}
           </div>
         ) : null}
 

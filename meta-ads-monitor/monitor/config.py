@@ -102,7 +102,8 @@ def parse_client(raw: dict) -> Client:
         guarantee=guarantee,
         go_live=None if raw.get("go_live") == "auto" else _date(raw.get("go_live"), "go_live", name),
         go_live_auto=raw.get("go_live") == "auto",
-        daily_budget=float(raw.get("daily_budget", 20)),
+        # A blank (null) budget in the portal means "not set yet", not a reason to drop every client.
+        daily_budget=float(raw.get("daily_budget") or 20),
         target_cpl=raw.get("target_cpl"),
         max_cpl=raw.get("max_cpl"),
         client_deadline=_date(raw.get("client_deadline"), "client_deadline", name),

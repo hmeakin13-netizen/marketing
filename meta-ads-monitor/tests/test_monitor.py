@@ -353,6 +353,13 @@ class ClientListSource(unittest.TestCase):
         bad = [{"name": "Broken", "ad_account_id": "act_1", "guarantee": "nonsense"}]
         self.assertEqual([c.name for c in load_clients_db_first(self.FILE, fetch=lambda: bad)], from_file)
 
+    def test_blank_budget_does_not_drop_the_database_list(self):
+        # A free-trial client added in the portal with no daily budget set yet (null) must still be monitored.
+        rows = [{"name": "Titan Roofing", "ad_account_id": "act_1653714876185288", "guarantee": "none", "go_live": "auto",
+                 "daily_budget": None, "free_trial_leads": 10, "free_trial_qualified": 3}]
+        clients = load_clients_db_first(self.FILE, fetch=lambda: rows)
+        self.assertEqual([(c.name, c.daily_budget) for c in clients], [("Titan Roofing", 20.0)])
+
 
 if __name__ == "__main__":
     unittest.main()
