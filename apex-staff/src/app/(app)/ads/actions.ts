@@ -52,3 +52,42 @@ export async function setTrialQualified(formData: FormData) {
   revalidatePath("/", "layout");
   back("ok", `${name}: ${next} qualified lead${next === 1 ? "" : "s"} of ${target}.`);
 }
+
+/** Log an appointment booked for a client we book appointments for. Harry and managers. */
+export async function addClientAppointment(formData: FormData) {
+  const { me } = await requireRole("admin", "manager");
+  const back = (kind: "ok" | "error", message: string): never => redirect(`/ads?${kind}=${encodeURIComponent(message)}`);
+  const name = String(formData.get("client_name") ?? "").trim();
+  const date = String(formData.get("visit_date") ?? "");
+  const time = String(formData.get("visit_time") ?? "") || "09:00";
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time)) back("error", "Add the date of the visit.");
+  // The form is filled in UK time: work out the offset for that day (GMT or BST) so the stored time is right.
+  const guess = new Date(`${date}T${time}:00Z`);
+  const shown = new Date(guess.toLocaleString("en-US", { timeZone: "Europe/London" }));
+  const utc = new Date(guess.toLocaleString("en-US", { timeZone: "UTC" }));
+  const visitAt = new Date(guess.getTime() - (shown.getTime() - utc.getTime()));
+  const text = (k: string, max: number) => String(formData.get(k) ?? "").trim().slice(0, max) || null;
+  const { error } = await createAdminClient().from("client_appointments").insert({
+    client_name: name,
+    visit_at: visitAt.toISOString(),
+    homeowner: text("homeowner", 120),
+    job: text("job", 200),
+    notes: text("notes", 500),
+    created_by: me.id,
+  });
+  if (error) back("error", error.message);
+  revalidatePath("/ads");
+  back("ok", `Appointment added for ${name}.`);
+}
+
+/** Mark how an appointment went (or that it was cancelled, which stops it counting). */
+export async function setAppointmentStatus(formData: FormData) {
+  await requireRole("admin", "manager");
+  const back = (kind: "ok" | "error", message: string): never => redirect(`/ads?${kind}=${encodeURIComponent(message)}`);
+  const status = String(formData.get("status") ?? "");
+  if (!["booked", "attended", "no_show", "cancelled"].includes(status)) back("error", "Pick a status.");
+  const { error } = await createAdminClient().from("client_appointments").update({ status }).eq("id", Number(formData.get("id")));
+  if (error) back("error", error.message);
+  revalidatePath("/ads");
+  back("ok", "Appointment updated.");
+}

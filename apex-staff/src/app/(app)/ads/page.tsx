@@ -1,10 +1,11 @@
 import { requireRole } from "@/lib/staff/auth";
 import { loadLatestAds, type AdsClient } from "@/lib/staff/ads";
-import { fmtDate } from "@/lib/staff/dates";
+import { fmtDate, fmtDateTime, todayIso } from "@/lib/staff/dates";
+import { APPOINTMENT_STATUS, loadAppointmentClients, type AppointmentProgress, type ClientAppointment } from "@/lib/staff/appointments";
 import { TRIAL_DONE_TEXT, loadTrials, trialDone, type TrialProgress } from "@/lib/staff/trials";
 import { SubmitButton } from "@/components/staff/SubmitButton";
-import { Badge, Card, Notice, PageHeader, inputCls } from "@/components/staff/ui";
-import { setTrialQualified } from "./actions";
+import { Badge, Card, Field, Notice, PageHeader, SectionTitle, inputCls } from "@/components/staff/ui";
+import { addClientAppointment, setAppointmentStatus, setTrialQualified } from "./actions";
 
 export const metadata = { title: "Ads | Apex Team" };
 
@@ -232,29 +233,144 @@ function TrialCard({ t, canEdit }: { t: TrialProgress; canEdit: boolean }) {
   );
 }
 
+/** A client we book appointments for: the count that matters is appointments, not leads. */
+function AppointmentCard({ p, rows, ads }: { p: AppointmentProgress; rows: ClientAppointment[]; ads?: AdsClient }) {
+  const stats: [string, string][] = [
+    ["Booked this month", String(p.this_month)],
+    ["Still to come", String(p.upcoming)],
+    ["Went ahead", String(p.attended)],
+    ["Ad spend", gbp(p.spend)],
+    ["Cost per appointment", p.booked ? gbp(p.spend / p.booked) : "–"],
+    ["Leads (for reference)", String(p.leads)],
+  ];
+  return (
+    <Card className="border-emerald-500/30">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-lg font-semibold text-white">{p.client_name}</h2>
+        <Badge tone="good">Appointments</Badge>
+      </div>
+      <div className="mt-4 flex items-end justify-between gap-3">
+        <p className="text-3xl font-semibold tabular-nums text-white">
+          {p.booked}
+          <span className="text-lg text-zinc-500"> appointment{p.booked === 1 ? "" : "s"} booked</span>
+        </p>
+        <p className="text-sm text-zinc-400">{p.since ? `Since ${fmtDate(p.since)}` : "All time"}</p>
+      </div>
+      <dl className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3">
+        {stats.map(([label, value]) => (
+          <div key={label}>
+            <dt className="text-xs uppercase tracking-wider text-zinc-500">{label}</dt>
+            <dd className="mt-1 text-lg font-semibold tabular-nums text-white">{value}</dd>
+          </div>
+        ))}
+      </dl>
+
+      {rows.length ? (
+        <ul className="mt-5 divide-y divide-white/5 border-t border-white/5">
+          {rows.slice(0, 12).map((r) => (
+            <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
+              <span className={r.status === "cancelled" ? "text-zinc-500 line-through" : "text-zinc-200"}>
+                <span className="font-medium text-white">{fmtDateTime(r.visit_at)}</span>
+                {r.homeowner ? ` · ${r.homeowner}` : ""}
+                {r.job ? ` · ${r.job}` : ""}
+              </span>
+              <form action={setAppointmentStatus} className="flex items-center gap-2">
+                <input type="hidden" name="id" value={r.id} />
+                <select name="status" defaultValue={r.status} aria-label="How it went" className={`${inputCls} !w-auto !py-1 [&>option]:bg-zinc-900`}>
+                  {Object.entries(APPOINTMENT_STATUS).map(([k, label]) => (
+                    <option key={k} value={k}>{label}</option>
+                  ))}
+                </select>
+                <button className="rounded-full border border-white/15 px-3 py-1 text-xs font-medium text-zinc-200 hover:bg-white/5">Save</button>
+              </form>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-5 text-sm text-zinc-400">No appointments logged yet.</p>
+      )}
+
+      <details className="mt-4">
+        <summary className="inline-block cursor-pointer rounded-full border border-white/15 px-4 py-2 text-sm font-medium text-zinc-200 hover:bg-white/5">+ Add an appointment</summary>
+        <form action={addClientAppointment} className="mt-3 grid gap-3 sm:grid-cols-4">
+          <input type="hidden" name="client_name" value={p.client_name} />
+          <Field label="Visit date *">
+            <input name="visit_date" type="date" required defaultValue={todayIso()} className={inputCls} />
+          </Field>
+          <Field label="Time">
+            <input name="visit_time" type="time" defaultValue="09:00" className={inputCls} />
+          </Field>
+          <Field label="Homeowner">
+            <input name="homeowner" className={inputCls} />
+          </Field>
+          <Field label="Job">
+            <input name="job" className={inputCls} placeholder="Flat roof leak" />
+          </Field>
+          <Field label="Notes" className="sm:col-span-3">
+            <input name="notes" className={inputCls} />
+          </Field>
+          <div className="self-end">
+            <SubmitButton pendingText="Adding…">Add</SubmitButton>
+          </div>
+        </form>
+      </details>
+
+      {ads?.state === "ERROR" ? <p className="mt-4 text-sm text-amber-300">{ads.error}</p> : null}
+      {ads?.flags.length ? (
+        <ul className="mt-4 space-y-1.5">
+          {ads.flags.map((f, i) => (
+            <li key={i} className={`text-sm ${f.sev >= 2 ? "text-rose-300" : "text-amber-300"}`}>⚠ {f.text}</li>
+          ))}
+        </ul>
+      ) : null}
+    </Card>
+  );
+}
+
 export default async function AdsPage({ searchParams }: { searchParams: { ok?: string; error?: string } }) {
   const { supabase, me } = await requireRole("admin", "manager");
-  const [latest, trials] = await Promise.all([loadLatestAds(supabase), loadTrials(supabase)]);
-  const trialCards = trials.length ? (
-    <div className="mb-5 space-y-4">
-      <Notice ok={searchParams.ok} error={searchParams.error} />
-      {trials.map((t) => (
-        <TrialCard key={t.client_name} t={t} canEdit={me.role === "admin"} />
-      ))}
-    </div>
-  ) : null;
+  const [latest, trials, appts] = await Promise.all([loadLatestAds(supabase), loadTrials(supabase), loadAppointmentClients(supabase)]);
+  const adsOf = new Map((latest?.payload.clients ?? []).map((c) => [c.name, c]));
+  // Clients on appointments or a free trial get their own section, away from the lead clients.
+  const elsewhere = new Set([...appts.progress.map((p) => p.client_name), ...trials.map((t) => t.client_name)]);
+  const notice = <Notice ok={searchParams.ok} error={searchParams.error} />;
+  const extraSections = (
+    <>
+      {appts.progress.length ? (
+        <section className="mt-8">
+          <SectionTitle>Appointments booked</SectionTitle>
+          <div className="space-y-4">
+            {appts.progress.map((p) => (
+              <AppointmentCard key={p.client_name} p={p} rows={appts.rows.filter((r) => r.client_name === p.client_name)} ads={adsOf.get(p.client_name)} />
+            ))}
+          </div>
+        </section>
+      ) : null}
+      {trials.length ? (
+        <section className="mt-8">
+          <SectionTitle>Free trials</SectionTitle>
+          <div className="space-y-4">
+            {trials.map((t) => (
+              <TrialCard key={t.client_name} t={t} canEdit={me.role === "admin"} />
+            ))}
+          </div>
+        </section>
+      ) : null}
+    </>
+  );
 
   if (!latest) {
     return (
       <>
         <PageHeader title="Ads" subtitle="Client ad accounts: lead guarantees, cost per lead, problems." />
-        {trialCards}
+        {notice}
         <Card className="text-center">
           <p className="font-semibold text-white">No data yet.</p>
           <p className="mt-1 text-sm text-zinc-400">
             The first run of the daily Meta Ads Monitor job will fill this in. Run it from GitHub &gt; Actions.
           </p>
         </Card>
+        {extraSections}
       </>
     );
   }
@@ -273,18 +389,20 @@ export default async function AdsPage({ searchParams }: { searchParams: { ok?: s
   return (
     <>
       <PageHeader title="Ads" subtitle={`Updated ${updated}. Worst first.`} />
-      {trialCards}
+      {notice}
       {ageHours > 3 ? (
         <p className="mb-4 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">
           This is more than 3 hours old, and it should refresh every hour. The job may have stopped: check GitHub &gt; Actions.
         </p>
       ) : null}
       <p className="mb-5 rounded-xl border border-white/10 bg-zinc-900/60 px-4 py-3 text-sm font-medium text-white">{snap.look_at_first}</p>
+      {elsewhere.size ? <SectionTitle>Leads</SectionTitle> : null}
       <div className="space-y-4">
-        {snap.clients.map((c) => (
+        {snap.clients.filter((c) => !elsewhere.has(c.name)).map((c) => (
           <ClientCard key={c.name} c={c} />
         ))}
       </div>
+      {extraSections}
       {snap.warnings.length > 0 ? (
         <div className="mt-5 space-y-1">
           {snap.warnings.map((w, i) => (
