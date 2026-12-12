@@ -21,7 +21,7 @@ Read this first. It tells a new chat what the business is, where everything live
 ## How Harry works
 - He voice-dictates, is busy and direct. Reply short, plain UK English, lead with the answer, no waffle. Act on clear instructions instead of asking again.
 - Never message clients or prospects without his approval. Never remove the SMS or email opt-out (legal requirement).
-- Client ads: real photos only (no AI images), no prices, no made-up claims, no absolute words (never, every, all, nobody).
+- Client ads (changed 12 Dec 2026, locked: only Harry can change): AI presenters and AI video are allowed; seasonal and winter offers allowed (e.g. "winter prices are lower than spring"). Still no prices, no invented reviews, ratings or qualifications, no fake was/now discounts, no absolute words (never, every, all, nobody). Full rule: standing_rules.
 - When he gives facts or decisions, write them into the database (business_facts or standing_rules) so the desks pick them up. Do not leave them only in chat.
 
 ## Which chat does what
