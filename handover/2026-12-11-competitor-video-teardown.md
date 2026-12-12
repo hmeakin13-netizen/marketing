@@ -1,6 +1,6 @@
 # Competitor video teardown (11 Dec 2026)
 
-Source: Harry's screen recordings in Drive folder "Apex hunting ads" (Hazelbridge, Strive client 1). Strive client 2 and Junior Media not yet reviewed.
+Source: Harry's screen recordings in Drive folder "Apex hunting ads": Hazelbridge, Strive client 1 and 2, Junior Media 1 and 2.
 
 ## Wood Lane Treeworks (Gloucestershire tree surgeon, Hazelbridge client, running since spring 2026)
 
@@ -39,6 +39,24 @@ Source: Harry's screen recordings in Drive folder "Apex hunting ads" (Hazelbridg
 - Big green word-by-word captions: "I'm Greg", "We're a Local", "Born and raised in the area", "helping Homeowners", "keep their trees Properly", then service words over job clips ("Reduction", "Pruning", "General Tree Maintenance"), "all completed Safely", "we're fully Insured", "Pride / doing the Job properly", "clean", "Winter weather".
 - Simple, real and cheap to make. This fits our rules as it is.
 
+## C.Richards and Son Roofing (Junior Media client)
+- Primary text, the same on almost every ad: "⭐⭐⭐⭐⭐ 'The best tradesman we have ever dealt with' / If your roof is looking old, damaged or even worse letting damp in - you already know it's only going to get worse. / At C.Richards and Sons' Roofing, we've helped thousands..."
+- Headline "Roofers You Can Trust ❤️", button Get quote, uses an instant form.
+- Creatives: real roof job clips with chunky captions ("HOMEOWNERS BEFORE YOU...", "A SIMPLE REPAIR", "AND YOU'RE COLLECTING QUOTES"), a before/after house with a services list, "BLACK FRIDAY SPECIAL DEALS", a "50% OFF amazing special offer" flyer, "Completely free roof inspection", and "Christmas offers you don't want to miss" (new 8 Dec).
+- Pattern: one fixed opener (a review quote plus a pain line) and a new seasonal offer image every few weeks.
+
+## Excellence2U Ltd (conservatory roofs, Junior Media client, about 110 ads)
+- Primary text leads with a price: "£1990 for a new insulated panel roof? Sure, it has to do with its size. Some roofs are 5k, 10k or even 20k. But our roofs are more affordable than most..."
+- Headline "Install Now: Pay Later! Conservatory Roof Insulation Upgrades".
+- Creatives: conservatory photos and videos, the older owner sitting in a garden talking, an AI-looking "Use your conservatory all year round" video, and "SUMMER SALE IS NOW ON! Up to 25% off".
+
+## Primary text patterns across all of them
+1. The first line is a hook: a county ("📍 Gloucestershire homeowners"), a review quote ("⭐⭐⭐⭐⭐ 'The best tradesman...'"), a question ("Want to know the cheapest time of year..."), or a first-person intro ("Hi, I'm Greg, owner of...").
+2. The second line is the pain: "only going to get worse", "cowboys", "bodged job", "overpaying".
+3. Then the proof: "helped thousands", qualified, insured, 5-star.
+4. Then the offer: free quote, free site visit or inspection, a seasonal deal, Christmas or Black Friday.
+5. Emojis are used as bullets. Headlines are a tick plus a trust line.
+
 ## The pattern that keeps running
 1. The first 2 seconds are a face (real or AI) or a strong local hook ("Gloucestershire homeowners", "Essex").
 2. Real job footage underneath, cut fast.
@@ -48,7 +66,7 @@ Source: Harry's screen recordings in Drive folder "Apex hunting ads" (Hazelbridg
 6. The call to action is repeated on screen at the end.
 
 ## What we do for our clients (within our rules)
-- The client films about 10 seconds of themselves in their own van on their phone. No AI people: real photos and video only (standing rule).
+- The client films about 10 seconds of themselves in their own van on their phone where possible. AI presenters are allowed from 12 Dec 2026 (Harry).
 - We add captions, highlight bars, the logo and a voiceover (ElevenLabs), then cut in their real job clips.
 - Trust cards only with real facts: review count and rating, qualifications, insurance. Nothing made up.
 - Offer: free quote or free site visit. A seasonal angle only if the client confirms it is true (for example quieter winter diary). A discount only if it is genuine. No fake "20% off" (standing rule).
