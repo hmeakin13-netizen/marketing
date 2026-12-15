@@ -64,7 +64,7 @@ export async function loadLatestAds(supabase: SupabaseClient) {
     .from("ads_snapshots")
     .select("created_at, payload")
     .order("created_at", { ascending: false })
-    .limit(48)
+    .limit(6)
     .returns<{ created_at: string; payload: AdsSnapshot }[]>();
   // Newest row that looks like a real snapshot. A run where Meta refused every account (expired or
   // blocked token) is skipped in favour of the last good one, so the page shows real numbers with a
