@@ -264,6 +264,26 @@ export function AdTracker({
       return { id: a.id, name: a.name, colour: colourOf(a.id), values };
     });
 
+  // The whole account, day by day: every ad's leads and spend added together.
+  const accountDays = useMemo(() => {
+    let cumSpend = 0;
+    let cumLeads = 0;
+    return dates.map((d) => {
+      let spend = 0;
+      let leads = 0;
+      for (const a of ads) {
+        const r = a.byDay.get(d);
+        if (r) {
+          spend += r.spend;
+          leads += r.leads;
+        }
+      }
+      cumSpend += spend;
+      cumLeads += leads;
+      return { day: d, spend, leads, cpl: cumLeads > 0 ? cumSpend / cumLeads : null };
+    });
+  }, [ads, dates]);
+
   const tCpl = totals.leads > 0 ? totals.spend / totals.leads : null;
   const pCpl = prev.leads > 0 ? prev.spend / prev.leads : null;
   // Click a column heading to sort by it; click again to flip. Both tables share the choice.
@@ -509,8 +529,18 @@ export function AdTracker({
         </div>
 
         <section className="rounded-2xl border border-zinc-200 p-4 shadow-sm">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-semibold">Compare ads</h2>
+          <h2 className="mb-1 font-semibold">Whole account, last {days} days</h2>
+          <p className="mb-3 text-xs text-zinc-500">Every ad added together. Bars are leads each day; the lines are spend each day and cost per lead so far.</p>
+          <AccountChart rows={accountDays} />
+        </section>
+
+        <details className="group rounded-2xl border border-zinc-200 shadow-sm">
+          <summary className="cursor-pointer list-none px-4 py-3 font-semibold">
+            <span className="mr-1 inline-block transition-transform group-open:rotate-90">▸</span>
+            Compare ads (drill down)
+          </summary>
+          <div className="border-t border-zinc-200 p-4">
+          <div className="mb-3 flex flex-wrap items-center justify-end gap-2">
             <div className="flex flex-wrap gap-1">
               {METRICS.map((m) => (
                 <button
@@ -536,7 +566,8 @@ export function AdTracker({
               </button>
             ))}
           </div>
-        </section>
+          </div>
+        </details>
 
         <Analysis
           ads={ads}
@@ -994,6 +1025,89 @@ function LineChart({
               <b className="ml-auto pl-2 tabular-nums">{s.values[hover] == null ? "–" : fmt(s.values[hover] as number)}</b>
             </div>
           ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/** Whole-account graph: leads per day as bars (left axis), spend per day and cost per lead so far as lines (right axis, £). */
+function AccountChart({ rows }: { rows: { day: string; spend: number; leads: number; cpl: number | null }[] }) {
+  const [hover, setHover] = useState<number | null>(null);
+  const W = 900;
+  const H = 280;
+  const pad = { l: 40, r: 56, t: 12, b: 28 };
+  const LEADS = "#34d399";
+  const DOT = "#059669";
+  const SPEND = "#2563eb";
+  const CPL = "#ea580c";
+  const n = rows.length;
+  const leadMax = Math.max(4, Math.ceil(Math.max(0, ...rows.map((r) => r.leads)) / 4) * 4);
+  const moneyMax = niceMax(Math.max(1, ...rows.map((r) => r.spend), ...rows.map((r) => r.cpl ?? 0)));
+  const slot = (W - pad.l - pad.r) / Math.max(n, 1);
+  const x = (i: number) => pad.l + slot * (i + 0.5);
+  const yL = (v: number) => pad.t + (1 - v / leadMax) * (H - pad.t - pad.b);
+  const yM = (v: number) => pad.t + (1 - v / moneyMax) * (H - pad.t - pad.b);
+  const ticks = [0, 0.25, 0.5, 0.75, 1];
+  const labelEvery = Math.max(1, Math.ceil(n / 10));
+  const money = (v: number) => `£${v.toFixed(v < 10 ? 2 : 0)}`;
+  const line = (vals: (number | null)[]) => {
+    let p = "";
+    let pen = false;
+    vals.forEach((v, i) => {
+      if (v == null) {
+        pen = false;
+        return;
+      }
+      p += `${pen ? "L" : "M"}${x(i).toFixed(1)},${yM(v).toFixed(1)} `;
+      pen = true;
+    });
+    return p;
+  };
+  const h = hover != null ? rows[hover] : null;
+
+  return (
+    <div className="relative">
+      <svg viewBox={`0 0 ${W} ${H}`} className="w-full" onMouseLeave={() => setHover(null)}>
+        {ticks.map((t, i) => (
+          <g key={i}>
+            <line x1={pad.l} x2={W - pad.r} y1={yL(t * leadMax)} y2={yL(t * leadMax)} stroke="#e4e4e7" />
+            <text x={pad.l - 6} y={yL(t * leadMax) + 4} textAnchor="end" fontSize={11} fill="#71717a">{Math.round(t * leadMax)}</text>
+            <text x={W - pad.r + 6} y={yM(t * moneyMax) + 4} textAnchor="start" fontSize={11} fill="#71717a">{money(t * moneyMax)}</text>
+          </g>
+        ))}
+        {rows.map((r, i) =>
+          i % labelEvery === 0 || i === n - 1 ? (
+            <text key={r.day} x={x(i)} y={H - 8} textAnchor="middle" fontSize={11} fill="#71717a">{shortDay(r.day)}</text>
+          ) : null,
+        )}
+        {hover != null ? <line x1={x(hover)} x2={x(hover)} y1={pad.t} y2={H - pad.b} stroke="#a1a1aa" strokeDasharray="3 3" /> : null}
+        {rows.map((r, i) =>
+          r.leads > 0 ? (
+            <rect key={r.day} x={x(i) - slot * 0.3} y={yL(r.leads)} width={slot * 0.6} height={H - pad.b - yL(r.leads)} rx={3} fill={LEADS} opacity={0.85} />
+          ) : null,
+        )}
+        <path d={line(rows.map((r) => r.spend))} fill="none" stroke={SPEND} strokeWidth={2.5} strokeLinejoin="round" />
+        <path d={line(rows.map((r) => r.cpl))} fill="none" stroke={CPL} strokeWidth={2.5} strokeLinejoin="round" strokeDasharray="6 4" />
+        {rows.map((r, i) =>
+          r.leads > 0 ? <circle key={r.day} cx={x(i)} cy={yL(r.leads) - 8} r={hover === i ? 5.5 : 4.5} fill={DOT} stroke="white" strokeWidth={1.5} /> : null,
+        )}
+        {rows.map((r, i) => (
+          <rect key={`h-${r.day}`} x={x(i) - slot / 2} y={pad.t} width={slot} height={H - pad.t - pad.b} fill="transparent" onMouseEnter={() => setHover(i)} />
+        ))}
+      </svg>
+      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-700">
+        <span className="flex items-center gap-1.5"><span className="h-3 w-3 rounded-sm" style={{ background: LEADS }} />Leads per day</span>
+        <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full" style={{ background: DOT }} />Day with a lead</span>
+        <span className="flex items-center gap-1.5"><span className="h-0.5 w-5" style={{ background: SPEND }} />Spend per day</span>
+        <span className="flex items-center gap-1.5"><span className="h-0.5 w-5 border-t-2 border-dashed" style={{ borderColor: CPL }} />Cost per lead so far</span>
+      </div>
+      {h ? (
+        <div className="pointer-events-none absolute right-2 top-2 rounded-lg border border-zinc-200 bg-white/95 p-2 text-xs shadow">
+          <div className="mb-1 font-semibold">{shortDay(h.day)}</div>
+          <div className="flex justify-between gap-4"><span>Leads</span><b className="tabular-nums">{h.leads}</b></div>
+          <div className="flex justify-between gap-4"><span>Spend</span><b className="tabular-nums">{money(h.spend)}</b></div>
+          <div className="flex justify-between gap-4"><span>Cost per lead so far</span><b className="tabular-nums">{h.cpl == null ? "–" : money(h.cpl)}</b></div>
         </div>
       ) : null}
     </div>
