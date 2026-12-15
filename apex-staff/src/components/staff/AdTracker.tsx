@@ -20,15 +20,27 @@ export interface TrackerChange {
   reason: string | null;
 }
 
-type Flag = "win" | "starved" | "poor" | "testing" | "off";
+type Flag = "win" | "starved" | "poor" | "avg" | "testing" | "paused_win" | "blocked" | "off";
+
+/** What the client pays for a lead at most, and their daily ad spend cap, from their monitor settings. */
+export interface TrackerLimits {
+  targetCpl: number | null;
+  maxCpl: number | null;
+  dailyCap: number | null;
+}
+/** Under this much spend an ad is still being tested: no keep-or-kill call before then. */
+const TEST_SPEND = 100;
 type Metric = "leads" | "spend" | "clicks" | "ctr" | "cumLeads" | "cpl";
 
 const COLOURS = ["#2563eb", "#dc2626", "#16a34a", "#9333ea", "#ea580c", "#0891b2", "#db2777", "#65a30d", "#ca8a04", "#475569"];
 const FLAG_INFO: Record<Flag, { label: string; cls: string; help: string }> = {
-  win: { label: "Winning", cls: "bg-emerald-100 text-emerald-800 border-emerald-300", help: "Getting leads at or below the account's normal cost" },
+  win: { label: "Winning", cls: "bg-emerald-100 text-emerald-800 border-emerald-300", help: "On, and getting leads at or below the account's average cost per lead" },
   starved: { label: "Good but starved", cls: "bg-amber-100 text-amber-800 border-amber-300", help: "Strong click rate but Meta has hardly spent on it. Give it its own test, don't turn it off" },
   poor: { label: "Poor", cls: "bg-rose-100 text-rose-800 border-rose-300", help: "Spent about 2x the normal cost per lead with no leads, or a weak click rate on plenty of views" },
-  testing: { label: "Testing", cls: "bg-zinc-100 text-zinc-700 border-zinc-300", help: "Not enough data yet to call it" },
+  avg: { label: "Average", cls: "bg-sky-100 text-sky-800 border-sky-300", help: "Getting leads, but dearer than the account average" },
+  testing: { label: "Testing", cls: "bg-zinc-100 text-zinc-700 border-zinc-300", help: "Under £100 spent or not enough data yet to call it" },
+  paused_win: { label: "Paused winner", cls: "bg-emerald-50 text-emerald-700 border-emerald-200", help: "Paused, but it was getting leads at or below the account average. Worth a look" },
+  blocked: { label: "Off, can't restore", cls: "bg-zinc-100 text-zinc-500 border-zinc-300", help: "Consent was pulled. It must never be switched back on" },
   off: { label: "Off", cls: "bg-white text-zinc-400 border-zinc-200", help: "Paused" },
 };
 const METRICS: { value: Metric; label: string }[] = [
@@ -79,19 +91,24 @@ export function AdTracker({
   days,
   rows,
   changes,
+  limits,
+  blocked,
 }: {
   clients: string[];
   client: string;
   days: number;
   rows: TrackerRow[];
   changes: TrackerChange[];
+  limits: TrackerLimits;
+  /** Ad ids or bits of ad names whose consent was pulled, lower case. */
+  blocked: string[];
 }) {
   const router = useRouter();
   const go = (c: string, d: number) => router.push(`/ads/tracker?client=${encodeURIComponent(c)}&days=${d}`);
   const dates = useMemo(() => dayList(days), [days]);
   const start = dates[0];
 
-  const { ads, totals, prev, refCpl } = useMemo(() => {
+  const { ads, totals, prev, refCpl, avgCpl } = useMemo(() => {
     const map = new Map<string, AdStat>();
     const totals = { spend: 0, impressions: 0, clicks: 0, leads: 0 };
     const prev = { spend: 0, leads: 0, clicks: 0, impressions: 0 };
@@ -125,22 +142,29 @@ export function AdTracker({
     const allLeads = totals.leads + prev.leads;
     const refCpl = allLeads > 0 ? (totals.spend + prev.spend) / allLeads : null;
     const accCtr = totals.impressions > 0 ? (totals.clicks / totals.impressions) * 100 : 0;
+    // The average the flags are measured against: this period's, or both periods' when this one has no leads.
+    const avgCpl = totals.leads > 0 ? totals.spend / totals.leads : refCpl;
     const list = Array.from(map.values()).filter((a) => a.spend > 0 || a.on);
     for (const a of list) {
       a.ctr = a.impressions > 0 ? (a.clicks / a.impressions) * 100 : null;
       a.cpl = a.leads > 0 ? a.spend / a.leads : null;
       a.share = totals.spend > 0 ? (a.spend / totals.spend) * 100 : 0;
-      if (!a.on && a.spend === 0) a.flag = "off";
+      // "Winning" means at or below the account's average for this period, to the penny. Nothing more generous.
+      const atOrBelowAverage = a.leads > 0 && (avgCpl == null || Math.round((a.cpl ?? Infinity) * 100) <= Math.round(avgCpl * 100));
+      const isBlocked = blocked.some((b) => a.id === b || a.name.toLowerCase().includes(b));
+      if (isBlocked) a.flag = "blocked";
+      else if (!a.on) a.flag = atOrBelowAverage ? "paused_win" : "off"; // a paused ad is never "Winning"
       else if (a.leads === 0 && refCpl != null && a.spend >= 2 * refCpl) a.flag = "poor";
       else if (a.leads === 0 && a.impressions >= 800 && (a.ctr ?? 0) < 0.8) a.flag = "poor";
-      else if (a.leads > 0 && (refCpl == null || (a.cpl ?? Infinity) <= refCpl * 1.25 || a.leads >= 3)) a.flag = "win";
+      else if (atOrBelowAverage) a.flag = "win";
+      else if (a.leads > 0 && avgCpl != null && a.spend >= TEST_SPEND && (a.cpl ?? 0) >= 1.5 * avgCpl) a.flag = "poor";
+      else if (a.leads > 0) a.flag = a.spend + a.prevSpend >= TEST_SPEND ? "avg" : "testing";
       else if (a.share < 10 && a.clicks >= 2 && (a.ctr ?? 0) >= Math.max(1.5, accCtr)) a.flag = "starved";
-      else if (!a.on) a.flag = "off";
       else a.flag = "testing";
     }
     list.sort((x, y) => Number(y.on) - Number(x.on) || y.spend - x.spend);
-    return { ads: list, totals, prev, refCpl };
-  }, [rows, start]);
+    return { ads: list, totals, prev, refCpl, avgCpl };
+  }, [rows, start, blocked]);
 
   const defaultPick = useMemo(() => {
     const pick = ads.filter((a) => a.on).slice(0, 5).map((a) => a.id);
@@ -150,7 +174,6 @@ export function AdTracker({
   const [picked, setPicked] = useState<string[] | null>(null);
   const shown = picked ?? defaultPick;
   const [metric, setMetric] = useState<Metric>("cumLeads");
-  const [showOff, setShowOff] = useState(false);
 
   const colourOf = (id: string) => COLOURS[ads.findIndex((a) => a.id === id) % COLOURS.length];
   const toggle = (id: string) =>
@@ -187,10 +210,74 @@ export function AdTracker({
 
   const tCpl = totals.leads > 0 ? totals.spend / totals.leads : null;
   const pCpl = prev.leads > 0 ? prev.spend / prev.leads : null;
-  const tCtr = totals.impressions > 0 ? (totals.clicks / totals.impressions) * 100 : null;
-  const pCtr = prev.impressions > 0 ? (prev.clicks / prev.impressions) * 100 : null;
-  const visibleAds = ads.filter((a) => showOff || a.on || a.spend > 0);
-  const offCount = ads.filter((a) => !a.on).length;
+  const liveAds = ads.filter((a) => a.on);
+  const pausedAds = ads.filter((a) => !a.on);
+  const pausedWinners = pausedAds.filter((a) => a.flag === "paused_win").length;
+  const blockedCount = pausedAds.filter((a) => a.flag === "blocked").length;
+  const offForGood = pausedAds.length - pausedWinners;
+  const capForPeriod = limits.dailyCap != null ? limits.dailyCap * days : null;
+  const cplTone = tCpl == null || limits.targetCpl == null ? "" : tCpl <= limits.targetCpl ? "text-emerald-600" : limits.maxCpl != null && tCpl > limits.maxCpl ? "text-rose-600" : "text-amber-600";
+  const spendTone = capForPeriod == null ? "" : totals.spend > capForPeriod * 1.05 ? "text-rose-600" : "text-emerald-600";
+
+  const adTable = (list: AdStat[]) => (
+    <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="bg-zinc-50 text-left text-xs uppercase tracking-wide text-zinc-500">
+                <tr>
+                  <th className="px-3 py-2">Graph</th>
+                  <th className="px-3 py-2">Flag</th>
+                  <th className="px-3 py-2">Ad</th>
+                  <th className="px-3 py-2 text-right">Spend</th>
+                  <th className="px-3 py-2 text-right">Share</th>
+                  <th className="px-3 py-2 text-right">Views</th>
+                  <th className="px-3 py-2 text-right">Clicks</th>
+                  <th className="px-3 py-2 text-right">Click rate</th>
+                  <th className="px-3 py-2 text-right">Leads</th>
+                  <th className="px-3 py-2 text-right">Cost/lead</th>
+                  <th className="px-3 py-2">Daily spend</th>
+                </tr>
+              </thead>
+              <tbody>
+                {list.map((a) => {
+                  const on = shown.includes(a.id);
+                  const f = FLAG_INFO[a.flag];
+                  return (
+                    <tr key={a.id} className="border-t border-zinc-100 hover:bg-zinc-50">
+                      <td className="px-3 py-2">
+                        <button onClick={() => toggle(a.id)} title={on ? "Remove from graph" : "Add to graph"}>
+                          <span
+                            className="inline-block h-4 w-4 rounded border-2"
+                            style={{ borderColor: colourOf(a.id), background: on ? colourOf(a.id) : "white" }}
+                          />
+                        </button>
+                      </td>
+                      <td className="px-3 py-2">
+                        <span title={f.help} className={`whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-medium ${f.cls}`}>{f.label}</span>
+                      </td>
+                      <td className="max-w-xs px-3 py-2">
+                        <div className="truncate font-medium" title={a.name}>{a.name}</div>
+                        <div className="text-xs text-zinc-400" title={`Ad id ${a.id}`}>
+                          {a.on ? "On" : "Paused"}
+                          {a.prevSpend > 0 ? ` · before: ${gbp(a.prevSpend, 0)}, ${a.prevLeads} leads` : ""}
+                        </div>
+                      </td>
+                      <td className="px-3 py-2 text-right tabular-nums">{gbp(a.spend)}</td>
+                      <td className="px-3 py-2 text-right tabular-nums text-zinc-500">{a.share.toFixed(0)}%</td>
+                      <td className="px-3 py-2 text-right tabular-nums">{a.impressions.toLocaleString("en-GB")}</td>
+                      <td className="px-3 py-2 text-right tabular-nums">{a.clicks}</td>
+                      <td className="px-3 py-2 text-right tabular-nums">{pct(a.ctr)}</td>
+                      <td className="px-3 py-2 text-right font-semibold tabular-nums">{a.leads}</td>
+                      <td className="px-3 py-2 text-right tabular-nums">{gbp(a.cpl)}</td>
+                      <td className="px-3 py-2">
+                        <Spark values={dates.map((d) => a.byDay.get(d)?.spend ?? 0)} leads={dates.map((d) => a.byDay.get(d)?.leads ?? 0)} colour={colourOf(a.id)} />
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+    </div>
+  );
 
   return (
     <div className="-m-4 min-h-screen bg-white p-4 text-zinc-900 sm:-m-6 sm:p-6 lg:-m-8 lg:p-8">
@@ -224,24 +311,21 @@ export function AdTracker({
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
-          <Tile label="Spend" value={gbp(totals.spend)} prev={prev.spend} cur={totals.spend} fmt={(n) => gbp(n)} goodUp={null} />
-          <Tile label="Leads" value={String(totals.leads)} prev={prev.leads} cur={totals.leads} fmt={(n) => String(n)} goodUp />
-          <Tile label="Cost per lead" value={gbp(tCpl)} prev={pCpl} cur={tCpl} fmt={(n) => gbp(n)} goodUp={false} />
-          <Tile label="Clicks" value={String(totals.clicks)} prev={prev.clicks} cur={totals.clicks} fmt={(n) => String(n)} goodUp />
-          <Tile label="Click rate" value={pct(tCtr)} prev={pCtr} cur={tCtr} fmt={(n) => pct(n)} goodUp />
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <Big label={`Leads, last ${days} days`} value={String(totals.leads)} tone={totals.leads === 0 && totals.spend > 0 ? "text-rose-600" : ""} note={`${prev.leads} in the ${days} days before`} />
+          <Big
+            label="Cost per lead"
+            value={gbp(tCpl)}
+            tone={cplTone}
+            note={limits.targetCpl != null ? `Target ${gbp(limits.targetCpl, 0)}${limits.maxCpl != null ? `, max ${gbp(limits.maxCpl, 0)}` : ""}` : pCpl != null ? `Was ${gbp(pCpl)} the ${days} days before` : "No target set for this client"}
+          />
+          <Big
+            label={`Spend, last ${days} days`}
+            value={gbp(totals.spend, 0)}
+            tone={spendTone}
+            note={capForPeriod != null ? `${gbp(totals.spend / days, 0)} a day against a ${gbp(limits.dailyCap, 0)} a day cap` : `${gbp(totals.spend / days, 0)} a day. No daily cap set`}
+          />
         </div>
-
-        <Analysis
-          ads={ads}
-          dates={dates}
-          days={days}
-          totals={totals}
-          prev={prev}
-          refCpl={refCpl}
-          compare={shown.map((id) => ads.find((a) => a.id === id)).filter((a): a is AdStat => !!a)}
-          comparing={picked != null}
-        />
 
         <section className="rounded-2xl border border-zinc-200 p-4 shadow-sm">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -259,7 +343,7 @@ export function AdTracker({
             </div>
           </div>
           {series.length === 0 ? (
-            <p className="py-12 text-center text-sm text-zinc-500">Tick ads in the table below to draw them here.</p>
+            <p className="py-12 text-center text-sm text-zinc-500">Tick ads in the lists below to draw them here.</p>
           ) : (
             <LineChart dates={dates} series={series} money={metric === "spend" || metric === "cpl"} percent={metric === "ctr"} />
           )}
@@ -273,77 +357,25 @@ export function AdTracker({
           </div>
         </section>
 
+        <Analysis
+          ads={ads}
+          dates={dates}
+          days={days}
+          totals={totals}
+          prev={prev}
+          refCpl={avgCpl ?? refCpl}
+          compare={shown.map((id) => ads.find((a) => a.id === id)).filter((a): a is AdStat => !!a)}
+          comparing={picked != null}
+        />
+
         <section className="rounded-2xl border border-zinc-200 shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 px-4 py-3">
-            <h2 className="font-semibold">All ads ({visibleAds.length})</h2>
-            <div className="flex items-center gap-3 text-xs text-zinc-500">
-              {offCount > 0 ? (
-                <label className="flex items-center gap-1">
-                  <input type="checkbox" checked={showOff} onChange={(e) => setShowOff(e.target.checked)} /> Show paused ads with no spend
-                </label>
-              ) : null}
-              <span>Account cost per lead (both periods): <b className="text-zinc-800">{gbp(refCpl)}</b></span>
-            </div>
+            <h2 className="font-semibold">Live now ({liveAds.length})</h2>
+            <span className="text-xs text-zinc-500">Account average cost per lead, last {days} days: <b className="text-zinc-800">{gbp(avgCpl)}</b></span>
           </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="bg-zinc-50 text-left text-xs uppercase tracking-wide text-zinc-500">
-                <tr>
-                  <th className="px-3 py-2">Graph</th>
-                  <th className="px-3 py-2">Flag</th>
-                  <th className="px-3 py-2">Ad</th>
-                  <th className="px-3 py-2 text-right">Spend</th>
-                  <th className="px-3 py-2 text-right">Share</th>
-                  <th className="px-3 py-2 text-right">Views</th>
-                  <th className="px-3 py-2 text-right">Clicks</th>
-                  <th className="px-3 py-2 text-right">Click rate</th>
-                  <th className="px-3 py-2 text-right">Leads</th>
-                  <th className="px-3 py-2 text-right">Cost/lead</th>
-                  <th className="px-3 py-2">Daily spend</th>
-                </tr>
-              </thead>
-              <tbody>
-                {visibleAds.map((a) => {
-                  const on = shown.includes(a.id);
-                  const f = FLAG_INFO[a.flag];
-                  return (
-                    <tr key={a.id} className="border-t border-zinc-100 hover:bg-zinc-50">
-                      <td className="px-3 py-2">
-                        <button onClick={() => toggle(a.id)} title={on ? "Remove from graph" : "Add to graph"}>
-                          <span
-                            className="inline-block h-4 w-4 rounded border-2"
-                            style={{ borderColor: colourOf(a.id), background: on ? colourOf(a.id) : "white" }}
-                          />
-                        </button>
-                      </td>
-                      <td className="px-3 py-2">
-                        <span title={f.help} className={`whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-medium ${f.cls}`}>{f.label}</span>
-                      </td>
-                      <td className="max-w-xs px-3 py-2">
-                        <div className="truncate font-medium" title={a.name}>{a.name}</div>
-                        <div className="text-xs text-zinc-400">
-                          {a.on ? "On" : "Paused"} · {a.id}
-                          {a.prevSpend > 0 ? ` · before: ${gbp(a.prevSpend, 0)}, ${a.prevLeads} leads` : ""}
-                        </div>
-                      </td>
-                      <td className="px-3 py-2 text-right tabular-nums">{gbp(a.spend)}</td>
-                      <td className="px-3 py-2 text-right tabular-nums text-zinc-500">{a.share.toFixed(0)}%</td>
-                      <td className="px-3 py-2 text-right tabular-nums">{a.impressions.toLocaleString("en-GB")}</td>
-                      <td className="px-3 py-2 text-right tabular-nums">{a.clicks}</td>
-                      <td className="px-3 py-2 text-right tabular-nums">{pct(a.ctr)}</td>
-                      <td className="px-3 py-2 text-right font-semibold tabular-nums">{a.leads}</td>
-                      <td className="px-3 py-2 text-right tabular-nums">{gbp(a.cpl)}</td>
-                      <td className="px-3 py-2">
-                        <Spark values={dates.map((d) => a.byDay.get(d)?.spend ?? 0)} leads={dates.map((d) => a.byDay.get(d)?.leads ?? 0)} colour={colourOf(a.id)} />
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+          {liveAds.length === 0 ? <p className="px-4 py-6 text-sm text-zinc-500">No ads are switched on.</p> : adTable(liveAds)}
           <div className="flex flex-wrap gap-3 border-t border-zinc-200 px-4 py-3 text-xs text-zinc-500">
-            {(Object.keys(FLAG_INFO) as Flag[]).filter((k) => k !== "off").map((k: Flag) => (
+            {(["win", "starved", "avg", "poor", "testing"] as Flag[]).map((k) => (
               <span key={k}>
                 <span className={`mr-1 rounded-full border px-2 py-0.5 font-medium ${FLAG_INFO[k].cls}`}>{FLAG_INFO[k].label}</span>
                 {FLAG_INFO[k].help}
@@ -351,7 +383,20 @@ export function AdTracker({
             ))}
             <span>Dots on the spend line = days with a lead.</span>
           </div>
+          <p className="border-t border-zinc-200 px-4 py-2 text-xs text-zinc-500">Meta undercounts leads when people refuse cookies, so the true number can be a little higher than shown here.</p>
         </section>
+
+        {pausedAds.length > 0 ? (
+          <details className="rounded-2xl border border-zinc-200 shadow-sm">
+            <summary className="cursor-pointer px-4 py-3 font-semibold">
+              Paused ({pausedAds.length})
+              <span className="ml-2 text-sm font-normal text-zinc-500">
+                {pausedWinners} paused winner{pausedWinners === 1 ? "" : "s"} worth a look, {offForGood} off for good{blockedCount ? ` (${blockedCount} can't be restored)` : ""}
+              </span>
+            </summary>
+            {adTable(pausedAds.slice().sort((x, y) => Number(y.flag === "paused_win") - Number(x.flag === "paused_win") || y.spend - x.spend))}
+          </details>
+        ) : null}
 
         <section className="rounded-2xl border border-zinc-200 p-4 shadow-sm">
           <h2 className="mb-3 font-semibold">What we changed</h2>
@@ -359,7 +404,7 @@ export function AdTracker({
             <p className="text-sm text-zinc-500">No changes logged in this period.</p>
           ) : (
             <ul className="space-y-2">
-              {changes.map((c, i) => (
+              {changes.slice(0, 3).map((c, i) => (
                 <li key={i} className="border-l-2 border-zinc-200 pl-3 text-sm">
                   <div className="text-xs text-zinc-400">
                     {new Date(c.created_at).toLocaleString("en-GB", { timeZone: "Europe/London", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })} · {c.kind.replace(/_/g, " ")}
@@ -370,6 +415,22 @@ export function AdTracker({
               ))}
             </ul>
           )}
+          {changes.length > 3 ? (
+            <details className="mt-3">
+              <summary className="cursor-pointer text-sm font-medium text-zinc-700 hover:text-zinc-900">See full history ({changes.length - 3} more)</summary>
+              <ul className="mt-2 space-y-2">
+              {changes.slice(3).map((c, i) => (
+                <li key={i} className="border-l-2 border-zinc-200 pl-3 text-sm">
+                  <div className="text-xs text-zinc-400">
+                    {new Date(c.created_at).toLocaleString("en-GB", { timeZone: "Europe/London", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })} · {c.kind.replace(/_/g, " ")}
+                  </div>
+                  <div className="text-zinc-800">{c.summary}</div>
+                  {c.reason ? <div className="text-xs text-zinc-500">Why: {c.reason}</div> : null}
+                </li>
+              ))}
+              </ul>
+            </details>
+          ) : null}
         </section>
       </div>
     </div>
@@ -426,10 +487,14 @@ function Analysis({
     return i >= 150 ? { ctr: (c / i) * 100, imps: i } : null;
   };
 
+  // Winners are live ads only. A paused ad is never recommended for money without saying it is paused.
   const winners = live.filter((a) => a.flag === "win").sort((x, y) => (x.cpl ?? 1e9) - (y.cpl ?? 1e9));
   for (const a of winners.slice(0, 3))
     good.push(`"${a.name}": ${a.leads} lead${a.leads === 1 ? "" : "s"} at ${gbp(a.cpl)} each, using ${a.share.toFixed(0)}% of the money.`);
-  for (const a of winners.filter((w) => w.on && w.share < 15))
+  const pausedWinners = live.filter((a) => a.flag === "paused_win").sort((x, y) => (x.cpl ?? 1e9) - (y.cpl ?? 1e9));
+  for (const a of pausedWinners.slice(0, 2))
+    todo.push(`"${a.name}" is PAUSED but was getting leads at ${gbp(a.cpl)} each. Worth a look before switching anything else on.`);
+  for (const a of winners.filter((w) => w.share < 15))
     todo.push(`"${a.name}" is getting leads cheaply on only ${a.share.toFixed(0)}% of the money. Give it its own ad set or more budget so Meta can't starve it.`);
   const starved = live.filter((a) => a.flag === "starved");
   for (const a of starved)
@@ -438,8 +503,10 @@ function Analysis({
   for (const a of poor)
     bad.push(
       a.leads === 0 && refCpl != null && a.spend >= 2 * refCpl
-        ? `"${a.name}" spent ${gbp(a.spend)} (over twice the normal ${gbp(refCpl)} a lead) with no leads.${a.on ? " Pause it." : " Already paused."}`
-        : `"${a.name}" has a weak ${pct(a.ctr)} click rate on ${a.impressions.toLocaleString("en-GB")} views. People scroll past it.${a.on ? " Pause or replace it." : ""}`,
+        ? `"${a.name}" spent ${gbp(a.spend)} (over twice the normal ${gbp(refCpl)} a lead) with no leads. Pause it.`
+        : a.leads > 0
+          ? `"${a.name}" is getting leads at ${gbp(a.cpl)} each, at least 1.5 times the account average of ${gbp(refCpl)}.`
+          : `"${a.name}" has a weak ${pct(a.ctr)} click rate on ${a.impressions.toLocaleString("en-GB")} views. People scroll past it. Pause or replace it.`,
     );
   for (const a of live.filter((x) => x.on && x.flag !== "poor")) {
     const first = ctrIn(a, dates.slice(0, half));
@@ -447,7 +514,7 @@ function Analysis({
     if (first && second && second.ctr < first.ctr * 0.6)
       bad.push(`"${a.name}" is tiring: click rate fell from ${pct(first.ctr)} to ${pct(second.ctr)} across the period. Line up a fresh version.`);
   }
-  const top = live.slice().sort((x, y) => y.spend - x.spend)[0];
+  const top = live.filter((a) => a.on).sort((x, y) => y.spend - x.spend)[0];
   if (top && top.share >= 60 && top.flag !== "win" && live.length > 1)
     bad.push(`Meta is putting ${top.share.toFixed(0)}% of the money into "${top.name}", which isn't a winner. The others barely get tested.`);
   if (totals.spend > 0 && totals.leads === 0 && winners.length === 0 && refCpl == null)
@@ -498,19 +565,12 @@ function List({ title, tone, items }: { title: string; tone: string; items: stri
   );
 }
 
-function Tile({ label, value, prev, cur, fmt, goodUp }: { label: string; value: string; prev: number | null; cur: number | null; fmt: (n: number) => string; goodUp: boolean | null }) {
-  let arrow: JSX.Element | null = null;
-  if (prev != null && cur != null && prev !== cur && isFinite(prev) && isFinite(cur)) {
-    const up = cur > prev;
-    const good = goodUp == null ? null : up === goodUp;
-    const cls = good == null ? "text-zinc-500" : good ? "text-emerald-600" : "text-rose-600";
-    arrow = <span className={`text-xs ${cls}`}>{up ? "▲" : "▼"} was {fmt(prev)}</span>;
-  }
+function Big({ label, value, note, tone }: { label: string; value: string; note: string; tone: string }) {
   return (
-    <div className="rounded-2xl border border-zinc-200 p-4 shadow-sm">
+    <div className="rounded-2xl border border-zinc-200 p-5 shadow-sm">
       <div className="text-xs uppercase tracking-wide text-zinc-500">{label}</div>
-      <div className="mt-1 text-2xl font-semibold tabular-nums">{value}</div>
-      {arrow ?? <span className="text-xs text-zinc-400">vs period before</span>}
+      <div className={`mt-1 text-4xl font-semibold tabular-nums ${tone}`}>{value}</div>
+      <div className="mt-1 text-xs text-zinc-500">{note}</div>
     </div>
   );
 }

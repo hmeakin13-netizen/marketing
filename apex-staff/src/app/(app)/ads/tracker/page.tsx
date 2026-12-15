@@ -7,7 +7,8 @@ export const metadata = { title: "Ad tracker | Apex Team" };
 export default async function AdTrackerPage({ searchParams }: { searchParams: { client?: string; days?: string } }) {
   const { supabase } = await requireRole("admin", "manager");
   const clients = await loadTrackerClients(supabase);
-  const client = clients.includes(searchParams.client ?? "") ? (searchParams.client as string) : clients[0] ?? "";
+  const chosen = clients.find((c) => c.name === searchParams.client) ?? clients[0];
+  const client = chosen?.name ?? "";
   const asked = Number(searchParams.days);
   const days = (TRACKER_DAYS as readonly number[]).includes(asked) ? asked : 7;
 
@@ -20,5 +21,16 @@ export default async function AdTrackerPage({ searchParams }: { searchParams: { 
     loadTrackerChanges(supabase, client, days),
   ]);
 
-  return <AdTracker key={`${client}-${days}`} clients={clients} client={client} days={days} rows={rows} changes={changes} />;
+  return (
+    <AdTracker
+      key={`${client}-${days}`}
+      clients={clients.map((c) => c.name)}
+      client={client}
+      days={days}
+      rows={rows}
+      changes={changes}
+      limits={{ targetCpl: chosen.targetCpl, maxCpl: chosen.maxCpl, dailyCap: chosen.dailyCap }}
+      blocked={chosen.blocked}
+    />
+  );
 }

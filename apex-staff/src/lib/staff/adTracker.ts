@@ -28,20 +28,37 @@ function isoDaysAgo(n: number) {
   return d.toISOString().slice(0, 10);
 }
 
-/** Clients with any ad spend in the last 60 days, busiest first. */
-export async function loadTrackerClients(supabase: SupabaseClient): Promise<string[]> {
-  const { data } = await supabase
-    .from("ad_daily")
-    .select("client_name, spend")
-    .gte("day", isoDaysAgo(60))
-    .gt("spend", 0)
-    .limit(5000);
+/** Ads whose consent was pulled (the Patrick testimonials): never suggested, never switched back on. */
+const ALWAYS_BLOCKED = ["patrick"];
+
+export interface TrackerClient {
+  name: string;
+  targetCpl: number | null;
+  maxCpl: number | null;
+  dailyCap: number | null;
+  blocked: string[];
+}
+
+/**
+ * Current clients with an ad account, busiest first. Clients who have left are not listed; a client
+ * with no spend yet (a new one) still is.
+ */
+export async function loadTrackerClients(supabase: SupabaseClient): Promise<TrackerClient[]> {
+  const [{ data }, { data: profiles }] = await Promise.all([
+    supabase.from("ad_daily").select("client_name, spend").gte("day", isoDaysAgo(60)).gt("spend", 0).limit(5000),
+    supabase.from("ad_client_profiles").select("client_name, status, meta_ad_account_id, monitor"),
+  ]);
   const totals = new Map<string, number>();
   for (const r of data ?? []) totals.set(r.client_name, (totals.get(r.client_name) ?? 0) + Number(r.spend));
-  return Array.from(totals.entries())
-    .filter(([name]) => !/bogus/i.test(name))
-    .sort((a, b) => b[1] - a[1])
-    .map(([name]) => name);
+  const num = (v: unknown) => (v == null || v === "" || !isFinite(Number(v)) ? null : Number(v));
+  return (profiles ?? [])
+    .filter((p) => p.status !== "left" && p.meta_ad_account_id)
+    .map((p) => {
+      const m = (p.monitor ?? {}) as Record<string, unknown>;
+      const extra = Array.isArray(m.blocked_ads) ? (m.blocked_ads as unknown[]).map((x) => String(x).toLowerCase()) : [];
+      return { name: p.client_name as string, targetCpl: num(m.target_cpl), maxCpl: num(m.max_cpl), dailyCap: num(m.daily_budget), blocked: [...ALWAYS_BLOCKED, ...extra] };
+    })
+    .sort((a, b) => (totals.get(b.name) ?? 0) - (totals.get(a.name) ?? 0) || a.name.localeCompare(b.name));
 }
 
 /** The chosen range plus the same-length period before it (for "up or down" arrows). */
