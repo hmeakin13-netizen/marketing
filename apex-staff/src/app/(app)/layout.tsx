@@ -10,7 +10,9 @@ export default async function StaffLayout({ children }: { children: React.ReactN
   const { me, supabase } = await requireStaff();
   const manager = isManager(me.role);
   // Keeps cancellations and reschedules fresh even if a GoHighLevel webhook is missed.
-  await syncGhlIfStale(createAdminClient());
+  // Not awaited: a full calendar sync made every page wait several seconds once every 5 minutes.
+  // If the server stops it early, last_sync_at isn't updated and the next page load tries again.
+  void syncGhlIfStale(createAdminClient());
 
   // Three groups so the sidebar reads as "my work", "the AI team" and "admin" rather than one long list.
   // The ad-maker sub-pages only show while you are inside Ads, which is where they belong.
@@ -34,6 +36,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
   if (manager) {
     items.push(
       { href: "/ads", label: "Ads", icon: "▤", group: "AI team" },
+      { href: "/ads/tracker", label: "Ad tracker", icon: "📈", group: "AI team", indent: true, under: "/ads" },
       { href: "/ad-maker", label: "Rules", icon: "⚖", group: "AI team", indent: true, under: "/ads" },
       { href: "/ad-maker/learnings", label: "Learnings", icon: "✦", group: "AI team", indent: true, under: "/ads" },
       { href: "/ad-maker/activity", label: "Activity", icon: "≣", group: "AI team", indent: true, under: "/ads" },
