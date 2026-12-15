@@ -353,20 +353,16 @@ export function AdTracker({
 
   const adTable = (list: AdStat[]) => (
     <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="w-full min-w-[820px] text-sm">
               <thead className="bg-zinc-50 text-left text-xs uppercase tracking-wide text-zinc-500">
                 <tr>
-                  <th className="px-3 py-2">Graph</th>
-                  <th className="px-3 py-2">Flag</th>
-                  <th className="px-3 py-2">Ad</th>
-                  <th className="px-3 py-2 text-right">Spend</th>
-                  <th className="px-3 py-2 text-right">Share</th>
-                  <th className="px-3 py-2 text-right">Views</th>
-                  <th className="px-3 py-2 text-right">Clicks</th>
-                  <th className="px-3 py-2 text-right">Click rate</th>
-                  <th className="px-3 py-2 text-right">Leads</th>
-                  <th className="px-3 py-2 text-right">Cost/lead</th>
-                  <th className="px-3 py-2">Daily spend</th>
+                  <th className="px-4 py-3">Ad</th>
+                  <th className="px-4 py-3">Flag</th>
+                  <th className="px-4 py-3 text-right">Leads</th>
+                  <th className="px-4 py-3 text-right">Cost per lead</th>
+                  <th className="px-4 py-3 text-right">Spend</th>
+                  <th className="px-4 py-3 text-right">Click rate</th>
+                  <th className="px-4 py-3">Daily spend</th>
                 </tr>
               </thead>
               <tbody>
@@ -374,33 +370,32 @@ export function AdTracker({
                   const on = shown.includes(a.id);
                   const f = FLAG_INFO[a.flag];
                   return (
-                    <tr key={a.id} className="border-t border-zinc-100 hover:bg-zinc-50">
-                      <td className="px-3 py-2">
-                        <button onClick={() => toggle(a.id)} title={on ? "Remove from graph" : "Add to graph"}>
-                          <span
-                            className="inline-block h-4 w-4 rounded border-2"
-                            style={{ borderColor: colourOf(a.id), background: on ? colourOf(a.id) : "white" }}
-                          />
-                        </button>
-                      </td>
-                      <td className="px-3 py-2">
-                        <span title={f.help} className={`whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-medium ${f.cls}`}>{f.label}</span>
-                      </td>
-                      <td className="max-w-xs px-3 py-2">
-                        <div className="truncate font-medium" title={a.name}>{a.name}</div>
-                        <div className="text-xs text-zinc-400" title={`Ad id ${a.id}`}>
-                          {a.on ? "On" : "Paused"}
-                          {a.prevSpend > 0 ? ` · before: ${gbp(a.prevSpend, 0)}, ${a.prevLeads} leads` : ""}
+                    <tr key={a.id} className="border-t border-zinc-100 align-top hover:bg-zinc-50">
+                      <td className="px-4 py-3">
+                        <div className="flex items-start gap-3">
+                          <button onClick={() => toggle(a.id)} title={on ? "Remove from graph" : "Add to graph"} aria-label={on ? "Remove from graph" : "Add to graph"} className="mt-0.5 shrink-0">
+                            <span className="inline-block h-5 w-5 rounded border-2" style={{ borderColor: colourOf(a.id), background: on ? colourOf(a.id) : "white" }} />
+                          </button>
+                          <div className="min-w-[14rem]">
+                            <div className="font-medium leading-snug" title={`${a.name} (ad id ${a.id})`}>{a.name}</div>
+                            {a.prevSpend > 0 ? <div className="mt-0.5 text-xs text-zinc-500">Period before: {gbp(a.prevSpend, 0)}, {a.prevLeads} leads</div> : null}
+                          </div>
                         </div>
                       </td>
-                      <td className="px-3 py-2 text-right tabular-nums">{gbp(a.spend)}</td>
-                      <td className="px-3 py-2 text-right tabular-nums text-zinc-500">{a.share.toFixed(0)}%</td>
-                      <td className="px-3 py-2 text-right tabular-nums">{a.impressions.toLocaleString("en-GB")}</td>
-                      <td className="px-3 py-2 text-right tabular-nums">{a.clicks}</td>
-                      <td className="px-3 py-2 text-right tabular-nums">{pct(a.ctr)}</td>
-                      <td className="px-3 py-2 text-right font-semibold tabular-nums">{a.leads}</td>
-                      <td className="px-3 py-2 text-right tabular-nums">{gbp(a.cpl)}</td>
-                      <td className="px-3 py-2">
+                      <td className="px-4 py-3">
+                        <span title={f.help} className={`whitespace-nowrap rounded-full border px-2.5 py-1 text-xs font-medium ${f.cls}`}>{f.label}</span>
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-3 text-right text-base font-semibold tabular-nums">{a.leads}</td>
+                      <td className="whitespace-nowrap px-4 py-3 text-right text-base tabular-nums">{gbp(a.cpl)}</td>
+                      <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums">
+                        {gbp(a.spend)}
+                        <div className="text-xs text-zinc-500">{a.share.toFixed(0)}% of spend</div>
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums">
+                        {pct(a.ctr)}
+                        <div className="text-xs text-zinc-500">{a.clicks} of {a.impressions.toLocaleString("en-GB")} views</div>
+                      </td>
+                      <td className="px-4 py-3">
                         <Spark values={dates.map((d) => a.byDay.get(d)?.spend ?? 0)} leads={dates.map((d) => a.byDay.get(d)?.leads ?? 0)} colour={colourOf(a.id)} />
                       </td>
                     </tr>
