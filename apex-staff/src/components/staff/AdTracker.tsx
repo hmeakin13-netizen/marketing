@@ -232,6 +232,17 @@ export function AdTracker({
           <Tile label="Click rate" value={pct(tCtr)} prev={pCtr} cur={tCtr} fmt={(n) => pct(n)} goodUp />
         </div>
 
+        <Analysis
+          ads={ads}
+          dates={dates}
+          days={days}
+          totals={totals}
+          prev={prev}
+          refCpl={refCpl}
+          compare={shown.map((id) => ads.find((a) => a.id === id)).filter((a): a is AdStat => !!a)}
+          comparing={picked != null}
+        />
+
         <section className="rounded-2xl border border-zinc-200 p-4 shadow-sm">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-semibold">Compare ads</h2>
@@ -361,6 +372,128 @@ export function AdTracker({
           )}
         </section>
       </div>
+    </div>
+  );
+}
+
+/** Plain-English read of whatever is on screen: the period, the client and the ads picked for the graph. */
+function Analysis({
+  ads,
+  dates,
+  days,
+  totals,
+  prev,
+  refCpl,
+  compare,
+  comparing,
+}: {
+  ads: AdStat[];
+  dates: string[];
+  days: number;
+  totals: { spend: number; impressions: number; clicks: number; leads: number };
+  prev: { spend: number; leads: number; clicks: number; impressions: number };
+  refCpl: number | null;
+  compare: AdStat[];
+  comparing: boolean;
+}) {
+  const good: string[] = [];
+  const bad: string[] = [];
+  const todo: string[] = [];
+  const live = ads.filter((a) => a.spend > 0);
+  const cpl = totals.leads > 0 ? totals.spend / totals.leads : null;
+  const pCpl = prev.leads > 0 ? prev.spend / prev.leads : null;
+
+  // Headline
+  let headline: string;
+  if (totals.spend === 0) headline = `No spend in the last ${days} days.`;
+  else if (totals.leads === 0)
+    headline = `${gbp(totals.spend)} spent in the last ${days} days with no leads.${prev.leads > 0 ? ` The ${days} days before brought ${prev.leads}.` : ""}`;
+  else {
+    const change =
+      pCpl == null ? "" : cpl! < pCpl * 0.9 ? `, cheaper than the ${days} days before (${gbp(pCpl)})` : cpl! > pCpl * 1.1 ? `, dearer than the ${days} days before (${gbp(pCpl)})` : ", about the same as before";
+    headline = `${totals.leads} lead${totals.leads === 1 ? "" : "s"} from ${gbp(totals.spend)}: ${gbp(cpl)} each${change}.`;
+  }
+
+  // Half-period trend for click rate (tiring ads)
+  const half = Math.floor(dates.length / 2);
+  const ctrIn = (a: AdStat, ds: string[]) => {
+    let c = 0, i = 0;
+    for (const d of ds) {
+      const r = a.byDay.get(d);
+      c += r?.link_clicks ?? 0;
+      i += r?.impressions ?? 0;
+    }
+    return i >= 150 ? { ctr: (c / i) * 100, imps: i } : null;
+  };
+
+  const winners = live.filter((a) => a.flag === "win").sort((x, y) => (x.cpl ?? 1e9) - (y.cpl ?? 1e9));
+  for (const a of winners.slice(0, 3))
+    good.push(`"${a.name}": ${a.leads} lead${a.leads === 1 ? "" : "s"} at ${gbp(a.cpl)} each, using ${a.share.toFixed(0)}% of the money.`);
+  for (const a of winners.filter((w) => w.on && w.share < 15))
+    todo.push(`"${a.name}" is getting leads cheaply on only ${a.share.toFixed(0)}% of the money. Give it its own ad set or more budget so Meta can't starve it.`);
+  const starved = live.filter((a) => a.flag === "starved");
+  for (const a of starved)
+    todo.push(`"${a.name}" has a ${pct(a.ctr)} click rate but only got ${gbp(a.spend)}. Give it its own small ad set (£5 a day) for 3 to 4 days so it gets a fair test. Don't turn it off.`);
+  const poor = live.filter((a) => a.flag === "poor");
+  for (const a of poor)
+    bad.push(
+      a.leads === 0 && refCpl != null && a.spend >= 2 * refCpl
+        ? `"${a.name}" spent ${gbp(a.spend)} (over twice the normal ${gbp(refCpl)} a lead) with no leads.${a.on ? " Pause it." : " Already paused."}`
+        : `"${a.name}" has a weak ${pct(a.ctr)} click rate on ${a.impressions.toLocaleString("en-GB")} views. People scroll past it.${a.on ? " Pause or replace it." : ""}`,
+    );
+  for (const a of live.filter((x) => x.on && x.flag !== "poor")) {
+    const first = ctrIn(a, dates.slice(0, half));
+    const second = ctrIn(a, dates.slice(half));
+    if (first && second && second.ctr < first.ctr * 0.6)
+      bad.push(`"${a.name}" is tiring: click rate fell from ${pct(first.ctr)} to ${pct(second.ctr)} across the period. Line up a fresh version.`);
+  }
+  const top = live.slice().sort((x, y) => y.spend - x.spend)[0];
+  if (top && top.share >= 60 && top.flag !== "win" && live.length > 1)
+    bad.push(`Meta is putting ${top.share.toFixed(0)}% of the money into "${top.name}", which isn't a winner. The others barely get tested.`);
+  if (totals.spend > 0 && totals.leads === 0 && winners.length === 0 && refCpl == null)
+    todo.push("No ad has produced a lead yet. Check the form works (send a test lead) before blaming the ads.");
+  if (!good.length && totals.leads > 0) good.push("Leads are coming in, but no single ad stands out yet.");
+  if (!bad.length) bad.push("Nothing clearly poor in this period.");
+  if (!todo.length) todo.push(winners.length ? `Leave it running. Keep money on "${winners[0].name}".` : "Give it a few more days of data before changing anything.");
+
+  // Compare the ads on the graph
+  let compareText: string | null = null;
+  if (comparing && compare.length >= 2) {
+    const ranked = compare.slice().sort((x, y) => (x.leads > 0 ? x.cpl! : 1e9 - (x.ctr ?? 0)) - (y.leads > 0 ? y.cpl! : 1e9 - (y.ctr ?? 0)));
+    const best = ranked[0];
+    const worst = ranked[ranked.length - 1];
+    compareText =
+      best.leads > 0
+        ? `Of the ${compare.length} on the graph, "${best.name}" is best: ${best.leads} lead${best.leads === 1 ? "" : "s"} at ${gbp(best.cpl)}. "${worst.name}" is weakest${worst.leads ? ` at ${gbp(worst.cpl)} a lead` : `, ${gbp(worst.spend)} and no leads`}.`
+        : `None of the ${compare.length} on the graph has a lead yet. By click rate, "${best.name}" (${pct(best.ctr)}) is ahead of "${worst.name}" (${pct(worst.ctr)}).`;
+  }
+
+  return (
+    <section className="rounded-2xl border border-zinc-200 bg-zinc-50 p-4 shadow-sm">
+      <div className="mb-2 flex items-center gap-2">
+        <span className="rounded-full bg-zinc-900 px-2 py-0.5 text-xs font-medium text-white">Analysis</span>
+        <span className="text-xs text-zinc-500">Updates with the client, days and ads you pick</span>
+      </div>
+      <p className="text-base font-semibold">{headline}</p>
+      {compareText ? <p className="mt-1 text-sm text-zinc-700">{compareText}</p> : null}
+      <div className="mt-3 grid gap-3 md:grid-cols-3">
+        <List title="Working" tone="text-emerald-700" items={good} />
+        <List title="Not working" tone="text-rose-700" items={bad} />
+        <List title="Do next" tone="text-zinc-900" items={todo} />
+      </div>
+    </section>
+  );
+}
+
+function List({ title, tone, items }: { title: string; tone: string; items: string[] }) {
+  return (
+    <div className="rounded-xl border border-zinc-200 bg-white p-3">
+      <div className={`mb-1 text-sm font-semibold ${tone}`}>{title}</div>
+      <ul className="list-disc space-y-1 pl-4 text-sm text-zinc-700">
+        {items.map((t, i) => (
+          <li key={i}>{t}</li>
+        ))}
+      </ul>
     </div>
   );
 }
