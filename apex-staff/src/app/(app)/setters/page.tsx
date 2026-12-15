@@ -42,10 +42,10 @@ export default async function SetterKpisPage() {
     <>
       <PageHeader
         title="Setter KPIs"
-        subtitle={`Each setter against their own targets, Monday to Saturday: ${TARGETS.dials} dials, ${TARGETS.conversations} conversations, ${TARGETS.booked} calls booked, no overdue tasks. Only you can see this page.`}
+        subtitle={`Daily targets: ${TARGETS.dials} dials, ${TARGETS.conversations} conversations, ${TARGETS.booked} booked, no overdue tasks.`}
         action={
-          <Link href="/setters/activity" className="text-sm font-medium text-emerald-400 hover:text-emerald-300">
-            Raw activity →
+          <Link href="/setters/activity" className="rounded-full border border-white/15 px-4 py-2 text-sm font-medium text-zinc-200 hover:bg-white/5">
+            See raw activity
           </Link>
         }
       />
@@ -59,6 +59,15 @@ export default async function SetterKpisPage() {
       {reports.map((r) => {
         const todayCard = r.cards[0];
         const recent = r.cards.slice(0, 12);
+        const missRow = (m: (typeof r.openMisses)[number]) => (
+                      <li key={m.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                        <span className="text-zinc-200">
+                          <b>{m.lead_label}</b>: {STEP_LABEL[m.step] ?? m.step}
+                          {m.detail ? <span className="text-zinc-500"> · {m.detail}</span> : null}
+                        </span>
+                        <span className="text-xs text-zinc-500">due {fmtDate(`${m.day}T12:00:00Z`)}</span>
+                      </li>
+        );
         return (
           <div key={r.setter.id} className="mb-10">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
@@ -111,8 +120,9 @@ export default async function SetterKpisPage() {
             </Card>
 
             <Card className="mb-4">
-              <SectionTitle>Last two weeks</SectionTitle>
-              <div className="overflow-x-auto">
+              <details>
+              <summary className="cursor-pointer text-sm font-semibold text-emerald-400">Last two weeks, day by day</summary>
+              <div className="mt-3 overflow-x-auto">
                 <table className="w-full min-w-[560px] text-sm">
                   <thead className="text-left text-xs text-zinc-500">
                     <tr>
@@ -140,6 +150,7 @@ export default async function SetterKpisPage() {
                   </tbody>
                 </table>
               </div>
+              </details>
             </Card>
 
             {r.missesAvailable ? (
@@ -148,17 +159,15 @@ export default async function SetterKpisPage() {
                 {r.openMisses.length === 0 ? (
                   <p className="text-sm text-zinc-500">Nothing open.</p>
                 ) : (
-                  <ul className="divide-y divide-white/5 text-sm">
-                    {r.openMisses.slice(0, 40).map((m) => (
-                      <li key={m.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-                        <span className="text-zinc-200">
-                          <b>{m.lead_label}</b>: {STEP_LABEL[m.step] ?? m.step}
-                          {m.detail ? <span className="text-zinc-500"> · {m.detail}</span> : null}
-                        </span>
-                        <span className="text-xs text-zinc-500">due {fmtDate(`${m.day}T12:00:00Z`)}</span>
-                      </li>
-                    ))}
-                  </ul>
+                  <>
+                  <ul className="divide-y divide-white/5 text-sm">{r.openMisses.slice(0, 3).map(missRow)}</ul>
+                  {r.openMisses.length > 3 ? (
+                    <details className="mt-2">
+                      <summary className="cursor-pointer text-sm font-medium text-emerald-400">See all {r.openMisses.length}</summary>
+                      <ul className="mt-2 divide-y divide-white/5 text-sm">{r.openMisses.slice(3, 40).map(missRow)}</ul>
+                    </details>
+                  ) : null}
+                  </>
                 )}
               </Card>
             ) : null}

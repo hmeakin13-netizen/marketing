@@ -31,7 +31,7 @@ export default async function AttentionPage({
     <>
       <PageHeader
         title="Needs attention"
-        subtitle="Where the ball's been dropped: unchased balances, missing outcomes, cold follow-ups."
+        subtitle="Most urgent first. Only the top five are marked high priority."
       />
       <Notice ok={searchParams.ok} error={searchParams.error} />
 
@@ -175,9 +175,9 @@ function FlagCard({ f, owner, showOwner }: { f: Flag; owner: string; showOwner: 
         <div className="mt-3">
           <Link
             href={f.kind === "missing_report" ? "/report" : f.kind === "missing_outcome" || f.kind === "unconfirmed_call" ? "/calls" : "/deals"}
-            className="text-sm font-medium text-emerald-400 hover:text-emerald-300"
+            className="inline-block rounded-full bg-emerald-500 px-4 py-2 text-sm font-semibold text-zinc-950 hover:bg-emerald-400"
           >
-            {f.kind === "missing_report" ? "File the report →" : f.kind === "unconfirmed_call" ? "Confirm the call →" : f.kind === "missing_outcome" ? "Log the outcome →" : f.kind === "contract_unsigned" ? "Mark contract signed →" : "Set the due date →"}
+            {f.kind === "missing_report" ? "File the report" : f.kind === "unconfirmed_call" ? "Confirm the call" : f.kind === "missing_outcome" ? "Log the outcome" : f.kind === "contract_unsigned" ? "Mark contract signed" : "Set the due date"}
           </Link>
         </div>
       )}

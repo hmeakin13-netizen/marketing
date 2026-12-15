@@ -30,23 +30,22 @@ export default async function InvoicesPage({ searchParams }: { searchParams: { o
   return (
     <>
       <PageHeader
-        title="Self-billing invoices"
-        subtitle={`Raised by Apex Leads on behalf of each person and sent to ${INVOICE_TO}. Only you can see these.`}
+        title="Invoices"
+        subtitle={`Sent to ${INVOICE_TO}. Only you can see these.`}
       />
       <Notice ok={searchParams.ok} error={searchParams.error} />
 
       {!emailOn ? (
-        <Card className="mb-6 border-amber-500/30 bg-amber-500/5">
-          <p className="text-sm font-semibold text-amber-300">Email isn&apos;t switched on yet</p>
-          <p className="mt-1 text-sm text-zinc-400">
-            Invoices are still created and you can download each PDF. To have them emailed to {INVOICE_TO}
-            automatically, add a <code>RESEND_API_KEY</code> to the project.
-          </p>
-        </Card>
+        <p className="mb-4 rounded-xl border border-amber-500/30 bg-amber-500/5 px-4 py-3 text-sm text-amber-300">
+          Email is off. Invoices are still made and you can download each PDF. It needs a Resend key adding to the project.
+        </p>
       ) : null}
 
-      <SectionTitle>Create an invoice</SectionTitle>
-      <Card className="mb-8">
+      <div className="mb-6 grid gap-3 lg:grid-cols-2">
+        <Card className="p-4">
+          <details>
+            <summary className="cursor-pointer text-sm font-semibold text-emerald-400">＋ Create an invoice</summary>
+            <div className="mt-3">
         <p className="mb-3 text-sm text-zinc-400">
           Invoices are created automatically: on the 1st for the month just ended (retainer, override and commission),
           and on the 15th for sales from the 1st to the 14th (people paid twice a month). You can also make one yourself:
@@ -66,10 +65,13 @@ export default async function InvoicesPage({ searchParams }: { searchParams: { o
             </form>
           ))}
         </div>
-      </Card>
-
-      <SectionTitle>Same-day sale invoice</SectionTitle>
-      <Card className="mb-8">
+            </div>
+          </details>
+        </Card>
+        <Card className="p-4">
+          <details>
+            <summary className="cursor-pointer text-sm font-semibold text-emerald-400">＋ Same-day sale invoice</summary>
+            <div className="mt-3">
         <p className="mb-3 text-sm text-zinc-400">
           Sale payouts (closer commission and setter pay) are invoiced automatically the day a sale is paid in full and
           its contract is signed. Use this to raise them yourself for a sale. Tick the box to pay out before it is fully
@@ -89,7 +91,10 @@ export default async function InvoicesPage({ searchParams }: { searchParams: { o
           </label>
           <SubmitButton pendingText="Creating…">Create sale invoices</SubmitButton>
         </form>
-      </Card>
+            </div>
+          </details>
+        </Card>
+      </div>
 
       <SectionTitle>All invoices ({invoices.length})</SectionTitle>
       <Card className="overflow-x-auto p-0">

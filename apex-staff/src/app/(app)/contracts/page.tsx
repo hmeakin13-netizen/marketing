@@ -41,11 +41,13 @@ export default async function ContractsPage({ searchParams }: { searchParams: { 
 
   return (
     <>
-      <PageHeader title="Contracts" subtitle={admin ? "Create a contract from a tier template, send the signing link, and keep the signed copy here." : "Your clients' contracts and the tier templates."} />
+      <PageHeader title="Contracts" subtitle={admin ? "Tap a contract to open it and get the signing link." : "Your clients' contracts and the tier templates."} />
       <Notice ok={searchParams.ok} error={searchParams.error} />
 
       <Card className="mb-6">
-        <SectionTitle>New contract</SectionTitle>
+        <details>
+          <summary className="inline-block cursor-pointer rounded-full bg-emerald-500 px-4 py-2 text-sm font-semibold text-zinc-950 hover:bg-emerald-400">New contract</summary>
+          <div className="mt-4">
         {clients.length === 0 ? (
           <p className="text-sm text-zinc-500">No clients to write a contract for yet. Add the client on the Clients page first.</p>
         ) : (
@@ -92,6 +94,8 @@ export default async function ContractsPage({ searchParams }: { searchParams: { 
             </div>
           </form>
         )}
+          </div>
+        </details>
       </Card>
 
       <SectionTitle>Contracts ({contracts.length})</SectionTitle>
@@ -113,8 +117,9 @@ export default async function ContractsPage({ searchParams }: { searchParams: { 
         ))}
       </div>
 
-      <SectionTitle>Templates</SectionTitle>
-      <p className="-mt-2 mb-3 text-xs text-zinc-500">
+      <details>
+      <summary className="mb-3 cursor-pointer text-sm font-semibold text-emerald-400">Templates ({tiers.length})</summary>
+      <p className="mb-3 text-xs text-zinc-500">
         Words in double curly brackets, like {"{{business_name}}"} or {"{{guarantee}}"}, are filled in for each client from their details and the tier&apos;s terms.
         {admin ? " Saving makes a new version; contracts already created keep their wording." : ""}
       </p>
@@ -129,7 +134,7 @@ export default async function ContractsPage({ searchParams }: { searchParams: { 
               {tpl ? (
                 <p className="mt-3 flex flex-wrap gap-4 text-sm">
                   <a href={`/api/contracts/preview/${t.key}`} target="_blank" rel="noreferrer" className="font-medium text-emerald-400 hover:text-emerald-300">
-                    Open blank example →
+                    Open blank example
                   </a>
                   <a href={`/api/contracts/preview/${t.key}?download=1`} className="font-medium text-emerald-400 hover:text-emerald-300">
                     Download as PDF
@@ -150,6 +155,7 @@ export default async function ContractsPage({ searchParams }: { searchParams: { 
           );
         })}
       </div>
+      </details>
       <p className="mt-6 text-xs text-zinc-600">Today is {fmtDate(`${todayIso()}T12:00:00Z`)}. Signed copies are stored privately; a link to one works for a minute and only for you.</p>
     </>
   );

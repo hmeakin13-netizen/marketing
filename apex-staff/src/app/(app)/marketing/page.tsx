@@ -1,7 +1,7 @@
 import { requireRole } from "@/lib/staff/auth";
 import { AutoRefresh } from "@/components/staff/AutoRefresh";
 import { CopyButton } from "@/components/staff/CopyButton";
-import { Badge, Card, Field, Notice, PageHeader, SectionTitle, btnGhost, btnPrimary, inputCls } from "@/components/staff/ui";
+import { Badge, Card, Field, Notice, PageHeader, SectionTitle, Stat, btnGhost, btnPrimary, inputCls } from "@/components/staff/ui";
 import { addIdea, setPostStatus } from "./actions";
 
 export const metadata = { title: "Marketing | Apex Team" };
@@ -140,42 +140,43 @@ export default async function MarketingPage({ searchParams }: { searchParams: { 
       </div>
 
       <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <Card><p className="text-xs uppercase tracking-wider text-zinc-500">Waiting for you</p><p className="mt-1 text-2xl font-semibold text-white">{drafted.length}</p></Card>
-        <Card><p className="text-xs uppercase tracking-wider text-zinc-500">Ready to post</p><p className="mt-1 text-2xl font-semibold text-white">{ready.length}</p></Card>
-        <Card><p className="text-xs uppercase tracking-wider text-zinc-500">Still being written</p><p className="mt-1 text-2xl font-semibold text-white">{ideas.length}</p></Card>
-        <Card><p className="text-xs uppercase tracking-wider text-zinc-500">Posted</p><p className="mt-1 text-2xl font-semibold text-white">{posts.filter((p) => p.status === "posted").length}</p></Card>
+        <Stat label="Waiting for you" value={String(drafted.length)} tone={drafted.length ? "bad" : "good"} />
+        <Stat label="Ready to post" value={String(ready.length)} />
+        <Stat label="Being written" value={String(ideas.length)} />
+        <Stat label="Posted" value={String(posts.filter((p) => p.status === "posted").length)} />
       </div>
 
       <SectionTitle>Waiting for your approval</SectionTitle>
       {drafted.length === 0 ? (
-        <Card><p className="text-sm text-zinc-500">Nothing waiting for this filter. The team writes new posts through the day.</p></Card>
+        <Card><p className="text-sm text-zinc-500">Nothing waiting.</p></Card>
       ) : (
         <div className="grid gap-4 lg:grid-cols-2">
           {drafted.map((p) => <PostCard key={p.id} p={p} actions={["approved", "skipped"]} />)}
         </div>
       )}
 
-      <SectionTitle>Approved and ready to post</SectionTitle>
-      {ready.length === 0 ? (
-        <Card><p className="text-sm text-zinc-500">Nothing approved yet.</p></Card>
-      ) : (
+      {ready.length > 0 ? (
+        <>
+          <SectionTitle>Approved and ready to post</SectionTitle>
         <div className="grid gap-4 lg:grid-cols-2">
           {ready.map((p) => <PostCard key={p.id} p={p} actions={["posted", "drafted", "skipped"]} />)}
         </div>
-      )}
+        </>
+      ) : null}
 
-      <SectionTitle>Ideas still being written</SectionTitle>
-      {ideas.length === 0 ? (
-        <Card><p className="text-sm text-zinc-500">Nothing still being written for this filter.</p></Card>
-      ) : (
+      {ideas.length > 0 ? (
+        <>
+          <SectionTitle>Ideas still being written</SectionTitle>
         <div className="grid gap-4 lg:grid-cols-2">
           {ideas.map((p) => <PostCard key={p.id} p={p} actions={["skipped"]} />)}
         </div>
-      )}
+        </>
+      ) : null}
 
-      <SectionTitle>Add your own idea</SectionTitle>
-      <Card>
-        <form action={addIdea} className="grid gap-3 sm:grid-cols-4">
+      <Card className="mt-6">
+        <details>
+          <summary className="cursor-pointer text-sm font-semibold text-emerald-400">＋ Add your own idea</summary>
+        <form action={addIdea} className="mt-4 grid gap-3 sm:grid-cols-4">
           <div className="sm:col-span-2">
             <Field label="Idea">
               <input name="topic" required placeholder="e.g. What a no-show actually costs a landscaper" className={inputCls} />
@@ -201,6 +202,7 @@ export default async function MarketingPage({ searchParams }: { searchParams: { 
             <button className={btnPrimary}>Add idea</button>
           </div>
         </form>
+        </details>
       </Card>
 
       {done.length > 0 ? (

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { requireStaff, isManager } from "@/lib/staff/auth";
 import { fmtDate, rangeBounds, todayIso } from "@/lib/staff/dates";
 import { REPORT_DUE_HOUR } from "@/lib/staff/flags";
@@ -134,6 +135,26 @@ export default async function ReportPage({ searchParams }: { searchParams: { ok?
 
   const showForm = me.role === "setter" || me.role === "admin";
 
+  const reportCard = (r: (typeof reports)[number]) => (
+          <Card key={r.id}>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="font-semibold text-white">
+                {nameOf(staff, r.staff_id)} · {fmtDate(r.report_date)}
+              </p>
+              <p className="text-xs text-zinc-500">
+                {r.start_time && r.end_time ? `${r.start_time.slice(0, 5)}–${r.end_time.slice(0, 5)} · ` : ""}
+                {r.dials} dials · {r.conversations} conversations · {r.calls_booked} booked
+              </p>
+            </div>
+            <p className="mt-2 whitespace-pre-wrap text-sm text-zinc-300">{r.summary}</p>
+            {r.issues ? (
+              <p className="mt-2 whitespace-pre-wrap text-sm text-amber-300">
+                <span className="font-medium">Problems:</span> {r.issues}
+              </p>
+            ) : null}
+          </Card>
+  );
+
   return (
     <>
       <PageHeader title="End of day report" subtitle={`Every working day, by ${REPORT_DUE_HOUR}:00 UK. How did the calls go?`} />
@@ -188,7 +209,16 @@ export default async function ReportPage({ searchParams }: { searchParams: { ok?
         </Card>
       ) : null}
 
-      <SectionTitle>{me.role === "setter" ? "Your numbers" : `${nameOf(staff, chartId)}'s numbers`} — last 14 days</SectionTitle>
+      <details className="mb-8 rounded-2xl border border-white/10 bg-zinc-900/60 p-4">
+        <summary className="cursor-pointer text-sm font-semibold text-emerald-400">
+          {me.role === "setter" ? "Your numbers and charts" : `${nameOf(staff, chartId)}'s numbers and charts`}, last 14 days
+        </summary>
+        {me.role === "admin" ? (
+          <p className="mt-3 text-sm text-zinc-400">
+            The live setter numbers are on <Link href="/setters" className="font-medium text-emerald-400 hover:text-emerald-300">Setter KPIs</Link>.
+          </p>
+        ) : null}
+        <div className="mt-4">
       <div className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
         {deltas.map((d) => {
           const diff = d.now - d.before;
@@ -221,7 +251,7 @@ export default async function ReportPage({ searchParams }: { searchParams: { ok?
           <PerHourChart days={days} />
         </Card>
       </div>
-      <div className="mb-8 grid gap-4 lg:grid-cols-3">
+      <div className="grid gap-4 lg:grid-cols-3">
         <Card>
           <SectionTitle>Streak &amp; personal bests</SectionTitle>
           <p className="text-3xl font-semibold text-white">🔥 {streak}</p>
@@ -272,6 +302,9 @@ export default async function ReportPage({ searchParams }: { searchParams: { ok?
         </Card>
       </div>
 
+        </div>
+      </details>
+
       <SectionTitle>{manager ? "Reports" : "Your recent reports"}</SectionTitle>
       {manager && setters.length > 0 ? (
         <p className="mb-3 text-sm text-zinc-400">
@@ -288,25 +321,13 @@ export default async function ReportPage({ searchParams }: { searchParams: { ok?
       ) : null}
       <div className="space-y-3">
         {reports.length === 0 ? <p className="text-sm text-zinc-500">No reports yet.</p> : null}
-        {reports.slice(0, 14).map((r) => (
-          <Card key={r.id}>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="font-semibold text-white">
-                {nameOf(staff, r.staff_id)} · {fmtDate(r.report_date)}
-              </p>
-              <p className="text-xs text-zinc-500">
-                {r.start_time && r.end_time ? `${r.start_time.slice(0, 5)}–${r.end_time.slice(0, 5)} · ` : ""}
-                {r.dials} dials · {r.conversations} conversations · {r.calls_booked} booked
-              </p>
-            </div>
-            <p className="mt-2 whitespace-pre-wrap text-sm text-zinc-300">{r.summary}</p>
-            {r.issues ? (
-              <p className="mt-2 whitespace-pre-wrap text-sm text-amber-300">
-                <span className="font-medium">Problems:</span> {r.issues}
-              </p>
-            ) : null}
-          </Card>
-        ))}
+        {reports.slice(0, 3).map(reportCard)}
+        {reports.length > 3 ? (
+          <details>
+            <summary className="cursor-pointer text-sm font-medium text-emerald-400">See all reports ({Math.min(reports.length, 14)})</summary>
+            <div className="mt-3 space-y-3">{reports.slice(3, 14).map(reportCard)}</div>
+          </details>
+        ) : null}
       </div>
     </>
   );

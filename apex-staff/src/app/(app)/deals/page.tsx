@@ -27,12 +27,38 @@ export default async function DealsPage({
   const open = closes.filter((c) => owed(c) > 0.001);
   const paid = closes.filter((c) => owed(c) <= 0.001);
   const manager = isManager(me.role);
+  // Overdue first (longest overdue at the top), then anything with no due date, then by due date.
+  const isLate = (c: CloseRow) => !!c.next_payment_due && c.next_payment_due < today;
+  const byDue = (a: CloseRow, b: CloseRow) => (a.next_payment_due ?? "0000").localeCompare(b.next_payment_due ?? "0000");
+  const late = open.filter(isLate).sort(byDue);
+  const rest = open.filter((c) => !isLate(c)).sort(byDue);
+  // One line per deal: who, how much, when. Everything else opens on a tap.
+  const owedRow = (c: CloseRow, overdue: boolean) => (
+    <Card key={c.id} className={`p-4 ${overdue ? "border-rose-500/50 bg-rose-500/5" : ""}`}>
+      <details>
+        <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-2">
+          <span className="font-semibold text-white">{c.calls?.lead_name ?? "Deal"}</span>
+          <span className="flex flex-wrap items-center gap-2">
+            <span className={`text-lg font-semibold tabular-nums ${overdue ? "text-rose-400" : "text-white"}`}>{money(owed(c))}</span>
+            {c.next_payment_due ? (
+              <Badge tone={overdue ? "bad" : "default"}>{overdue ? "Overdue since " : "Due "}{fmtDate(c.next_payment_due)}</Badge>
+            ) : (
+              <Badge tone="bad">No due date</Badge>
+            )}
+            {c.contract_signed_at ? null : <Badge tone="warn">Contract not signed</Badge>}
+          </span>
+        </summary>
+        <DealDetail c={c} staff={staff} />
+        <DealActions c={c} manager={manager} canEdit={manager || c.closer_id === me.id} />
+      </details>
+    </Card>
+  );
 
   return (
     <>
       <PageHeader
-        title="Deals & cash"
-        subtitle={`Every close, what's been paid and what's still owed. Cash collected shows ${rangeLabel(range, back).toLowerCase()}.`}
+        title="Deals and cash"
+        subtitle={`Overdue first. Tap a deal to record a payment. Cash collected: ${rangeLabel(range, back).toLowerCase()}.`}
         action={<RangeTabs base="/deals" range={range} back={back} />}
       />
       <Notice ok={searchParams.ok} error={searchParams.error} />
@@ -44,45 +70,31 @@ export default async function DealsPage({
         <Stat label="Due in 7 days" value={money(owing.dueThisWeek)} tone="warn" />
       </div>
 
-      <SectionTitle>Money still owed ({open.length})</SectionTitle>
       {open.length === 0 ? <p className="mb-8 text-sm text-zinc-500">Nothing outstanding.</p> : null}
-      <div className="mb-8 space-y-3">
-        {open
-          .sort((a, b) => (a.next_payment_due ?? "9999").localeCompare(b.next_payment_due ?? "9999"))
-          .map((c) => {
-            const overdue = c.next_payment_due && c.next_payment_due < today;
-            return (
-              <Card key={c.id} className={overdue ? "border-rose-500/30" : ""}>
-                <DealHeader c={c} staff={staff} />
-                <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
-                  <Badge tone="warn">{money(owed(c))} owed</Badge>
-                  {c.next_payment_due ? (
-                    <Badge tone={overdue ? "bad" : "default"}>
-                      {overdue ? "Overdue since " : "Due "}
-                      {fmtDate(c.next_payment_due)}
-                    </Badge>
-                  ) : (
-                    <Badge tone="bad">No due date set</Badge>
-                  )}
-                </div>
-                <DealActions c={c} manager={manager} canEdit={manager || c.closer_id === me.id} />
-              </Card>
-            );
-          })}
-      </div>
+      {late.length ? <SectionTitle>Overdue ({late.length})</SectionTitle> : null}
+      <div className="mb-8 space-y-2">{late.map((c) => owedRow(c, true))}</div>
+      {rest.length ? <SectionTitle>Owed, not due yet ({rest.length})</SectionTitle> : null}
+      <div className="mb-8 space-y-2">{rest.map((c) => owedRow(c, false))}</div>
 
-      <SectionTitle>Paid in full ({paid.length})</SectionTitle>
-      <div className="space-y-3">
-        {paid.slice(0, 30).map((c) => (
-          <Card key={c.id}>
-            <DealHeader c={c} staff={staff} />
-            <div className="mt-3">
-              <Badge tone="good">Paid in full</Badge>
-            </div>
-            <DealActions c={c} manager={manager} canEdit={manager || c.closer_id === me.id} hidePay />
-          </Card>
-        ))}
-      </div>
+      <details>
+        <summary className="cursor-pointer text-sm font-semibold text-emerald-400">Paid in full ({paid.length})</summary>
+        <div className="mt-3 space-y-2">
+          {paid.slice(0, 30).map((c) => (
+            <Card key={c.id} className="p-4">
+              <details>
+                <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-2">
+                  <span className="font-semibold text-white">{c.calls?.lead_name ?? "Deal"}</span>
+                  <span className="flex items-center gap-2 text-sm tabular-nums text-zinc-300">
+                    {money(Number(c.deal_value))} <Badge tone="good">Paid</Badge>
+                  </span>
+                </summary>
+                <DealDetail c={c} staff={staff} />
+                <DealActions c={c} manager={manager} canEdit={manager || c.closer_id === me.id} hidePay />
+              </details>
+            </Card>
+          ))}
+        </div>
+      </details>
     </>
   );
 }
@@ -103,24 +115,18 @@ function CommissionStatus({ c }: { c: CloseRow }) {
   return <p className="mt-1 text-xs text-amber-300">Commission on hold — waiting for {waiting.join(" and ")}.</p>;
 }
 
-function DealHeader({ c, staff }: { c: CloseRow; staff: StaffRow[] }) {
+function DealDetail({ c, staff }: { c: CloseRow; staff: StaffRow[] }) {
   return (
-    <>
-    <div className="flex flex-wrap items-start justify-between gap-2">
-      <div>
-        <p className="font-semibold text-white">{c.calls?.lead_name ?? "Deal"}</p>
-        <p className="text-xs text-zinc-400">
-          Closer: {nameOf(staff, c.closer_id)} · Setter: {nameOf(staff, c.setter_id)} ·{" "}
-          {PAYMENT_TYPE_LABEL[c.payment_type]} · closed {fmtDate(c.closed_at)}
-          {c.calls?.source ? ` · ${c.calls.source}` : ""}
-        </p>
-      </div>
-      <p className="text-right text-sm tabular-nums text-zinc-300">
-        <span className="font-semibold text-emerald-400">{money(paidTotal(c))}</span> / {money(Number(c.deal_value))}
+    <div className="mt-3">
+      <p className="text-sm text-zinc-300">
+        <span className="font-semibold text-emerald-400">{money(paidTotal(c))}</span> paid of {money(Number(c.deal_value))}
       </p>
+      <p className="mt-1 text-xs text-zinc-400">
+        Closer: {nameOf(staff, c.closer_id)} · Setter: {nameOf(staff, c.setter_id)} · {PAYMENT_TYPE_LABEL[c.payment_type]} · closed {fmtDate(c.closed_at)}
+        {c.calls?.source ? ` · ${c.calls.source}` : ""}
+      </p>
+      <CommissionStatus c={c} />
     </div>
-    <CommissionStatus c={c} />
-    </>
   );
 }
 

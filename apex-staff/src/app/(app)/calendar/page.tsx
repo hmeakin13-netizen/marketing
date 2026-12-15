@@ -9,7 +9,67 @@ export const metadata = { title: "Calendar | Apex Team" };
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
-export default async function CalendarPage({ searchParams }: { searchParams: { w?: string } }) {
+const pill = "rounded-full border border-white/15 px-4 py-2 text-sm text-zinc-200 hover:bg-white/5";
+
+/** The default view: what is coming up, soonest first, in cards big enough to read on a phone. */
+async function UpcomingList() {
+  const { supabase } = await requireStaff();
+  const now = new Date();
+  const [{ data: callData }, { data: staffData }] = await Promise.all([
+    supabase.from("calls").select("*").eq("outcome", "scheduled").gte("call_at", new Date(now.getTime() - 3600e3).toISOString()).order("call_at").limit(60),
+    supabase.from("staff").select("*"),
+  ]);
+  const calls = (callData ?? []) as CallRow[];
+  const staff = (staffData ?? []) as StaffRow[];
+  const dayOf = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { timeZone: "Europe/London", weekday: "long", day: "numeric", month: "long" });
+  const today = dayOf(now.toISOString());
+  const tomorrow = dayOf(new Date(now.getTime() + 864e5).toISOString());
+  const days: { day: string; calls: CallRow[] }[] = [];
+  for (const c of calls) {
+    const d = dayOf(c.call_at);
+    const last = days[days.length - 1];
+    if (last && last.day === d) last.calls.push(c);
+    else days.push({ day: d, calls: [c] });
+  }
+  const time = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { timeZone: "Europe/London", hour: "2-digit", minute: "2-digit" });
+  return (
+    <>
+      <PageHeader
+        title="Calendar"
+        subtitle={`${calls.length} call${calls.length === 1 ? "" : "s"} coming up · all times UK`}
+        action={<Link href="/calendar?view=week" className={pill}>Week grid</Link>}
+      />
+      {days.length === 0 ? <Card className="text-sm text-zinc-400">No calls booked.</Card> : null}
+      <div className="space-y-6">
+        {days.map(({ day, calls: list }) => (
+          <section key={day}>
+            <h2 className={`mb-2 text-sm font-semibold ${day === today ? "text-emerald-400" : "text-zinc-300"}`}>
+              {day === today ? "Today" : day === tomorrow ? "Tomorrow" : day} <span className="font-normal text-zinc-500">· {list.length}</span>
+            </h2>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {list.map((c) => (
+                <Card key={c.id} className="flex items-center gap-4 p-4">
+                  <p className="w-16 shrink-0 text-2xl font-semibold tabular-nums text-white">{time(c.call_at)}</p>
+                  <div className="min-w-0">
+                    <p className="truncate text-base font-semibold text-white">{c.lead_name}</p>
+                    <p className="truncate text-sm text-zinc-400">
+                      {c.closer_id ? `With ${nameOf(staff, c.closer_id)}` : "No closer yet"}
+                      {c.setter_id ? ` · set by ${nameOf(staff, c.setter_id)}` : ""}
+                    </p>
+                  </div>
+                  {c.closer_id ? null : <Badge tone="warn">Unassigned</Badge>}
+                </Card>
+              ))}
+            </div>
+          </section>
+        ))}
+      </div>
+    </>
+  );
+}
+
+export default async function CalendarPage({ searchParams }: { searchParams: { w?: string; view?: string } }) {
+  if (searchParams.view !== "week" && !searchParams.w) return <UpcomingList />;
   const { supabase } = await requireStaff();
   const offset = Math.max(-26, Math.min(26, parseInt(searchParams.w ?? "0", 10) || 0));
 
@@ -42,16 +102,11 @@ export default async function CalendarPage({ searchParams }: { searchParams: { w
         title="Calendar"
         subtitle={`${label(dayStarts[0])} – ${label(new Date(dayStarts[7].getTime() - 3600e3))} · all times UK`}
         action={
-          <div className="flex gap-2">
-            <Link href={`/calendar?w=${offset - 1}`} className="rounded-full border border-white/15 px-4 py-2 text-sm text-zinc-200 hover:bg-white/5">
-              ← Prev
-            </Link>
-            <Link href="/calendar" className="rounded-full border border-white/15 px-4 py-2 text-sm text-zinc-200 hover:bg-white/5">
-              This week
-            </Link>
-            <Link href={`/calendar?w=${offset + 1}`} className="rounded-full border border-white/15 px-4 py-2 text-sm text-zinc-200 hover:bg-white/5">
-              Next →
-            </Link>
+          <div className="flex flex-wrap gap-2">
+            <Link href="/calendar" className={pill}>Upcoming list</Link>
+            <Link href={`/calendar?view=week&w=${offset - 1}`} className={pill}>← Prev</Link>
+            <Link href="/calendar?view=week" className={pill}>This week</Link>
+            <Link href={`/calendar?view=week&w=${offset + 1}`} className={pill}>Next →</Link>
           </div>
         }
       />

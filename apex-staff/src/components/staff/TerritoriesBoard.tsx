@@ -119,6 +119,7 @@ export function TerritoriesBoard({
   const ml = useRef<typeof import("maplibre-gl") | null>(null);
   const markers = useRef(new Map<string, { centre: Marker; handle: Marker }>());
   const dragging = useRef<string | null>(null);
+  const [mapFailed, setMapFailed] = useState("");
   const [ready, setReady] = useState(0); // bumps each time the base map style (re)loads
 
   const emptyForm = useCallback(
@@ -185,19 +186,27 @@ export function TerritoriesBoard({
   // ---- the map
   useEffect(() => {
     let dead = false;
+    const timers: ReturnType<typeof setTimeout>[] = [];
     const pins = markers.current;
     (async () => {
       const lib = await import("maplibre-gl");
       if (dead || !el.current || map.current) return;
       ml.current = lib;
-      const m = new lib.Map({
-        container: el.current,
-        style: "https://tiles.openfreemap.org/styles/positron", // OpenStreetMap data, free, no account or key
-        center: [-2.6, 54.3],
-        zoom: 4.9,
-        // Keeps the drawn map readable so "Save picture" can copy it.
-        ...({ preserveDrawingBuffer: true } as object),
-      });
+      let m: MapLibreMap;
+      try {
+        m = new lib.Map({
+          container: el.current,
+          style: "https://tiles.openfreemap.org/styles/positron", // OpenStreetMap data, free, no account or key
+          center: [-2.6, 54.3],
+          zoom: 4.9,
+          // Keeps the drawn map readable so "Save picture" can copy it.
+          ...({ preserveDrawingBuffer: true } as object),
+        });
+      } catch {
+        // No WebGL (very old phone, or graphics switched off in the browser): say so instead of a blank box.
+        setMapFailed("This browser cannot draw the map. Try Chrome or Safari, or another device.");
+        return;
+      }
       m.addControl(new lib.NavigationControl({ showCompass: false }), "top-right");
       m.addControl(new lib.ScaleControl({ unit: "metric" }), "bottom-left");
       m.dragRotate.disable();
@@ -215,16 +224,24 @@ export function TerritoriesBoard({
         m.addLayer({ id: "sketch-dots", type: "circle", source: "sketch", filter: ["==", ["geometry-type"], "Point"], paint: { "circle-radius": 6, "circle-color": "#fff", "circle-stroke-color": DRAFT_OK, "circle-stroke-width": 3 } });
         setReady((n) => n + 1);
       };
+      // The drawn map comes from OpenFreeMap. If its style, tiles or fonts fail, or nothing has appeared
+      // after 8 seconds, switch to plain OpenStreetMap tiles so the map is never a blank box.
       let fellBack = false;
+      const fallBack = () => {
+        if (fellBack || dead) return;
+        fellBack = true;
+        m.setStyle(OSM_STYLE, { diff: false });
+        timers.push(setTimeout(() => !dead && !m.loaded() && setMapFailed("The map is not loading. Check your connection, then reload the page."), 12000));
+      };
       m.on("style.load", overlay);
       m.on("styledata", () => m.isStyleLoaded() && overlay());
       m.on("error", (e) => {
-        const url = String((e as unknown as { error?: { url?: string } }).error?.url ?? "");
-        if (!fellBack && url.includes("/styles/")) {
-          fellBack = true;
-          m.setStyle(OSM_STYLE, { diff: false });
-        }
+        const err = e as unknown as { error?: { url?: string }; sourceId?: string };
+        const url = String(err.error?.url ?? "");
+        if (url.includes("openfreemap") || err.sourceId === "openmaptiles" || err.sourceId === "ne2_shaded") fallBack();
       });
+      m.on("load", () => setMapFailed(""));
+      timers.push(setTimeout(() => !m.loaded() && fallBack(), 8000));
       m.on("click", (e) => {
         if (sketching.current) return setSketch((s) => (s ? [...s, [e.lngLat.lng, e.lngLat.lat]] : s));
         const f = m.getLayer("areas-fill") ? m.queryRenderedFeatures(e.point, { layers: ["areas-fill"] })[0] : null;
@@ -234,6 +251,7 @@ export function TerritoriesBoard({
     })();
     return () => {
       dead = true;
+      timers.forEach(clearTimeout);
       pins.forEach((p) => {
         p.centre.remove();
         p.handle.remove();
@@ -623,7 +641,12 @@ export function TerritoriesBoard({
           </div>
         ) : null}
 
-        <div ref={el} className="h-[62vh] min-h-[340px] w-full overflow-hidden rounded-2xl border border-white/10 sm:h-[560px]" />
+        <div className="relative">
+          <div ref={el} className="h-[62vh] min-h-[340px] w-full overflow-hidden rounded-2xl border border-white/10 sm:h-[560px]" />
+          {mapFailed ? (
+            <p className="absolute inset-x-4 top-4 rounded-xl border border-rose-300 bg-white px-4 py-3 text-sm font-medium text-rose-700 shadow">{mapFailed}</p>
+          ) : null}
+        </div>
         <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-zinc-400">
           {STATUSES.map((s) => (
             <span key={s.key} className="flex items-center gap-1.5"><span className="inline-block h-3 w-3 rounded-sm" style={{ background: STATUS_COLOUR[s.key] }} />{s.label}</span>

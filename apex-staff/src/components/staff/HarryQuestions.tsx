@@ -11,6 +11,16 @@ function ago(iso: string) {
   return `${Math.round(h / 24)} days ago`;
 }
 
+/** The question itself in one line: the first sentence that asks something, cut short if it runs on. */
+function headline(q: Q) {
+  // For one of Harry's own orders, the question is what the desk wrote back, not the order.
+  const text = (q.kind === "order" && q.why ? q.why : q.text).replace(/\s+/g, " ").trim();
+  const asks = text.match(/[^.!?]*\?/g)?.map((x) => x.trim()).filter((x) => x.length > 8);
+  const line = asks?.[0] ?? text;
+  if (line.length <= 150) return line;
+  return `${line.slice(0, 147).replace(/\s+\S*$/, "")}…`;
+}
+
 /** Everything the agents have asked Harry personally and are still waiting on. Answers go back to the team. */
 export async function loadQuestions(supabase: SupabaseClient): Promise<Q[]> {
   const since = new Date(Date.now() - 21 * 86400000).toISOString();
@@ -44,35 +54,25 @@ export async function HarryQuestions({ supabase, show = 20 }: { supabase: Supaba
         <ul className="divide-y divide-white/5">
           {qs.slice(0, show).map((q) => (
             <li key={`${q.kind}-${q.id}`} className="py-3">
-              <p className="text-sm text-zinc-100">{q.text}</p>
-              <p className="mt-1 text-xs text-zinc-500">
-                {q.from} · {ago(q.at)}
-                {q.why ? ` · ${q.why}` : ""}
-              </p>
-              <form action={answerQuestion} className="mt-2 flex flex-col gap-2">
+              <form action={answerQuestion}>
                 <input type="hidden" name="kind" value={q.kind} />
                 <input type="hidden" name="id" value={q.id} />
-                {q.kind === "order" ? (
-                  <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
-                    <textarea name="note" rows={2} placeholder="Type your answer. The team reads it on their next run." className={`${inputCls} sm:flex-1`} />
-                    <div className="flex gap-2">
-                      <button className={btnPrimary}>Answer</button>
-                      <button formAction={markQuestionDone} formNoValidate className={btnGhost}>Done</button>
-                    </div>
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                  <p className="text-sm font-medium text-zinc-100">{headline(q)}</p>
+                  <div className="flex shrink-0 gap-2">
+                    <button name="answer" value="Yes" className={btnPrimary}>Yes</button>
+                    <button name="answer" value="No" className={btnGhost}>No</button>
+                    <button formAction={markQuestionDone} formNoValidate className={btnGhost}>Done</button>
                   </div>
-                ) : (
-                  <>
-                    <div className="flex flex-wrap gap-2">
-                      <button name="answer" value="Yes" className={btnPrimary}>Yes</button>
-                      <button name="answer" value="No" className={btnGhost}>No</button>
-                      <button formAction={markQuestionDone} formNoValidate className={btnGhost}>Done</button>
-                    </div>
-                    <details className="text-xs text-zinc-500">
-                      <summary className="cursor-pointer">Add a note with your answer</summary>
-                      <textarea name="note" rows={2} placeholder="Optional. Press Yes or No after typing." className={`${inputCls} mt-2`} />
-                    </details>
-                  </>
-                )}
+                </div>
+                <details className="mt-1 text-xs text-zinc-500">
+                  <summary className="cursor-pointer">More · {ago(q.at)}</summary>
+                  <p className="mt-2 whitespace-pre-wrap text-sm text-zinc-300">{q.text}</p>
+                  {q.why ? <p className="mt-2 whitespace-pre-wrap text-sm text-zinc-400">{q.why}</p> : null}
+                  <p className="mt-2">Asked by: {q.from}</p>
+                  <textarea name="note" rows={2} placeholder="Type an answer in your own words, then press Send, Yes or No." className={`${inputCls} mt-2`} />
+                  <button className={`${btnGhost} mt-2`}>Send answer</button>
+                </details>
               </form>
             </li>
           ))}

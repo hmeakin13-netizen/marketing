@@ -23,12 +23,18 @@ export default async function TargetsPage({ searchParams }: { searchParams: { ok
   const { staff, calls, closes, targets } = await loadCore(supabase, since);
   const people = staff.filter((s) => s.active && (s.role === "setter" || s.role === "closer"));
   const manager = isManager(me.role);
+  const unset = people.filter((p) => !targets.some((t) => t.staff_id === p.id));
 
   return (
     <>
-      <PageHeader title="Targets" subtitle="Everyone's KPIs, and how they're tracking this week and month." />
+      <PageHeader title="Targets" subtitle="Where everyone is against target, this week and this month." />
       <Notice ok={searchParams.ok} error={searchParams.error} />
       {people.length === 0 ? <p className="text-sm text-zinc-500">Add setters and closers on the Team page first.</p> : null}
+      {unset.length ? (
+        <p className="mb-4 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm font-medium text-rose-300">
+          No targets set for {unset.map((p) => p.full_name).join(", ")}.{manager ? " Open Edit targets on their card to add them." : ""}
+        </p>
+      ) : null}
       <div className="space-y-6">
         {people.map((p) => {
           const role = p.role as "setter" | "closer";
@@ -42,6 +48,7 @@ export default async function TargetsPage({ searchParams }: { searchParams: { ok
               <div className="mb-4 flex items-center gap-2">
                 <h2 className="text-lg font-semibold text-white">{p.full_name}</h2>
                 <Badge tone={role === "closer" ? "info" : "default"}>{role}</Badge>
+                {mine.length === 0 ? <Badge tone="bad">No targets set</Badge> : null}
               </div>
               <div className="grid gap-6 md:grid-cols-2">
                 <div>

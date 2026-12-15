@@ -15,7 +15,7 @@ export default async function TeamPage({ searchParams }: { searchParams: { ok?: 
 
   return (
     <>
-      <PageHeader title="Team" subtitle="Add people, change roles, and deactivate leavers. History is always kept." />
+      <PageHeader title="Team" subtitle="Tap a name to edit. Leavers are deactivated, never deleted." />
       <Notice ok={searchParams.ok} error={searchParams.error} />
       {searchParams.link?.startsWith("https://") ? (
         <Card className="mb-6 border-emerald-500/30 bg-emerald-500/5">
@@ -29,8 +29,9 @@ export default async function TeamPage({ searchParams }: { searchParams: { ok?: 
       ) : null}
 
       <Card className="mb-8">
-        <SectionTitle>Add a person</SectionTitle>
-        <form action={addPerson} className="grid gap-3 sm:grid-cols-4">
+        <details>
+          <summary className="cursor-pointer text-sm font-semibold text-emerald-400">＋ Add a person</summary>
+        <form action={addPerson} className="mt-4 grid gap-3 sm:grid-cols-4">
           <Field label="Full name">
             <input name="full_name" required className={inputCls} />
           </Field>
@@ -54,15 +55,24 @@ export default async function TeamPage({ searchParams }: { searchParams: { ok?: 
           </label>
         </form>
         <p className="mt-3 text-xs text-zinc-500">
-          They log in on the team login page with that email — no password, just an emailed link.
+          They log in on the team login page with that email. No password, just an emailed link.
         </p>
+        </details>
       </Card>
 
       <SectionTitle>Active ({active.length})</SectionTitle>
-      <div className="mb-8 space-y-3">
+      <div className="mb-8 space-y-2">
         {active.map((s) => (
-          <Card key={s.id}>
-            <form action={updatePerson} className="grid gap-3 sm:grid-cols-[1.2fr_1.4fr_1fr_1fr_1fr_auto] sm:items-end">
+          <Card key={s.id} className="p-4">
+            <details>
+            <summary className="flex cursor-pointer flex-wrap items-center gap-2">
+              <span className="font-semibold text-white">{s.full_name}</span>
+              <Badge tone={s.role === "admin" ? "good" : s.role === "closer" ? "info" : "default"}>{ROLE_LABEL[s.role]}</Badge>
+              {s.login_enabled ? null : <Badge tone="warn">No login yet</Badge>}
+              {s.id === me.id ? <Badge tone="info">You</Badge> : null}
+              <span className="ml-auto text-xs font-medium text-emerald-400">Edit</span>
+            </summary>
+            <form action={updatePerson} className="mt-4 grid gap-3 sm:grid-cols-[1.2fr_1.4fr_1fr_1fr_1fr_auto] sm:items-end">
               <input type="hidden" name="staff_id" value={s.id} />
               <Field label="Name">
                 <input name="full_name" defaultValue={s.full_name} className={inputCls} />
@@ -118,17 +128,16 @@ export default async function TeamPage({ searchParams }: { searchParams: { ok?: 
                   Deactivate {s.full_name.split(" ")[0]} (keeps their history)
                 </button>
               </form>
-            ) : (
-              <Badge tone="info">That&apos;s you</Badge>
-            )}
+            ) : null}
+            </details>
           </Card>
         ))}
       </div>
 
       {gone.length > 0 ? (
-        <>
-          <SectionTitle>Deactivated ({gone.length})</SectionTitle>
-          <div className="space-y-2">
+        <details>
+          <summary className="cursor-pointer text-sm font-semibold text-zinc-400">Deactivated ({gone.length})</summary>
+          <div className="mt-3 space-y-2">
             {gone.map((s) => (
               <Card key={s.id} className="flex flex-wrap items-center justify-between gap-3 opacity-70">
                 <div>
@@ -143,7 +152,7 @@ export default async function TeamPage({ searchParams }: { searchParams: { ok?: 
               </Card>
             ))}
           </div>
-        </>
+        </details>
       ) : null}
     </>
   );

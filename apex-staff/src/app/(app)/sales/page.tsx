@@ -1,7 +1,7 @@
 import { requireRole } from "@/lib/staff/auth";
 import { AutoRefresh } from "@/components/staff/AutoRefresh";
 import { CopyButton } from "@/components/staff/CopyButton";
-import { Badge, Card, Notice, PageHeader, SectionTitle, btnGhost, btnPrimary } from "@/components/staff/ui";
+import { Badge, Card, Notice, PageHeader, SectionTitle, Stat, btnGhost, btnPrimary } from "@/components/staff/ui";
 import { setSalesDraft } from "./actions";
 
 export const metadata = { title: "Sales recovery | Apex Team" };
@@ -29,20 +29,31 @@ export default async function SalesPage({ searchParams }: { searchParams: { ok?:
   const approved = (drafts ?? []).filter((d) => d.status === "approved");
   const done = (drafts ?? []).filter((d) => ["sent", "skipped", "failed"].includes(d.status)).slice(0, 10);
 
+  const moveRow = (m: Move) => (
+              <li key={m.id} className="py-2.5 text-sm">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge tone={m.result === "moved" ? "good" : m.result === "failed" ? "bad" : "info"}>{m.result}</Badge>
+                  <span className="font-medium text-white">{m.contact_label ?? "Prospect"}</span>
+                  <span className="text-zinc-400">{m.from_stage ?? "?"} → {m.to_stage}</span>
+                  <span className="ml-auto text-xs text-zinc-500">{ago(m.created_at)}</span>
+                </div>
+                <p className="mt-0.5 text-xs text-zinc-500">{m.reason}</p>
+              </li>
+  );
+
   return (
     <>
       <AutoRefresh seconds={60} />
       <PageHeader
         title="Sales recovery"
-        subtitle="Texts the Sales team has drafted for no-shows and quiet prospects, and every opportunity it moved in GoHighLevel. Approve a text and it goes out on the next run."
+        subtitle="Texts drafted for no-shows and quiet prospects. Approve one and it goes out on the next run."
       />
       <Notice ok={searchParams.ok} error={searchParams.error} />
 
-      <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <Card><p className="text-xs uppercase tracking-wider text-zinc-500">Texts waiting for you</p><p className="mt-1 text-2xl font-semibold text-white">{waiting.length}</p></Card>
-        <Card><p className="text-xs uppercase tracking-wider text-zinc-500">Approved, going out</p><p className="mt-1 text-2xl font-semibold text-white">{approved.length}</p></Card>
-        <Card><p className="text-xs uppercase tracking-wider text-zinc-500">Stage moves logged</p><p className="mt-1 text-2xl font-semibold text-white">{(moves ?? []).length}</p></Card>
-        <Card><p className="text-xs uppercase tracking-wider text-zinc-500">Sent lately</p><p className="mt-1 text-2xl font-semibold text-white">{done.filter((d) => d.status === "sent").length}</p></Card>
+      <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-3">
+        <Stat label="Waiting for you" value={String(waiting.length)} tone={waiting.length ? "bad" : "good"} />
+        <Stat label="Approved, going out" value={String(approved.length)} />
+        <Stat label="Sent lately" value={String(done.filter((d) => d.status === "sent").length)} hint="of the last 10 handled" />
       </div>
 
       <SectionTitle>Waiting for your approval</SectionTitle>
@@ -79,9 +90,9 @@ export default async function SalesPage({ searchParams }: { searchParams: { ok?:
       )}
 
       {approved.length > 0 ? (
-        <>
-          <SectionTitle>Approved, going out on the next run</SectionTitle>
-          <div className="grid gap-3 lg:grid-cols-2">
+        <details className="mt-6">
+          <summary className="cursor-pointer text-sm font-semibold text-emerald-400">Approved, going out on the next run ({approved.length})</summary>
+          <div className="mt-3 grid gap-3 lg:grid-cols-2">
             {approved.map((d) => (
               <Card key={d.id}>
                 <p className="text-sm font-medium text-white">{d.contact_label ?? "Prospect"} <span className="text-xs text-zinc-500">· {KIND[d.kind] ?? d.kind}</span></p>
@@ -94,34 +105,29 @@ export default async function SalesPage({ searchParams }: { searchParams: { ok?:
               </Card>
             ))}
           </div>
-        </>
+        </details>
       ) : null}
 
-      <SectionTitle>Opportunities the team moved in GoHighLevel</SectionTitle>
+      <SectionTitle>Moved in GoHighLevel</SectionTitle>
       <Card>
         {(moves ?? []).length === 0 ? (
           <p className="text-sm text-zinc-500">None yet.</p>
         ) : (
-          <ul className="divide-y divide-white/5">
-            {(moves ?? []).map((m) => (
-              <li key={m.id} className="py-2.5 text-sm">
-                <div className="flex flex-wrap items-center gap-2">
-                  <Badge tone={m.result === "moved" ? "good" : m.result === "failed" ? "bad" : "info"}>{m.result}</Badge>
-                  <span className="font-medium text-white">{m.contact_label ?? "Prospect"}</span>
-                  <span className="text-zinc-400">{m.from_stage ?? "?"} → {m.to_stage}</span>
-                  <span className="ml-auto text-xs text-zinc-500">{ago(m.created_at)}</span>
-                </div>
-                <p className="mt-0.5 text-xs text-zinc-500">{m.reason}</p>
-              </li>
-            ))}
-          </ul>
+          <>
+            <ul className="divide-y divide-white/5">{(moves ?? []).slice(0, 3).map(moveRow)}</ul>
+            {(moves ?? []).length > 3 ? (
+              <details className="mt-2">
+                <summary className="cursor-pointer text-sm font-medium text-emerald-400">See full history ({(moves ?? []).length})</summary>
+                <ul className="mt-2 divide-y divide-white/5">{(moves ?? []).slice(3).map(moveRow)}</ul>
+              </details>
+            ) : null}
+          </>
         )}
       </Card>
-
       {done.length > 0 ? (
-        <>
-          <SectionTitle>Recently handled</SectionTitle>
-          <Card>
+        <details className="mt-6">
+          <summary className="cursor-pointer text-sm font-semibold text-emerald-400">Recently handled ({done.length})</summary>
+          <Card className="mt-3">
             <ul className="divide-y divide-white/5">
               {done.map((d) => (
                 <li key={d.id} className="flex flex-wrap items-center gap-2 py-2 text-sm">
@@ -132,7 +138,7 @@ export default async function SalesPage({ searchParams }: { searchParams: { ok?:
               ))}
             </ul>
           </Card>
-        </>
+        </details>
       ) : null}
     </>
   );

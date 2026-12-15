@@ -1,13 +1,12 @@
 import Link from "next/link";
 import { requireStaff, isManager } from "@/lib/staff/auth";
-import { loadCore, loadFlags, earliest } from "@/lib/staff/data";
+import { loadCore, earliest } from "@/lib/staff/data";
 import { GoalBanner } from "@/components/staff/GoalBanner";
 import { parseRange, parseBack, rangeBounds, rangeLabel, fmtDate, fmtDateTime, todayIso } from "@/lib/staff/dates";
 import { computeStats, money, nameOf, outstanding, pct } from "@/lib/staff/metrics";
 import { CONFIRMATION_LABEL, OUTCOME_LABEL } from "@/lib/staff/types";
 import { Card, Notice, PageHeader, RangeTabs, SectionTitle, Stat, Badge } from "@/components/staff/ui";
 import { TargetBars } from "@/components/staff/TargetBars";
-import { ClientHealth } from "@/components/staff/ClientHealth";
 
 export const metadata = { title: "Sales numbers | Apex Team" };
 
@@ -28,12 +27,9 @@ export default async function DashboardPage({
     earliest(from, week.from, month.from)
   );
 
-  const { flags } = await loadFlags(supabase);
   // End-of-day report: setters owe one each working day; the owner can see who has filed.
   const { data: repToday } = await supabase.from("daily_reports").select("staff_id").eq("report_date", todayIso());
   const filedToday = new Set((repToday ?? []).map((r) => String(r.staff_id)));
-  const myFlags = flags.filter((f) => f.ownerId === me.id);
-  const highFlags = myFlags.filter((f) => f.severity === "high").length;
   const team = computeStats(calls, closes, from, to);
   const owing = outstanding(closes);
   // The owner closes calls too, so admins are listed (and measured) as closers.
@@ -94,7 +90,6 @@ export default async function DashboardPage({
       />
 
       <Notice ok={searchParams.ok} error={searchParams.error} />
-      {isManager(me.role) ? <ClientHealth supabase={supabase} /> : null}
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-3 xl:grid-cols-6">
         <Stat label="Calls booked" value={String(team.booked)} />
@@ -104,22 +99,11 @@ export default async function DashboardPage({
         <Stat label="Cash collected" value={money(team.cash)} tone="good" />
         <Stat label="Deal value closed" value={money(team.revenue)} />
       </div>
-
-      {myFlags.length > 0 ? (
-        <Card className={`mt-6 ${highFlags > 0 ? "border-rose-500/30 bg-rose-500/5" : "border-amber-500/30 bg-amber-500/5"}`}>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <p className={`font-semibold ${highFlags > 0 ? "text-rose-300" : "text-amber-300"}`}>
-                ⚑ {myFlags.length} thing{myFlags.length === 1 ? "" : "s"} need{myFlags.length === 1 ? "s" : ""} chasing
-                {highFlags > 0 ? ` — ${highFlags} high priority` : ""}
-              </p>
-              <p className="mt-1 text-sm text-zinc-400">{myFlags[0].title}</p>
-            </div>
-            <Link href="/attention" className="rounded-full bg-white/10 px-4 py-2 text-sm font-semibold text-white hover:bg-white/20">
-              See what&apos;s been dropped
-            </Link>
-          </div>
-        </Card>
+      {isManager(me.role) ? (
+        <p className="mt-3 text-sm text-zinc-500">
+          Sales only on this page.{" "}
+          <Link href="/ads" className="font-medium text-emerald-400 hover:text-emerald-300">See client health and ads</Link>
+        </p>
       ) : null}
 
       {me.role === "setter" && !filedToday.has(me.id) ? (
@@ -133,24 +117,6 @@ export default async function DashboardPage({
               File my report
             </Link>
           </div>
-        </Card>
-      ) : null}
-
-      {me.role === "admin" && staff.some((x) => x.active && x.role === "setter") ? (
-        <Card className="mt-6">
-          <SectionTitle>End of day reports — today</SectionTitle>
-          <p className="flex flex-wrap items-center gap-3 text-sm text-zinc-300">
-            {staff
-              .filter((x) => x.active && x.role === "setter")
-              .map((x) => (
-                <span key={x.id}>
-                  {x.full_name} <Badge tone={filedToday.has(x.id) ? "good" : "warn"}>{filedToday.has(x.id) ? "filed" : "not yet"}</Badge>
-                </span>
-              ))}
-            <Link href="/report" className="text-emerald-400 hover:text-emerald-300">
-              Read reports →
-            </Link>
-          </p>
         </Card>
       ) : null}
 

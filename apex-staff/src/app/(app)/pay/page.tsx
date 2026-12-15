@@ -58,8 +58,8 @@ export default async function PayPage({
   return (
     <>
       <PageHeader
-        title="Pay & commission"
-        subtitle="Only you can see this page. Nobody else can see anyone's pay, not even their own."
+        title="Pay and commission"
+        subtitle="Only you can see this page."
         action={
           <div className="inline-flex rounded-full border border-white/10 bg-zinc-900 p-1">
             {[
@@ -87,10 +87,13 @@ export default async function PayPage({
         <Stat label="Client retainer shares" value={money(sumOf((r) => r.periodic.clientShare))} />
         <Stat label="Left for Apex after payouts" value={money(profit)} tone={profit >= 0 ? "good" : "bad"} hint={`${money(cashIn)} cash + ${money(retainerIn)} retainers − ${money(totalPaid)} payouts`} />
       </div>
-      <p className="mb-6 text-xs text-zinc-500">
-        Sale payouts (closer commission and setter pay) are paid and invoiced the same day a sale has its full payment in
-        and its contract signed. Manager overrides are paid at month end. Client retainer shares are invoiced on the 15th and the 1st. &ldquo;Left for Apex&rdquo; is the cash collected this month on sales plus client retainers due, minus everything owed to the team.
-      </p>
+      <details className="mb-6">
+        <summary className="cursor-pointer text-sm font-medium text-emerald-400">How pay works</summary>
+      <p className="mt-2 text-sm text-zinc-400">
+          Sale payouts (closer commission and setter pay) are paid and invoiced the same day a sale has its full payment in
+          and its contract signed. Manager overrides are paid at month end. Client retainer shares are invoiced on the 15th and the 1st. &ldquo;Left for Apex&rdquo; is the cash collected this month on sales plus client retainers due, minus everything owed to the team.
+        </p>
+      </details>
 
       <div className="space-y-4">
         {rows.length === 0 ? <p className="text-sm text-zinc-500">No staff yet. Add people on the Team page.</p> : null}
@@ -103,8 +106,11 @@ export default async function PayPage({
                   <Badge>{p.role}</Badge>
                   <Badge tone="info">{cfg?.pay_schedule === "semi_monthly" ? "paid 1st & 15th" : "paid on the 1st"}</Badge>
                 </div>
+                {lines.length === 0 && onHold.length === 0 ? <p className="mt-1 text-xs text-zinc-500">Nothing owed yet this month.</p> : null}
+                {onHold.length ? <p className="mt-1 text-xs font-medium text-amber-400">{money(onHold.reduce((t, l) => t + l.amount, 0))} on hold</p> : null}
+                <details className={lines.length + onHold.length ? "mt-1" : "hidden"}>
+                <summary className="cursor-pointer text-xs font-medium text-emerald-400">See how it adds up ({lines.length + onHold.length})</summary>
                 <ul className="mt-1 space-y-0.5 text-xs text-zinc-500">
-                  {lines.length === 0 ? <li>Nothing owed yet this month.</li> : null}
                   {lines.map((l, i) => (
                     <li key={i}>
                       {l.description} = {money(l.amount)}
@@ -116,6 +122,7 @@ export default async function PayPage({
                     </li>
                   ))}
                 </ul>
+                </details>
               </div>
               <p className="text-2xl font-semibold tabular-nums text-emerald-400">{money(total)}</p>
             </div>
