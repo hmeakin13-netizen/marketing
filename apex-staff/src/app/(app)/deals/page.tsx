@@ -64,10 +64,10 @@ export default async function DealsPage({
       <Notice ok={searchParams.ok} error={searchParams.error} />
 
       <div className="mb-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <Stat label="Cash collected" value={money(stats.cash)} tone="good" hint="in this period" />
-        <Stat label="Still owed" value={money(owing.total)} />
-        <Stat label="Overdue" value={money(owing.overdue)} tone={owing.overdue > 0 ? "bad" : "default"} />
-        <Stat label="Due in 7 days" value={money(owing.dueThisWeek)} tone="warn" />
+        <Stat label={`Cash collected, ${rangeLabel(range, back).toLowerCase()}`} value={money(stats.cash)} tone="good" />
+        <Stat label="Still owed, all deals" value={money(owing.total)} />
+        <Stat label="Overdue, as of today" value={money(owing.overdue)} tone={owing.overdue > 0 ? "bad" : "default"} />
+        <Stat label="Due in the next 7 days" value={money(owing.dueThisWeek)} tone="warn" />
       </div>
 
       {open.length === 0 ? <p className="mb-8 text-sm text-zinc-600">Nothing outstanding.</p> : null}

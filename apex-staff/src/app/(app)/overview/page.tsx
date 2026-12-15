@@ -77,6 +77,8 @@ export default async function DashboardPage({
     sources.set(key, row);
   }
 
+  // Every number on this page says which period it covers.
+  const when = rangeLabel(range, back).toLowerCase();
   const showTone = team.showRate === null ? "default" : team.showRate >= 70 ? "good" : team.showRate >= 50 ? "warn" : "bad";
   const closeTone = team.closeRate === null ? "default" : team.closeRate >= 25 ? "good" : team.closeRate >= 15 ? "warn" : "bad";
 
@@ -92,12 +94,12 @@ export default async function DashboardPage({
       <Notice ok={searchParams.ok} error={searchParams.error} />
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-3 xl:grid-cols-6">
-        <Stat label="Calls booked" value={String(team.booked)} />
-        <Stat label="Calls taken" value={String(team.taken)} hint={`${team.noShow} no-show${team.noShow === 1 ? "" : "s"}`} />
-        <Stat label="Show rate" value={pct(team.showRate)} tone={showTone} />
-        <Stat label="Close rate" value={pct(team.closeRate)} tone={closeTone} hint={`${team.closed} closed`} />
-        <Stat label="Cash collected" value={money(team.cash)} tone="good" />
-        <Stat label="Deal value closed" value={money(team.revenue)} />
+        <Stat label={`Calls booked, ${when}`} value={String(team.booked)} />
+        <Stat label={`Calls taken, ${when}`} value={String(team.taken)} hint={`${team.noShow} no-show${team.noShow === 1 ? "" : "s"}`} />
+        <Stat label={`Show rate, ${when}`} value={pct(team.showRate)} tone={showTone} />
+        <Stat label={`Close rate, ${when}`} value={pct(team.closeRate)} tone={closeTone} hint={`${team.closed} closed`} />
+        <Stat label={`Cash collected, ${when}`} value={money(team.cash)} tone="good" />
+        <Stat label={`Deal value closed, ${when}`} value={money(team.revenue)} />
       </div>
       {isManager(me.role) ? (
         <p className="mt-3 text-sm text-zinc-600">

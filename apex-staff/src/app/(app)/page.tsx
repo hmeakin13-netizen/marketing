@@ -204,6 +204,7 @@ export default async function HomePage({ searchParams }: { searchParams: { ok?: 
             </tbody>
           </table>
           {settingUp.length ? <p className="mt-3 border-t border-zinc-200 pt-3 text-xs text-zinc-600">Setting up: {settingUp.join(", ")}</p> : null}
+          <p className="mt-2 text-xs text-zinc-600">Leads and cost per lead: the seven full days ending yesterday.</p>
         </Card>
       ) : null}
     </>
