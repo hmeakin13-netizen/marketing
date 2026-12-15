@@ -42,6 +42,41 @@ export interface TrackerDoIt {
   result: string | null;
 }
 
+/** An ad's whole history (every day it ever ran). */
+export interface TrackerLife {
+  id: string;
+  name: string;
+  on: boolean;
+  spend: number;
+  impressions: number;
+  clicks: number;
+  leads: number;
+  first: string;
+  last: string;
+  daysRun: number;
+}
+export interface TrackerCompare {
+  name: string;
+  leads: number;
+  spend: number;
+  clicks: number;
+  impressions: number;
+  liveAds: number;
+}
+type SortKey = "name" | "leads" | "cpl" | "spend" | "ctr" | "views";
+/** Why a paused ad is off, judged on everything it ever did. */
+type Verdict = "winner" | "chance" | "dear" | "weak" | "noleads" | "blocked" | "kept";
+const VERDICT: Record<Verdict, { label: string; cls: string; help: string }> = {
+  winner: { label: "Paused winner", cls: "bg-emerald-100 text-emerald-800 border-emerald-300", help: "Got leads at or below this account's all-time average cost. Worth putting back on" },
+  chance: { label: "Not given a chance", cls: "bg-amber-100 text-amber-800 border-amber-300", help: "Stopped before £100 was spent and nothing in its numbers says it was bad. Worth a proper test" },
+  dear: { label: "Leads, but dear", cls: "bg-sky-100 text-sky-800 border-sky-300", help: "Got leads, but they cost more than this account's all-time average" },
+  weak: { label: "Tried, weak", cls: "bg-rose-100 text-rose-800 border-rose-300", help: "Low click rate on 800+ views, or spent twice the average cost of a lead without getting one" },
+  noleads: { label: "Tried, no leads", cls: "bg-zinc-100 text-zinc-700 border-zinc-300", help: "Had £100 or more and got nothing" },
+  blocked: { label: "Off, can't restore", cls: "bg-zinc-100 text-zinc-500 border-zinc-300", help: "Consent was pulled. It must never be switched back on" },
+  kept: { label: "Kept off", cls: "bg-zinc-100 text-zinc-500 border-zinc-300", help: "You said this one stays off for now" },
+};
+const VERDICT_ORDER: Verdict[] = ["winner", "chance", "dear", "noleads", "weak", "kept", "blocked"];
+
 /** One thing the tracker suggests. "do" has a clear gap in the data behind it; "watch" does not, so it gets no button. */
 interface Rec {
   key: string;
@@ -119,6 +154,8 @@ export function AdTracker({
   keepOff,
   doIts,
   canDoIt,
+  lifetime,
+  compare,
 }: {
   clients: string[];
   client: string;
@@ -132,6 +169,8 @@ export function AdTracker({
   keepOff: string[];
   doIts: TrackerDoIt[];
   canDoIt: boolean;
+  lifetime: TrackerLife[];
+  compare: TrackerCompare[];
 }) {
   const router = useRouter();
   const go = (c: string, d: number) => router.push(`/ads/tracker?client=${encodeURIComponent(c)}&days=${d}`);
@@ -240,11 +279,52 @@ export function AdTracker({
 
   const tCpl = totals.leads > 0 ? totals.spend / totals.leads : null;
   const pCpl = prev.leads > 0 ? prev.spend / prev.leads : null;
-  const liveAds = ads.filter((a) => a.on);
-  const pausedAds = ads.filter((a) => !a.on);
-  const pausedWinners = pausedAds.filter((a) => a.flag === "paused_win").length;
-  const blockedCount = pausedAds.filter((a) => a.flag === "blocked").length;
-  const offForGood = pausedAds.length - pausedWinners;
+  // Click a column heading to sort by it; click again to flip. Both tables share the choice.
+  const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: "spend", dir: -1 });
+  const sortBy = (key: SortKey) => setSort((cur) => (cur.key === key ? { key, dir: cur.dir === 1 ? -1 : 1 } : { key, dir: key === "name" || key === "cpl" ? 1 : -1 }));
+  const sorted = <T extends { name: string; leads: number; cpl: number | null; spend: number; ctr: number | null; impressions: number }>(list: T[]) =>
+    list.slice().sort((x, y) => {
+      if (sort.key === "name") return sort.dir * x.name.localeCompare(y.name);
+      const v = (a: T): number | null => (sort.key === "views" ? a.impressions : sort.key === "leads" ? a.leads : sort.key === "spend" ? a.spend : sort.key === "cpl" ? a.cpl : a.ctr);
+      const a = v(x), b = v(y);
+      // Ads with no figure (no leads, so no cost per lead) always sit at the bottom.
+      if (a == null || b == null) return a == null && b == null ? 0 : a == null ? 1 : -1;
+      return sort.dir * (Number(a) - Number(b));
+    });
+  const head = (key: SortKey, label: string, right = true) => (
+    <th className={`px-4 py-3 ${right ? "text-right" : ""}`} aria-sort={sort.key === key ? (sort.dir === 1 ? "ascending" : "descending") : undefined}>
+      <button onClick={() => sortBy(key)} className={`uppercase tracking-wide hover:text-zinc-900 ${sort.key === key ? "font-bold text-zinc-900" : ""}`} title="Sort by this column">
+        {label} {sort.key === key ? (sort.dir === 1 ? "▲" : "▼") : <span className="text-zinc-300">↕</span>}
+      </button>
+    </th>
+  );
+  const liveAds = sorted(ads.filter((a) => a.on));
+  // Paused ads are judged on their whole history, so one that ran a month ago still shows what it did.
+  const lifeTotals = lifetime.reduce((t, a) => ({ spend: t.spend + a.spend, leads: t.leads + a.leads }), { spend: 0, leads: 0 });
+  const lifeCpl = lifeTotals.leads > 0 ? lifeTotals.spend / lifeTotals.leads : null;
+  const pausedAll = lifetime
+    .filter((a) => !a.on)
+    .map((a) => {
+      const ctr = a.impressions > 0 ? (a.clicks / a.impressions) * 100 : null;
+      const cpl = a.leads > 0 ? a.spend / a.leads : null;
+      const low = a.name.toLowerCase();
+      let verdict: Verdict;
+      if (blocked.some((b) => a.id === b || low.includes(b))) verdict = "blocked";
+      else if (keepOff.some((k) => low.includes(k))) verdict = "kept";
+      else if (cpl != null) verdict = lifeCpl == null || Math.round(cpl * 100) <= Math.round(lifeCpl * 100) ? "winner" : "dear";
+      else if ((a.impressions >= 800 && (ctr ?? 0) < 0.8) || (lifeCpl != null && a.spend >= 2 * lifeCpl)) verdict = "weak";
+      else if (a.spend < TEST_SPEND) verdict = "chance";
+      else verdict = "noleads";
+      return { ...a, ctr, cpl, verdict };
+    });
+  const [only, setOnly] = useState<Verdict | "all">("all");
+  const pausedAds = sorted(pausedAll.filter((a) => only === "all" || a.verdict === only));
+  const countOf = (v: Verdict) => pausedAll.filter((a) => a.verdict === v).length;
+  // Where we may be missing out: paused ads that earned leads cheaply, then ones stopped early with the best click rates.
+  const worthALook = [
+    ...pausedAll.filter((a) => a.verdict === "winner").sort((x, y) => (x.cpl ?? 0) - (y.cpl ?? 0)),
+    ...pausedAll.filter((a) => a.verdict === "chance" && a.impressions >= 300).sort((x, y) => (y.ctr ?? 0) - (x.ctr ?? 0)),
+  ].slice(0, 5);
   const capForPeriod = limits.dailyCap != null ? limits.dailyCap * days : null;
   const cplTone = tCpl == null || limits.targetCpl == null ? "" : tCpl <= limits.targetCpl ? "text-emerald-600" : limits.maxCpl != null && tCpl > limits.maxCpl ? "text-rose-600" : "text-amber-600";
   const spendTone = capForPeriod == null ? "" : totals.spend > capForPeriod * 1.05 ? "text-rose-600" : "text-emerald-600";
@@ -353,15 +433,16 @@ export function AdTracker({
 
   const adTable = (list: AdStat[]) => (
     <div className="overflow-x-auto">
-            <table className="w-full min-w-[820px] text-sm">
+            <table className="w-full min-w-[900px] text-sm">
               <thead className="bg-zinc-50 text-left text-xs uppercase tracking-wide text-zinc-500">
                 <tr>
-                  <th className="px-4 py-3">Ad</th>
+                  {head("name", "Ad", false)}
                   <th className="px-4 py-3">Flag</th>
-                  <th className="px-4 py-3 text-right">Leads</th>
-                  <th className="px-4 py-3 text-right">Cost per lead</th>
-                  <th className="px-4 py-3 text-right">Spend</th>
-                  <th className="px-4 py-3 text-right">Click rate</th>
+                  {head("leads", "Leads")}
+                  {head("cpl", "Cost per lead")}
+                  {head("spend", "Spend")}
+                  {head("ctr", "Click rate")}
+                  {head("views", "Views")}
                   <th className="px-4 py-3">Daily spend</th>
                 </tr>
               </thead>
@@ -370,7 +451,7 @@ export function AdTracker({
                   const on = shown.includes(a.id);
                   const f = FLAG_INFO[a.flag];
                   return (
-                    <tr key={a.id} className="border-t border-zinc-100 align-top hover:bg-zinc-50">
+                    <tr key={a.id} className="border-l-4 border-t border-l-emerald-500 border-t-emerald-100 bg-emerald-50/50 align-top hover:bg-emerald-50">
                       <td className="px-4 py-3">
                         <div className="flex items-start gap-3">
                           <button onClick={() => toggle(a.id)} title={on ? "Remove from graph" : "Add to graph"} aria-label={on ? "Remove from graph" : "Add to graph"} className="mt-0.5 shrink-0">
@@ -393,8 +474,9 @@ export function AdTracker({
                       </td>
                       <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums">
                         {pct(a.ctr)}
-                        <div className="text-xs text-zinc-500">{a.clicks} of {a.impressions.toLocaleString("en-GB")} views</div>
+                        <div className="text-xs text-zinc-500">{a.clicks} clicks</div>
                       </td>
+                      <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums">{a.impressions.toLocaleString("en-GB")}</td>
                       <td className="px-4 py-3">
                         <Spark values={dates.map((d) => a.byDay.get(d)?.spend ?? 0)} leads={dates.map((d) => a.byDay.get(d)?.leads ?? 0)} colour={colourOf(a.id)} />
                       </td>
@@ -454,7 +536,74 @@ export function AdTracker({
           />
         </div>
 
-        <section className="rounded-2xl border border-zinc-200 p-4 shadow-sm">
+        <nav className="flex flex-wrap gap-2 text-sm">
+          {[
+            ["#compare-ads", "Compare ads"],
+            ["#compare-clients", "Compare clients"],
+            ["#live", `Live ads (${liveAds.length})`],
+            ["#paused", `Paused ads (${pausedAll.length})`],
+          ].map(([href, label]) => (
+            <a key={href} href={href} className="rounded-full border border-zinc-300 bg-white px-4 py-1.5 font-medium text-zinc-800 shadow-sm hover:bg-zinc-50">{label}</a>
+          ))}
+        </nav>
+
+        {worthALook.length ? (
+          <section className="rounded-2xl border-2 border-amber-300 bg-amber-50 p-4 shadow-sm">
+            <h2 className="font-semibold">Where we may be missing out</h2>
+            <p className="mb-2 text-xs text-zinc-600">Paused ads worth another go, best first. Judged on everything each one ever did.</p>
+            <ul className="divide-y divide-amber-200 text-sm">
+              {worthALook.map((a) => (
+                <li key={a.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                  <span className="font-medium text-zinc-900">{a.name}</span>
+                  <span className="flex flex-wrap items-center gap-2 text-zinc-700">
+                    <span className={`whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-medium ${VERDICT[a.verdict].cls}`}>{VERDICT[a.verdict].label}</span>
+                    {a.verdict === "winner"
+                      ? `${a.leads} lead${a.leads === 1 ? "" : "s"} at ${gbp(a.cpl)} each (average ${gbp(lifeCpl)})`
+                      : `${pct(a.ctr)} click rate, only ${gbp(a.spend, 0)} spent over ${a.daysRun} day${a.daysRun === 1 ? "" : "s"}`}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+
+        <section id="compare-clients" className="scroll-mt-4 overflow-hidden rounded-2xl border border-zinc-200 shadow-sm">
+          <div className="border-b border-zinc-200 px-4 py-3">
+            <h2 className="font-semibold">Compare clients, last {days} days</h2>
+            <p className="text-xs text-zinc-500">Cheapest leads first. Tap a client to open their ads.</p>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[640px] text-sm">
+              <thead className="bg-zinc-50 text-left text-xs uppercase tracking-wide text-zinc-500">
+                <tr>
+                  <th className="px-4 py-3">Client</th>
+                  <th className="px-4 py-3 text-right">Leads</th>
+                  <th className="px-4 py-3 text-right">Cost per lead</th>
+                  <th className="px-4 py-3 text-right">Spend</th>
+                  <th className="px-4 py-3 text-right">Click rate</th>
+                  <th className="px-4 py-3 text-right">Live ads</th>
+                </tr>
+              </thead>
+              <tbody>
+                {compare
+                  .map((c) => ({ ...c, cpl: c.leads > 0 ? c.spend / c.leads : null, ctr: c.impressions > 0 ? (c.clicks / c.impressions) * 100 : null }))
+                  .sort((x, y) => (x.cpl ?? 1e9) - (y.cpl ?? 1e9) || y.spend - x.spend)
+                  .map((c) => (
+                    <tr key={c.name} onClick={() => c.name !== client && go(c.name, days)} className={`border-t border-zinc-100 ${c.name === client ? "bg-sky-50 font-semibold" : "cursor-pointer hover:bg-zinc-50"}`}>
+                      <td className="px-4 py-3">{c.name}{c.name === client ? <span className="ml-2 rounded-full bg-sky-100 px-2 py-0.5 text-xs font-medium text-sky-800">On screen</span> : null}</td>
+                      <td className={`px-4 py-3 text-right text-base tabular-nums ${c.leads === 0 && c.spend > 0 ? "text-rose-600" : ""}`}>{c.leads}</td>
+                      <td className="px-4 py-3 text-right text-base tabular-nums">{gbp(c.cpl)}</td>
+                      <td className="px-4 py-3 text-right tabular-nums">{gbp(c.spend, 0)}</td>
+                      <td className="px-4 py-3 text-right tabular-nums">{pct(c.ctr)}</td>
+                      <td className={`px-4 py-3 text-right tabular-nums ${c.liveAds === 0 ? "text-rose-600" : ""}`}>{c.liveAds}</td>
+                    </tr>
+                  ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="compare-ads" className="scroll-mt-4 rounded-2xl border border-zinc-200 p-4 shadow-sm">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-semibold">Compare ads</h2>
             <div className="flex flex-wrap gap-1">
@@ -543,9 +692,9 @@ export function AdTracker({
           </div>
         ) : null}
 
-        <section className="rounded-2xl border border-zinc-200 shadow-sm">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 px-4 py-3">
-            <h2 className="font-semibold">Live now ({liveAds.length})</h2>
+        <section id="live" className="scroll-mt-4 overflow-hidden rounded-2xl border-2 border-emerald-300 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-200 bg-emerald-50 px-4 py-3">
+            <h2 className="flex items-center gap-2 font-semibold"><span className="inline-block h-3 w-3 rounded-full bg-emerald-500" aria-hidden />Live now ({liveAds.length})</h2>
             <span className="text-xs text-zinc-500">Account average cost per lead, last {days} days: <b className="text-zinc-800">{gbp(avgCpl)}</b></span>
           </div>
           {liveAds.length === 0 ? <p className="px-4 py-6 text-sm text-zinc-500">No ads are switched on.</p> : adTable(liveAds)}
@@ -561,16 +710,83 @@ export function AdTracker({
           <p className="border-t border-zinc-200 px-4 py-2 text-xs text-zinc-500">Meta undercounts leads when people refuse cookies, so the true number can be a little higher than shown here.</p>
         </section>
 
-        {pausedAds.length > 0 ? (
-          <details className="rounded-2xl border border-zinc-200 shadow-sm">
-            <summary className="cursor-pointer px-4 py-3 font-semibold">
-              Paused ({pausedAds.length})
-              <span className="ml-2 text-sm font-normal text-zinc-500">
-                {pausedWinners} paused winner{pausedWinners === 1 ? "" : "s"} worth a look, {offForGood} off for good{blockedCount ? ` (${blockedCount} can't be restored)` : ""}
-              </span>
-            </summary>
-            {adTable(pausedAds.slice().sort((x, y) => Number(y.flag === "paused_win") - Number(x.flag === "paused_win") || y.spend - x.spend))}
-          </details>
+        {pausedAll.length > 0 ? (
+          <section id="paused" className="scroll-mt-4 overflow-hidden rounded-2xl border-2 border-zinc-300 shadow-sm">
+            <div className="border-b border-zinc-300 bg-zinc-100 px-4 py-3">
+              <h2 className="flex items-center gap-2 font-semibold"><span className="inline-block h-3 w-3 rounded-full bg-zinc-400" aria-hidden />Paused ({pausedAll.length})</h2>
+              <p className="mt-1 text-xs text-zinc-600">
+                Everything each ad ever did, not just the last {days} days. Account all-time average cost per lead: <b className="text-zinc-900">{gbp(lifeCpl)}</b>
+              </p>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                <button onClick={() => setOnly("all")} className={`rounded-full border px-3 py-1 text-xs font-medium ${only === "all" ? "border-zinc-900 bg-zinc-900 text-white" : "border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-50"}`}>All ({pausedAll.length})</button>
+                {VERDICT_ORDER.filter((v) => countOf(v) > 0).map((v) => (
+                  <button key={v} onClick={() => setOnly(v)} title={VERDICT[v].help} className={`rounded-full border px-3 py-1 text-xs font-medium ${only === v ? "border-zinc-900 bg-zinc-900 text-white" : VERDICT[v].cls}`}>
+                    {VERDICT[v].label} ({countOf(v)})
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[900px] text-sm">
+                <thead className="bg-zinc-50 text-left text-xs uppercase tracking-wide text-zinc-500">
+                  <tr>
+                    {head("name", "Ad", false)}
+                    <th className="px-4 py-3">Verdict</th>
+                    {head("leads", "Leads")}
+                    {head("cpl", "Cost per lead")}
+                    {head("spend", "Spend")}
+                    {head("ctr", "Click rate")}
+                    {head("views", "Views")}
+                    <th className="px-4 py-3">Ran</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {pausedAds.map((a) => {
+                    const v = VERDICT[a.verdict];
+                    const inGraph = ads.some((x) => x.id === a.id);
+                    const on = shown.includes(a.id);
+                    return (
+                      <tr key={a.id} className="border-l-4 border-t border-l-zinc-400 border-t-zinc-200 bg-zinc-50 align-top text-zinc-700 hover:bg-zinc-100">
+                        <td className="px-4 py-3">
+                          <div className="flex items-start gap-3">
+                            {inGraph ? (
+                              <button onClick={() => toggle(a.id)} title={on ? "Remove from graph" : "Add to graph"} aria-label={on ? "Remove from graph" : "Add to graph"} className="mt-0.5 shrink-0">
+                                <span className="inline-block h-5 w-5 rounded border-2" style={{ borderColor: colourOf(a.id), background: on ? colourOf(a.id) : "white" }} />
+                              </button>
+                            ) : (
+                              <span className="mt-0.5 inline-block h-5 w-5 shrink-0" title={`Did not run in the last ${days * 2} days, so it is not on the graph`} />
+                            )}
+                            <div className="min-w-[14rem] font-medium leading-snug text-zinc-900" title={`${a.name} (ad id ${a.id})`}>{a.name}</div>
+                          </div>
+                        </td>
+                        <td className="px-4 py-3"><span title={v.help} className={`whitespace-nowrap rounded-full border px-2.5 py-1 text-xs font-medium ${v.cls}`}>{v.label}</span></td>
+                        <td className="whitespace-nowrap px-4 py-3 text-right text-base font-semibold tabular-nums">{a.leads}</td>
+                        <td className="whitespace-nowrap px-4 py-3 text-right text-base tabular-nums">{gbp(a.cpl)}</td>
+                        <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums">{gbp(a.spend)}</td>
+                        <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums">
+                          {pct(a.ctr)}
+                          <div className="text-xs text-zinc-500">{a.clicks} clicks</div>
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums">{a.impressions.toLocaleString("en-GB")}</td>
+                        <td className="whitespace-nowrap px-4 py-3 text-xs">
+                          {a.daysRun} day{a.daysRun === 1 ? "" : "s"}
+                          <div className="text-zinc-500">{a.first === a.last ? shortDay(a.first) : `${shortDay(a.first)} to ${shortDay(a.last)}`}</div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <div className="flex flex-wrap gap-3 border-t border-zinc-200 px-4 py-3 text-xs text-zinc-500">
+              {VERDICT_ORDER.filter((v) => countOf(v) > 0).map((v) => (
+                <span key={v}>
+                  <span className={`mr-1 rounded-full border px-2 py-0.5 font-medium ${VERDICT[v].cls}`}>{VERDICT[v].label}</span>
+                  {VERDICT[v].help}
+                </span>
+              ))}
+            </div>
+          </section>
         ) : null}
 
         <section className="rounded-2xl border border-zinc-200 p-4 shadow-sm">

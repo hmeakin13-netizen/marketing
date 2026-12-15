@@ -1,6 +1,6 @@
 import { requireRole } from "@/lib/staff/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { KEEP_OFF, TRACKER_DAYS, loadDoIts, loadTrackerChanges, loadTrackerClients, loadTrackerRows } from "@/lib/staff/adTracker";
+import { KEEP_OFF, TRACKER_DAYS, loadClientCompare, loadDoIts, loadTrackerChanges, loadTrackerLifetime, loadTrackerClients, loadTrackerRows } from "@/lib/staff/adTracker";
 import { AdTracker } from "@/components/staff/AdTracker";
 
 export const metadata = { title: "Ad tracker | Apex Team" };
@@ -17,11 +17,13 @@ export default async function AdTrackerPage({ searchParams }: { searchParams: { 
     return <div className="rounded-2xl bg-white p-8 text-zinc-700">No ad data yet. The Meta monitor fills this in every hour.</div>;
   }
 
-  const [rows, changes, doIts] = await Promise.all([
+  const [rows, changes, doIts, lifetime, compare] = await Promise.all([
     loadTrackerRows(supabase, client, days),
     loadTrackerChanges(supabase, client, days),
     // Read with the server key: the order rows that carry each result are not readable by every role.
     loadDoIts(createAdminClient(), client),
+    loadTrackerLifetime(supabase, client),
+    loadClientCompare(supabase, clients.map((c) => c.name), days),
   ]);
 
   return (
@@ -36,6 +38,8 @@ export default async function AdTrackerPage({ searchParams }: { searchParams: { 
       blocked={chosen.blocked}
       keepOff={KEEP_OFF}
       doIts={doIts}
+      lifetime={lifetime}
+      compare={compare}
       canDoIt={me.role === "admin"}
     />
   );

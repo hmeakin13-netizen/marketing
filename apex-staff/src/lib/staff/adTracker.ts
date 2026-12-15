@@ -121,5 +121,84 @@ export async function loadDoIts(supabase: SupabaseClient, client: string): Promi
   });
 }
 
+/** Reads every matching row, 1,000 at a time (the database hands back at most 1,000 per request). */
+async function allRows<T>(page: (from: number, to: number) => PromiseLike<{ data: T[] | null }>): Promise<T[]> {
+  const out: T[] = [];
+  for (let from = 0; from < 20000; from += 1000) {
+    const { data } = await page(from, from + 999);
+    out.push(...(data ?? []));
+    if (!data || data.length < 1000) break;
+  }
+  return out;
+}
+
+/** One ad's whole history, so a paused ad can be judged on everything it ever did, not just the days on screen. */
+export interface AdLife {
+  id: string;
+  name: string;
+  on: boolean;
+  spend: number;
+  impressions: number;
+  clicks: number;
+  leads: number;
+  first: string;
+  last: string;
+  daysRun: number;
+}
+
+export async function loadTrackerLifetime(supabase: SupabaseClient, client: string): Promise<AdLife[]> {
+  const rows = await allRows<AdDay>((from, to) =>
+    supabase.from("ad_daily").select("ad_id, day, ad_name, status, spend, impressions, link_clicks, leads").eq("client_name", client).order("day", { ascending: true }).order("ad_id").range(from, to)
+  );
+  const map = new Map<string, AdLife>();
+  for (const r of rows) {
+    const spend = Number(r.spend) || 0;
+    let a = map.get(r.ad_id);
+    if (!a) {
+      a = { id: r.ad_id, name: r.ad_name, on: false, spend: 0, impressions: 0, clicks: 0, leads: 0, first: "", last: "", daysRun: 0 };
+      map.set(r.ad_id, a);
+    }
+    a.name = r.ad_name || a.name;
+    a.on = r.status === "ACTIVE"; // rows come oldest first, so the newest status wins
+    a.spend += spend;
+    a.impressions += Number(r.impressions) || 0;
+    a.clicks += Number(r.link_clicks) || 0;
+    a.leads += Number(r.leads) || 0;
+    if (spend > 0) {
+      a.first ||= r.day;
+      a.last = r.day;
+      a.daysRun += 1;
+    }
+  }
+  return Array.from(map.values()).filter((a) => a.spend > 0);
+}
+
+/** Every client's totals for the same days, side by side. */
+export interface ClientCompare {
+  name: string;
+  leads: number;
+  spend: number;
+  clicks: number;
+  impressions: number;
+  liveAds: number;
+}
+
+export async function loadClientCompare(supabase: SupabaseClient, names: string[], days: number): Promise<ClientCompare[]> {
+  const rows = await allRows<Omit<AdDay, "ad_name"> & { client_name: string }>((from, to) =>
+    supabase.from("ad_daily").select("client_name, ad_id, day, status, spend, impressions, link_clicks, leads").in("client_name", names).gte("day", isoDaysAgo(days)).order("day", { ascending: true }).order("ad_id").range(from, to)
+  );
+  const out = new Map<string, ClientCompare & { status: Map<string, string> }>(names.map((n) => [n, { name: n, leads: 0, spend: 0, clicks: 0, impressions: 0, liveAds: 0, status: new Map() }]));
+  for (const r of rows) {
+    const c = out.get(r.client_name);
+    if (!c) continue;
+    c.leads += Number(r.leads) || 0;
+    c.spend += Number(r.spend) || 0;
+    c.clicks += Number(r.link_clicks) || 0;
+    c.impressions += Number(r.impressions) || 0;
+    c.status.set(r.ad_id, r.status);
+  }
+  return Array.from(out.values()).map(({ status, ...c }) => ({ ...c, liveAds: Array.from(status.values()).filter((x) => x === "ACTIVE").length }));
+}
+
 /** Paused ads Harry has said stay off for now (15 Dec: Retarget p58). Shown, never suggested. */
 export const KEEP_OFF = ["retarget p58"];
