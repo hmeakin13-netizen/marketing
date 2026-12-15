@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { requireStaff, isManager } from "@/lib/staff/auth";
-import { loadCore, loadFlags } from "@/lib/staff/data";
+import { loadCore } from "@/lib/staff/data";
 import { rangeBounds, todayIso } from "@/lib/staff/dates";
 import { computeStats } from "@/lib/staff/metrics";
 import { loadClientHealth, type HealthBand } from "@/lib/staff/health";
@@ -33,9 +33,8 @@ export default async function HomePage({ searchParams }: { searchParams: { ok?: 
 
   const count = (table: string, status: string) => supabase.from(table).select("id", { count: "exact", head: true }).eq("status", status);
   // Everything is asked for at once: the page waits for the slowest answer, not the sum of them.
-  const [core, flagData, questions, trials, appts, overview, latest, health, care, recovery, proposals, posts, profiles] = await Promise.all([
+  const [core, questions, trials, appts, overview, latest, health, care, recovery, proposals, posts, profiles] = await Promise.all([
     loadCore(supabase, callsFrom),
-    loadFlags(supabase),
     admin ? loadQuestions(supabase) : Promise.resolve([]),
     manager ? loadTrials(supabase) : Promise.resolve([]),
     manager ? loadAppointmentClients(supabase) : Promise.resolve({ progress: [], rows: [] }),
@@ -49,7 +48,6 @@ export default async function HomePage({ searchParams }: { searchParams: { ok?: 
     manager ? supabase.from("ad_client_profiles").select("client_name, status, trade").in("status", ["live", "onboarding"]).neq("trade", "agency") : Promise.resolve({ data: [] }),
   ]);
   const { staff, calls, closes } = core;
-  const { flags } = flagData;
   const sales = computeStats(calls, closes, week.from, week.to);
   const cards = buildClientCards({ snapshot: latest?.payload.clients ?? [], overview, trials, appointments: appts.progress, today });
   const clientCards = cards.filter((c) => c.kind !== "own");
@@ -120,28 +118,10 @@ export default async function HomePage({ searchParams }: { searchParams: { ok?: 
     if (!filed?.length) items.push({ key: "report", tag: "Today", text: "File your end of day report", why: "Due by 18:00 every working day.", href: "/report", button: "Write report" });
   }
 
-  // Needs attention: only the top five flags reach this list (everyone's for a manager, your own otherwise).
-  const VERB: Record<string, [string, string]> = {
-    overdue_payment: ["Chase the payment", "/attention"],
-    unchased_balance: ["Chase the balance", "/attention"],
-    unconfirmed_call: ["Confirm the call", "/calls"],
-    missing_outcome: ["Log the outcome", "/calls"],
-    no_show_unchased: ["Chase the no-show", "/attention"],
-    follow_up_stale: ["Follow up", "/attention"],
-    contract_unsigned: ["Get it signed", "/contracts"],
-    missing_report: ["Chase the report", "/attention"],
-  };
-  const topFlags = flags.filter((f) => f.severity === "high" && (manager || f.ownerId === me.id) && f.kind !== "missing_outcome").slice(0, 5);
-  for (const f of topFlags) {
-    const [verb, href] = VERB[f.kind] ?? ["Sort it", "/attention"];
-    const owner = staff.find((s) => s.id === f.ownerId);
-    items.push({ key: `flag-${f.id}`, tag: "Today", text: oneLine(f.title.replace(/\s+—\s+/g, ": "), 80), why: oneLine(owner && manager ? `${firstName(owner.full_name)}: ${f.detail}` : f.detail), href, button: verb });
-  }
   for (const q of questions.slice(0, 2)) items.push({ key: `q-${q.kind}-${q.id}`, tag: "This week", text: oneLine(q.text, 90), why: `Asked by ${q.from}.`, href: "/questions", button: "Answer" });
   const order = { Urgent: 0, Today: 1, "This week": 2 } as const;
   items.sort((a, b) => order[a.tag] - order[b.tag]);
   const moreQuestions = Math.max(0, questions.length - 2);
-  const otherFlags = flags.filter((f) => manager || f.ownerId === me.id).length - topFlags.length;
 
   const cell = "px-3 py-3 text-right tabular-nums";
   const dot: Record<Light, string> = { red: "bg-rose-500", amber: "bg-amber-400", green: "bg-emerald-400", grey: "bg-zinc-400" };
@@ -165,9 +145,7 @@ export default async function HomePage({ searchParams }: { searchParams: { ok?: 
           footer={
             moreQuestions > 0
               ? { text: `${moreQuestions} more team question${moreQuestions === 1 ? "" : "s"}, not urgent →`, href: "/questions" }
-              : otherFlags > 0
-                ? { text: `${otherFlags} smaller thing${otherFlags === 1 ? "" : "s"} on Needs attention →`, href: "/attention" }
-                : null
+              : null
           }
         />
       </Card>

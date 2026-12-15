@@ -22,7 +22,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
   // Only the section you are in is open, so the sidebar is five lines instead of twenty-four.
   const admin = me.role === "admin";
   const TODAY = "🔴 Today", CLIENTS = "👥 Clients", SALES = "📞 Sales", TEAM = "🧑‍💼 Team", ADMIN = "⚙️ Admin";
-  const items: NavItem[] = [{ href: "/", label: "Dashboard", icon: "◧", group: TODAY }, { href: "/attention", label: "Needs attention", icon: "⚑", group: TODAY }];
+  const items: NavItem[] = [{ href: "/", label: "Dashboard", icon: "◧", group: TODAY }];
   if (admin) {
     // Questions for Harry live on their own page; the sidebar shows how many are waiting, open or shut.
     items.push({ href: "/questions", label: "Questions", icon: "?", group: TODAY, badge: await waitingQuestions() });
