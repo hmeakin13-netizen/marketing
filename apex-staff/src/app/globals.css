@@ -11,3 +11,30 @@ body {
   color: #18181b;
 }
 
+
+/* Dark theme for setters (Wisdom asked to keep it). Remaps the light palette on his pages only. */
+.theme-dark { color-scheme: dark; background: #09090b; color: #f4f4f5; }
+.theme-dark .bg-white, .theme-dark .bg-zinc-50 { background-color: #141417; }
+.theme-dark .bg-white\/90 { background-color: rgba(20, 20, 23, 0.9); }
+.theme-dark .bg-zinc-100, .theme-dark .hover\:bg-zinc-100:hover { background-color: #27272a; }
+.theme-dark .text-zinc-950, .theme-dark .text-zinc-900, .theme-dark .hover\:text-zinc-900:hover { color: #fafafa; }
+.theme-dark .text-zinc-800 { color: #e4e4e7; }
+.theme-dark .text-zinc-700 { color: #d4d4d8; }
+.theme-dark .text-zinc-600, .theme-dark .text-zinc-500 { color: #a1a1aa; }
+.theme-dark .border-zinc-200, .theme-dark .divide-zinc-200 > :not([hidden]) ~ :not([hidden]) { border-color: #27272a; }
+.theme-dark .border-zinc-300 { border-color: #3f3f46; }
+.theme-dark .ring-zinc-300 { --tw-ring-color: #3f3f46; }
+.theme-dark .text-emerald-600, .theme-dark .text-emerald-700, .theme-dark .text-emerald-800 { color: #34d399; }
+.theme-dark .hover\:text-emerald-800:hover { color: #6ee7b7; }
+.theme-dark .text-rose-600, .theme-dark .text-rose-700, .theme-dark .text-rose-800 { color: #fb7185; }
+.theme-dark .text-amber-600, .theme-dark .text-amber-700, .theme-dark .text-amber-800 { color: #fbbf24; }
+.theme-dark .text-sky-700 { color: #38bdf8; }
+.theme-dark .bg-emerald-50, .theme-dark .bg-emerald-100 { background-color: rgba(16, 185, 129, 0.14); }
+.theme-dark .bg-rose-50, .theme-dark .bg-rose-100 { background-color: rgba(244, 63, 94, 0.14); }
+.theme-dark .bg-amber-50, .theme-dark .bg-amber-100 { background-color: rgba(245, 158, 11, 0.14); }
+.theme-dark .bg-sky-100 { background-color: rgba(14, 165, 233, 0.14); }
+.theme-dark .border-emerald-300, .theme-dark .border-emerald-400 { border-color: rgba(16, 185, 129, 0.45); }
+.theme-dark .border-rose-300 { border-color: rgba(244, 63, 94, 0.45); }
+.theme-dark .border-amber-300 { border-color: rgba(245, 158, 11, 0.45); }
+.theme-dark .border-sky-300 { border-color: rgba(14, 165, 233, 0.45); }
+.theme-dark .bg-emerald-500.text-zinc-950, .theme-dark .bg-emerald-500 .text-zinc-950 { color: #09090b; }
