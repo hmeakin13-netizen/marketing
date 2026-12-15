@@ -264,25 +264,33 @@ export function AdTracker({
       return { id: a.id, name: a.name, colour: colourOf(a.id), values };
     });
 
-  // The whole account, day by day: every ad's leads and spend added together.
+  // The whole account, day by day: every ad's leads and spend added together, plus the cost per lead
+  // over the 7 days up to that day (uses the earlier period's rows too, so there is no spike at the start).
   const accountDays = useMemo(() => {
-    let cumSpend = 0;
-    let cumLeads = 0;
+    const byDay = new Map<string, { spend: number; leads: number }>();
+    for (const r of rows) {
+      const t = byDay.get(r.day) ?? { spend: 0, leads: 0 };
+      t.spend += r.spend;
+      t.leads += r.leads;
+      byDay.set(r.day, t);
+    }
     return dates.map((d) => {
-      let spend = 0;
-      let leads = 0;
-      for (const a of ads) {
-        const r = a.byDay.get(d);
-        if (r) {
-          spend += r.spend;
-          leads += r.leads;
+      const today = byDay.get(d) ?? { spend: 0, leads: 0 };
+      let wSpend = 0;
+      let wLeads = 0;
+      const base = new Date(`${d}T00:00:00Z`);
+      for (let k = 0; k < 7; k++) {
+        const day = new Date(base);
+        day.setUTCDate(day.getUTCDate() - k);
+        const t = byDay.get(day.toISOString().slice(0, 10));
+        if (t) {
+          wSpend += t.spend;
+          wLeads += t.leads;
         }
       }
-      cumSpend += spend;
-      cumLeads += leads;
-      return { day: d, spend, leads, cpl: cumLeads > 0 ? cumSpend / cumLeads : null };
+      return { day: d, spend: today.spend, leads: today.leads, cpl: wLeads > 0 ? wSpend / wLeads : null };
     });
-  }, [ads, dates]);
+  }, [rows, dates]);
 
   const tCpl = totals.leads > 0 ? totals.spend / totals.leads : null;
   const pCpl = prev.leads > 0 ? prev.spend / prev.leads : null;
@@ -530,8 +538,8 @@ export function AdTracker({
 
         <section className="rounded-2xl border border-zinc-200 p-4 shadow-sm">
           <h2 className="mb-1 font-semibold">Whole account, last {days} days</h2>
-          <p className="mb-3 text-xs text-zinc-500">Every ad added together. Bars are leads each day; the lines are spend each day and cost per lead so far.</p>
-          <AccountChart rows={accountDays} />
+          <p className="mb-3 text-xs text-zinc-500">Every ad added together. Bars are leads each day. Orange is cost per lead over the last 7 days: above the dotted target line is bad, below is good.</p>
+          <AccountChart rows={accountDays} target={limits.targetCpl ?? limits.maxCpl} />
         </section>
 
         <details className="group rounded-2xl border border-zinc-200 shadow-sm">
@@ -1031,19 +1039,20 @@ function LineChart({
   );
 }
 
-/** Whole-account graph: leads per day as bars (left axis), spend per day and cost per lead so far as lines (right axis, £). */
-function AccountChart({ rows }: { rows: { day: string; spend: number; leads: number; cpl: number | null }[] }) {
+/** Whole-account graph: leads per day as bars (left axis); 7-day cost per lead against the target, and spend per day faintly (right axis, £). */
+function AccountChart({ rows, target }: { rows: { day: string; spend: number; leads: number; cpl: number | null }[]; target: number | null }) {
   const [hover, setHover] = useState<number | null>(null);
   const W = 900;
   const H = 280;
   const pad = { l: 40, r: 56, t: 12, b: 28 };
   const LEADS = "#34d399";
   const DOT = "#059669";
-  const SPEND = "#2563eb";
+  const SPEND = "#a1a1aa";
   const CPL = "#ea580c";
+  const TARGET = "#18181b";
   const n = rows.length;
   const leadMax = Math.max(4, Math.ceil(Math.max(0, ...rows.map((r) => r.leads)) / 4) * 4);
-  const moneyMax = niceMax(Math.max(1, ...rows.map((r) => r.spend), ...rows.map((r) => r.cpl ?? 0)));
+  const moneyMax = niceMax(Math.max(1, target ?? 0, ...rows.map((r) => r.spend), ...rows.map((r) => r.cpl ?? 0)));
   const slot = (W - pad.l - pad.r) / Math.max(n, 1);
   const x = (i: number) => pad.l + slot * (i + 0.5);
   const yL = (v: number) => pad.t + (1 - v / leadMax) * (H - pad.t - pad.b);
@@ -1073,7 +1082,7 @@ function AccountChart({ rows }: { rows: { day: string; spend: number; leads: num
           <g key={i}>
             <line x1={pad.l} x2={W - pad.r} y1={yL(t * leadMax)} y2={yL(t * leadMax)} stroke="#e4e4e7" />
             <text x={pad.l - 6} y={yL(t * leadMax) + 4} textAnchor="end" fontSize={11} fill="#71717a">{Math.round(t * leadMax)}</text>
-            <text x={W - pad.r + 6} y={yM(t * moneyMax) + 4} textAnchor="start" fontSize={11} fill="#71717a">{money(t * moneyMax)}</text>
+            <text x={W - pad.r + 6} y={yM(t * moneyMax) + 4} textAnchor="start" fontSize={11} fill="#71717a">{Number.isInteger(t * moneyMax) ? `£${t * moneyMax}` : `£${(t * moneyMax).toFixed(2)}`}</text>
           </g>
         ))}
         {rows.map((r, i) =>
@@ -1087,8 +1096,14 @@ function AccountChart({ rows }: { rows: { day: string; spend: number; leads: num
             <rect key={r.day} x={x(i) - slot * 0.3} y={yL(r.leads)} width={slot * 0.6} height={H - pad.b - yL(r.leads)} rx={3} fill={LEADS} opacity={0.85} />
           ) : null,
         )}
-        <path d={line(rows.map((r) => r.spend))} fill="none" stroke={SPEND} strokeWidth={2.5} strokeLinejoin="round" />
-        <path d={line(rows.map((r) => r.cpl))} fill="none" stroke={CPL} strokeWidth={2.5} strokeLinejoin="round" strokeDasharray="6 4" />
+        <path d={line(rows.map((r) => r.spend))} fill="none" stroke={SPEND} strokeWidth={1.5} strokeLinejoin="round" opacity={0.8} />
+        {target != null ? (
+          <g>
+            <line x1={pad.l} x2={W - pad.r} y1={yM(target)} y2={yM(target)} stroke={TARGET} strokeWidth={1.5} strokeDasharray="2 4" />
+            <text x={W - pad.r - 4} y={yM(target) - 5} textAnchor="end" fontSize={11} fill={TARGET}>Target {money(target)}</text>
+          </g>
+        ) : null}
+        <path d={line(rows.map((r) => r.cpl))} fill="none" stroke={CPL} strokeWidth={3} strokeLinejoin="round" />
         {rows.map((r, i) =>
           r.leads > 0 ? <circle key={r.day} cx={x(i)} cy={yL(r.leads) - 8} r={hover === i ? 5.5 : 4.5} fill={DOT} stroke="white" strokeWidth={1.5} /> : null,
         )}
@@ -1099,15 +1114,16 @@ function AccountChart({ rows }: { rows: { day: string; spend: number; leads: num
       <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-700">
         <span className="flex items-center gap-1.5"><span className="h-3 w-3 rounded-sm" style={{ background: LEADS }} />Leads per day</span>
         <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full" style={{ background: DOT }} />Day with a lead</span>
+        <span className="flex items-center gap-1.5"><span className="h-1 w-5 rounded-full" style={{ background: CPL }} />Cost per lead, last 7 days</span>
+        {target != null ? <span className="flex items-center gap-1.5"><span className="w-5 border-t-2 border-dotted" style={{ borderColor: TARGET }} />Target cost per lead</span> : null}
         <span className="flex items-center gap-1.5"><span className="h-0.5 w-5" style={{ background: SPEND }} />Spend per day</span>
-        <span className="flex items-center gap-1.5"><span className="h-0.5 w-5 border-t-2 border-dashed" style={{ borderColor: CPL }} />Cost per lead so far</span>
       </div>
       {h ? (
         <div className="pointer-events-none absolute right-2 top-2 rounded-lg border border-zinc-200 bg-white/95 p-2 text-xs shadow">
           <div className="mb-1 font-semibold">{shortDay(h.day)}</div>
           <div className="flex justify-between gap-4"><span>Leads</span><b className="tabular-nums">{h.leads}</b></div>
           <div className="flex justify-between gap-4"><span>Spend</span><b className="tabular-nums">{money(h.spend)}</b></div>
-          <div className="flex justify-between gap-4"><span>Cost per lead so far</span><b className="tabular-nums">{h.cpl == null ? "–" : money(h.cpl)}</b></div>
+          <div className="flex justify-between gap-4"><span>Cost per lead, last 7 days</span><b className="tabular-nums">{h.cpl == null ? "–" : money(h.cpl)}</b></div>
         </div>
       ) : null}
     </div>
