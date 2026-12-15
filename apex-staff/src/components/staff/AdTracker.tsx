@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { queueDoIt, type DoItInput } from "@/app/(app)/ads/tracker/actions";
 
 export interface TrackerRow {
   ad_id: string;
@@ -30,6 +31,28 @@ export interface TrackerLimits {
 }
 /** Under this much spend an ad is still being tested: no keep-or-kill call before then. */
 const TEST_SPEND = 100;
+export interface TrackerDoIt {
+  id: number;
+  ad_id: string | null;
+  action: "pause" | "resume" | "swap" | "budget";
+  summary: string;
+  created_at: string;
+  undo_of: number | null;
+  state: "queued" | "done" | "failed";
+  result: string | null;
+}
+
+/** One thing the tracker suggests. "do" has a clear gap in the data behind it; "watch" does not, so it gets no button. */
+interface Rec {
+  key: string;
+  list: "bad" | "todo";
+  strength: "do" | "watch";
+  text: string;
+  input: DoItInput;
+}
+/** Suggestions need at least this many days on screen. Never act on 1 or 2 days. */
+const MIN_DAYS = 7;
+
 type Metric = "leads" | "spend" | "clicks" | "ctr" | "cumLeads" | "cpl";
 
 const COLOURS = ["#2563eb", "#dc2626", "#16a34a", "#9333ea", "#ea580c", "#0891b2", "#db2777", "#65a30d", "#ca8a04", "#475569"];
@@ -93,6 +116,9 @@ export function AdTracker({
   changes,
   limits,
   blocked,
+  keepOff,
+  doIts,
+  canDoIt,
 }: {
   clients: string[];
   client: string;
@@ -102,13 +128,17 @@ export function AdTracker({
   limits: TrackerLimits;
   /** Ad ids or bits of ad names whose consent was pulled, lower case. */
   blocked: string[];
+  /** Paused ads Harry has said stay off for now. */
+  keepOff: string[];
+  doIts: TrackerDoIt[];
+  canDoIt: boolean;
 }) {
   const router = useRouter();
   const go = (c: string, d: number) => router.push(`/ads/tracker?client=${encodeURIComponent(c)}&days=${d}`);
   const dates = useMemo(() => dayList(days), [days]);
   const start = dates[0];
 
-  const { ads, totals, prev, refCpl, avgCpl } = useMemo(() => {
+  const { ads, totals, prev, refCpl, avgCpl, accCtr } = useMemo(() => {
     const map = new Map<string, AdStat>();
     const totals = { spend: 0, impressions: 0, clicks: 0, leads: 0 };
     const prev = { spend: 0, leads: 0, clicks: 0, impressions: 0 };
@@ -163,7 +193,7 @@ export function AdTracker({
       else a.flag = "testing";
     }
     list.sort((x, y) => Number(y.on) - Number(x.on) || y.spend - x.spend);
-    return { ads: list, totals, prev, refCpl, avgCpl };
+    return { ads: list, totals, prev, refCpl, avgCpl, accCtr };
   }, [rows, start, blocked]);
 
   const defaultPick = useMemo(() => {
@@ -218,6 +248,108 @@ export function AdTracker({
   const capForPeriod = limits.dailyCap != null ? limits.dailyCap * days : null;
   const cplTone = tCpl == null || limits.targetCpl == null ? "" : tCpl <= limits.targetCpl ? "text-emerald-600" : limits.maxCpl != null && tCpl > limits.maxCpl ? "text-rose-600" : "text-amber-600";
   const spendTone = capForPeriod == null ? "" : totals.spend > capForPeriod * 1.05 ? "text-rose-600" : "text-emerald-600";
+
+  // ---- recommendations: only where the data shows a clear gap
+  const dailyNow = Math.round(totals.spend / days);
+  const recs = useMemo(() => {
+    const out: Rec[] = [];
+    const enough = days >= MIN_DAYS;
+    const held = (a: AdStat) => keepOff.some((k) => a.name.toLowerCase().includes(k));
+    const spare = ads.filter((a) => a.flag === "paused_win" && !held(a)).sort((x, y) => (x.cpl ?? 1e9) - (y.cpl ?? 1e9));
+    const numbers = (a: AdStat) =>
+      `${gbp(a.spend)} spent in ${days} days, ${a.leads} lead${a.leads === 1 ? "" : "s"}, ${a.leads ? `${gbp(a.cpl)} a lead` : "no leads"} (account average ${gbp(avgCpl)}), click rate ${pct(a.ctr)} (account ${pct(accCtr)}), ${a.impressions.toLocaleString("en-GB")} views.`;
+    let swapUsed = false;
+    for (const a of ads.filter((x) => x.on)) {
+      const tested = a.spend + a.prevSpend >= TEST_SPEND; // keep or kill only after £100
+      const dearLeads = a.leads > 0 && avgCpl != null && (a.cpl ?? 0) >= 1.5 * avgCpl;
+      const noLeads = a.leads === 0 && avgCpl != null && a.spend >= 2 * avgCpl;
+      const weakClicks = a.impressions >= 1000 && accCtr > 0 && (a.ctr ?? 0) < accCtr / 2;
+      const gap = dearLeads || noLeads || weakClicks;
+      if (!gap) continue;
+      const why = dearLeads ? `costs ${gbp(a.cpl)} a lead, at least 1.5 times the account average` : noLeads ? `has spent ${gbp(a.spend)} with no leads` : `has a click rate under half the account's on ${a.impressions.toLocaleString("en-GB")} views`;
+      const swapIn = !swapUsed ? spare[0] : undefined;
+      const clear = tested && enough;
+      if (swapIn && clear) swapUsed = true;
+      out.push({
+        key: `pause-${a.id}`,
+        list: "bad",
+        strength: clear ? "do" : "watch",
+        text: clear
+          ? swapIn
+            ? `Swap "${a.name}" for "${swapIn.name}": it ${why}.`
+            : `Pause "${a.name}": it ${why}.`
+          : `"${a.name}" ${why}, but ${!tested ? "it is still testing (under £100 spent)" : `this is only ${days} days of data`}. Watch it.`,
+        input: {
+          client,
+          action: swapIn && clear ? "swap" : "pause",
+          adId: a.id,
+          adName: a.name,
+          swapInId: swapIn && clear ? swapIn.id : null,
+          swapInName: swapIn && clear ? swapIn.name : null,
+          summary: swapIn && clear ? `Pause "${a.name}" and switch "${swapIn.name}" back on in its place.` : `Pause "${a.name}".`,
+          evidence: numbers(a),
+        },
+      });
+    }
+    for (const a of spare.slice(swapUsed ? 1 : 0, 3))
+      out.push({
+        key: `resume-${a.id}`,
+        list: "todo",
+        strength: enough ? "do" : "watch",
+        text: `"${a.name}" is PAUSED but was getting leads at ${gbp(a.cpl)} each. Switch it back on.`,
+        input: { client, action: "resume", adId: a.id, adName: a.name, summary: `Switch "${a.name}" back on.`, evidence: numbers(a) },
+      });
+    const cap = limits.dailyCap;
+    const liveWinner = ads.some((a) => a.flag === "win");
+    if (cap != null && totals.spend > 0) {
+      if (dailyNow > Math.round(cap * 1.05))
+        out.push({
+          key: "budget-down",
+          list: "bad",
+          strength: "do",
+          text: `Spend is running at ${gbp(dailyNow, 0)} a day, over the ${gbp(cap, 0)} a day cap. Bring it back to the cap.`,
+          input: { client, action: "budget", oldDaily: dailyNow, newDaily: cap, summary: `Lower total daily spend from £${dailyNow} to £${cap}.`, evidence: `${gbp(totals.spend)} spent in ${days} days against a cap of ${gbp(cap * days, 0)}.` },
+        });
+      else if (liveWinner && dailyNow <= Math.round(cap * 0.8))
+        out.push({
+          key: "budget-up",
+          list: "todo",
+          strength: enough ? "do" : "watch",
+          text: `There is a winning ad and spend is only ${gbp(dailyNow, 0)} of the ${gbp(cap, 0)} a day cap. Raise it to the cap.`,
+          input: { client, action: "budget", oldDaily: dailyNow, newDaily: cap, summary: `Raise total daily spend from £${dailyNow} to £${cap} (the cap).`, evidence: `${totals.leads} leads at ${gbp(avgCpl)} each in ${days} days, spending ${gbp(dailyNow, 0)} a day.` },
+        });
+    }
+    return out;
+  }, [ads, days, avgCpl, accCtr, client, keepOff, limits.dailyCap, totals, dailyNow]);
+
+  const [confirming, setConfirming] = useState<DoItInput | null>(null);
+  const [sending, setSending] = useState(false);
+  const [doItNote, setDoItNote] = useState<string | null>(null);
+  const send = async (input: DoItInput) => {
+    setSending(true);
+    const res = await queueDoIt(input);
+    setSending(false);
+    setConfirming(null);
+    setDoItNote(res.ok ? null : res.message);
+    router.refresh();
+  };
+  /** The latest click for the same action on the same ad, so the button can show where it has got to. */
+  const stateOf = (input: DoItInput) => doIts.find((d) => d.action === input.action && (input.action === "budget" || d.ad_id === (input.adId ?? null)));
+  const doItButton = (rec: Rec) => {
+    if (rec.strength === "watch") return <span className="ml-2 whitespace-nowrap rounded-full border border-zinc-300 px-2 py-0.5 text-xs text-zinc-500">Watch</span>;
+    if (!canDoIt) return null;
+    const last = stateOf(rec.input);
+    const fresh = last && Date.now() - new Date(last.created_at).getTime() < 24 * 3600000;
+    if (last?.state === "queued") return <span className="ml-2 whitespace-nowrap rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">Queued</span>;
+    if (last?.state === "done" && fresh) return <span className="ml-2 whitespace-nowrap rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-800">Done ✓</span>;
+    return (
+      <>
+        <button onClick={() => setConfirming(rec.input)} className="ml-2 whitespace-nowrap rounded-full bg-zinc-900 px-3 py-0.5 text-xs font-semibold text-white hover:bg-zinc-700">Do it</button>
+        {last?.state === "failed" && fresh ? <span className="ml-2 text-xs text-rose-700">Last try failed: {last.result}</span> : null}
+      </>
+    );
+  };
+  const undoable = doIts.filter((d) => (d.action === "pause" || d.action === "resume") && d.state !== "failed" && Date.now() - new Date(d.created_at).getTime() < 24 * 3600000 && !doIts.some((u) => u.undo_of === d.id));
 
   const adTable = (list: AdStat[]) => (
     <div className="overflow-x-auto">
@@ -366,7 +498,55 @@ export function AdTracker({
           refCpl={avgCpl ?? refCpl}
           compare={shown.map((id) => ads.find((a) => a.id === id)).filter((a): a is AdStat => !!a)}
           comparing={picked != null}
+          recs={recs}
+          button={doItButton}
+          keepOff={keepOff}
         />
+        {doItNote ? <p className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">{doItNote}</p> : null}
+        {days < MIN_DAYS ? <p className="text-xs text-zinc-500">Do it buttons need at least {MIN_DAYS} days of data. Pick 7 days or more.</p> : null}
+        {canDoIt && undoable.length ? (
+          <section className="rounded-2xl border border-zinc-200 p-4 shadow-sm">
+            <h2 className="mb-2 font-semibold">Changed in the last 24 hours</h2>
+            <ul className="space-y-2 text-sm">
+              {undoable.map((d) => (
+                <li key={d.id} className="flex flex-wrap items-center justify-between gap-2">
+                  <span>
+                    {d.summary} <span className="text-xs text-zinc-500">{d.state === "queued" ? "· queued" : "· done"}</span>
+                  </span>
+                  <button
+                    onClick={() => setConfirming({ client, action: d.action === "pause" ? "resume" : "pause", adId: d.ad_id, adName: ads.find((a) => a.id === d.ad_id)?.name ?? d.summary, summary: `Undo: ${d.summary}`, evidence: "Undo of a change made in the last 24 hours.", undoOf: d.id })}
+                    className="rounded-full border border-zinc-300 px-3 py-0.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
+                  >
+                    Undo
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+        {confirming ? (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true">
+            <div className="w-full max-w-lg rounded-2xl bg-white p-5 shadow-xl">
+              <h2 className="text-lg font-semibold">Confirm</h2>
+              <p className="mt-2 text-base font-medium text-zinc-900">{confirming.summary}</p>
+              {confirming.action === "budget" ? (
+                <p className="mt-2 text-sm text-zinc-700">
+                  Daily spend: <b>£{confirming.oldDaily}</b> now, <b>£{confirming.newDaily}</b> after.{limits.dailyCap != null ? ` The cap is £${limits.dailyCap} a day.` : ""}
+                </p>
+              ) : null}
+              <p className="mt-3 text-xs font-semibold uppercase tracking-wide text-zinc-500">Why</p>
+              <p className="text-sm text-zinc-700">{confirming.evidence}</p>
+              {confirming.action === "pause" || confirming.action === "swap" ? (
+                <p className="mt-2 text-xs text-zinc-500">The ad team checks GoHighLevel first. If the ad has real leads or booked calls Meta missed, they leave it on and tell you why.</p>
+              ) : null}
+              <p className="mt-2 text-xs text-zinc-500">This goes to the AI ad team, who make the change in Meta. The result shows under What we changed.</p>
+              <div className="mt-4 flex justify-end gap-2">
+                <button onClick={() => setConfirming(null)} disabled={sending} className="rounded-full border border-zinc-300 px-4 py-1.5 text-sm font-medium text-zinc-700 hover:bg-zinc-50">Cancel</button>
+                <button onClick={() => send(confirming)} disabled={sending} className="rounded-full bg-emerald-600 px-4 py-1.5 text-sm font-semibold text-white hover:bg-emerald-500 disabled:opacity-60">{sending ? "Sending…" : "Confirm"}</button>
+              </div>
+            </div>
+          </div>
+        ) : null}
 
         <section className="rounded-2xl border border-zinc-200 shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 px-4 py-3">
@@ -447,6 +627,9 @@ function Analysis({
   refCpl,
   compare,
   comparing,
+  recs,
+  button,
+  keepOff,
 }: {
   ads: AdStat[];
   dates: string[];
@@ -456,10 +639,16 @@ function Analysis({
   refCpl: number | null;
   compare: AdStat[];
   comparing: boolean;
+  recs: Rec[];
+  button: (rec: Rec) => JSX.Element | null;
+  keepOff: string[];
 }) {
-  const good: string[] = [];
-  const bad: string[] = [];
-  const todo: string[] = [];
+  const good: Item[] = [];
+  const bad: Item[] = [];
+  const todo: Item[] = [];
+  // Anything with a recommendation shows once, as the recommendation with its button.
+  const covered = new Set(recs.flatMap((r) => [r.input.adId, r.input.swapInId]));
+  for (const r of recs) (r.list === "bad" ? bad : todo).push(<>{r.text}{button(r)}</>);
   const live = ads.filter((a) => a.spend > 0);
   const cpl = totals.leads > 0 ? totals.spend / totals.leads : null;
   const pCpl = prev.leads > 0 ? prev.spend / prev.leads : null;
@@ -492,14 +681,18 @@ function Analysis({
   for (const a of winners.slice(0, 3))
     good.push(`"${a.name}": ${a.leads} lead${a.leads === 1 ? "" : "s"} at ${gbp(a.cpl)} each, using ${a.share.toFixed(0)}% of the money.`);
   const pausedWinners = live.filter((a) => a.flag === "paused_win").sort((x, y) => (x.cpl ?? 1e9) - (y.cpl ?? 1e9));
-  for (const a of pausedWinners.slice(0, 2))
-    todo.push(`"${a.name}" is PAUSED but was getting leads at ${gbp(a.cpl)} each. Worth a look before switching anything else on.`);
+  for (const a of pausedWinners.filter((w) => !covered.has(w.id)).slice(0, 2))
+    todo.push(
+      keepOff.some((k) => a.name.toLowerCase().includes(k))
+        ? `"${a.name}" is PAUSED and stays off for now (your call). It was getting leads at ${gbp(a.cpl)} each.`
+        : `"${a.name}" is PAUSED but was getting leads at ${gbp(a.cpl)} each. Worth a look.`,
+    );
   for (const a of winners.filter((w) => w.share < 15))
     todo.push(`"${a.name}" is getting leads cheaply on only ${a.share.toFixed(0)}% of the money. Give it its own ad set or more budget so Meta can't starve it.`);
   const starved = live.filter((a) => a.flag === "starved");
   for (const a of starved)
     todo.push(`"${a.name}" has a ${pct(a.ctr)} click rate but only got ${gbp(a.spend)}. Give it its own small ad set (£5 a day) for 3 to 4 days so it gets a fair test. Don't turn it off.`);
-  const poor = live.filter((a) => a.flag === "poor");
+  const poor = live.filter((a) => a.flag === "poor" && !covered.has(a.id));
   for (const a of poor)
     bad.push(
       a.leads === 0 && refCpl != null && a.spend >= 2 * refCpl
@@ -552,7 +745,9 @@ function Analysis({
   );
 }
 
-function List({ title, tone, items }: { title: string; tone: string; items: string[] }) {
+type Item = string | JSX.Element;
+
+function List({ title, tone, items }: { title: string; tone: string; items: Item[] }) {
   return (
     <div className="rounded-xl border border-zinc-200 bg-white p-3">
       <div className={`mb-1 text-sm font-semibold ${tone}`}>{title}</div>

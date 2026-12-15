@@ -91,3 +91,35 @@ export async function loadTrackerChanges(supabase: SupabaseClient, client: strin
     .limit(60);
   return (data ?? []) as AdChange[];
 }
+
+export interface DoItRow {
+  id: number;
+  ad_id: string | null;
+  action: "pause" | "resume" | "swap" | "budget";
+  summary: string;
+  created_at: string;
+  undo_of: number | null;
+  /** queued until the Ad Operator marks the order done; then done or failed, with what it reported. */
+  state: "queued" | "done" | "failed";
+  result: string | null;
+}
+
+/** Recommendations Harry has confirmed for this client in the last 14 days, with what the ad team did about each. */
+export async function loadDoIts(supabase: SupabaseClient, client: string): Promise<DoItRow[]> {
+  const { data } = await supabase
+    .from("ad_do_its")
+    .select("id, ad_id, action, summary, created_at, undo_of, order:harry_orders(status, result)")
+    .eq("client_name", client)
+    .gte("created_at", isoDaysAgo(14))
+    .order("created_at", { ascending: false })
+    .limit(60);
+  return (data ?? []).map((r) => {
+    const order = (Array.isArray(r.order) ? r.order[0] : r.order) as { status?: string; result?: string | null } | null;
+    const result = order?.result ?? null;
+    const state = order?.status === "done" ? (/^\s*FAILED/i.test(result ?? "") ? "failed" : "done") : "queued";
+    return { id: r.id, ad_id: r.ad_id, action: r.action, summary: r.summary, created_at: r.created_at, undo_of: r.undo_of, state, result } as DoItRow;
+  });
+}
+
+/** Paused ads Harry has said stay off for now (15 Dec: Retarget p58). Shown, never suggested. */
+export const KEEP_OFF = ["retarget p58"];
