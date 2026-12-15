@@ -41,16 +41,16 @@ export default async function MyCallsPage({ searchParams }: { searchParams: { ok
 
   const head = (c: SetterCall, extra?: React.ReactNode) => (
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <p className="flex flex-wrap items-center gap-2 font-semibold text-white">
+      <p className="flex flex-wrap items-center gap-2 font-semibold text-zinc-900">
         {c.lead_name}
         {(nth.get(c.id) ?? 1) > 1 ? <Badge tone="info">{nth.get(c.id) === 2 ? "2nd call" : `${nth.get(c.id)}th call`}</Badge> : null}
         {c.is_callback ? <Badge>Callback</Badge> : null}
         {c.confirmed === "confirmed" ? <Badge tone="good">Confirmed</Badge> : c.confirmed === "unconfirmed" ? <Badge tone="warn">Not confirmed</Badge> : null}
         {extra}
       </p>
-      <p className="flex items-center gap-3 text-sm text-zinc-300">
+      <p className="flex items-center gap-3 text-sm text-zinc-700">
         <span className="tabular-nums">{day(c.call_at)} · {time(c.call_at)}</span>
-        {c.lead_phone ? <a href={`tel:${tel(c.lead_phone)}`} className="font-medium text-emerald-400 hover:text-emerald-300">{c.lead_phone}</a> : null}
+        {c.lead_phone ? <a href={`tel:${tel(c.lead_phone)}`} className="font-medium text-emerald-700 hover:text-emerald-800">{c.lead_phone}</a> : null}
       </p>
     </div>
   );
@@ -69,15 +69,15 @@ export default async function MyCallsPage({ searchParams }: { searchParams: { ok
       <Notice ok={searchParams.ok} error={searchParams.error ?? (error ? "The call tracker isn't switched on yet." : undefined)} />
 
       {/* 1. The one Wisdom asked for: who is due to call back today, and who has gone past their time. */}
-      <Card className={`mb-5 ${due.some((d) => d.overdue) ? "border-rose-500/50" : due.length ? "border-amber-500/40" : "border-emerald-500/30"}`}>
+      <Card className={`mb-5 ${due.some((d) => d.overdue) ? "border-rose-300" : due.length ? "border-amber-300" : "border-emerald-300"}`}>
         <SectionTitle>Follow-ups due today ({due.length})</SectionTitle>
-        {due.length === 0 ? <p className="text-sm text-zinc-400">Nobody is due to call back today.</p> : null}
+        {due.length === 0 ? <p className="text-sm text-zinc-600">Nobody is due to call back today.</p> : null}
         <ul className="space-y-3">
           {due.map(({ call: c, overdue }) => (
-            <li key={c.id} className="rounded-xl border border-white/10 bg-white/5 p-3">
+            <li key={c.id} className="rounded-xl border border-zinc-200 bg-zinc-50 p-3">
               {head(c, overdue ? <Badge tone="bad">Overdue: ring them</Badge> : <Badge tone="warn">Due {time(c.call_at)}</Badge>)}
               <details className="mt-1">
-                <summary className="cursor-pointer text-sm font-medium text-emerald-400 hover:text-emerald-300">Log this callback</summary>
+                <summary className="cursor-pointer text-sm font-medium text-emerald-700 hover:text-emerald-800">Log this callback</summary>
                 <CallLogForm call={c} defaultCallback={defaultCallback} />
               </details>
             </li>
@@ -94,9 +94,9 @@ export default async function MyCallsPage({ searchParams }: { searchParams: { ok
 
       <SectionTitle>To log ({toLog.length})</SectionTitle>
       <div className="mb-8 space-y-3">
-        {toLog.length === 0 ? <p className="text-sm text-zinc-500">All caught up.</p> : null}
+        {toLog.length === 0 ? <p className="text-sm text-zinc-600">All caught up.</p> : null}
         {toLog.map((c) => (
-          <Card key={c.id} className="border-amber-500/30">
+          <Card key={c.id} className="border-amber-300">
             {head(c)}
             <CallLogForm call={c} defaultCallback={defaultCallback} />
           </Card>
@@ -105,19 +105,19 @@ export default async function MyCallsPage({ searchParams }: { searchParams: { ok
 
       <SectionTitle>Coming up ({upcoming.length})</SectionTitle>
       <div className="mb-8 space-y-2">
-        {upcoming.length === 0 ? <p className="text-sm text-zinc-500">Nothing booked.</p> : null}
+        {upcoming.length === 0 ? <p className="text-sm text-zinc-600">Nothing booked.</p> : null}
         {upcoming.map((c) => (
           <Card key={c.id} className="!py-3">{head(c)}</Card>
         ))}
       </div>
 
       <details>
-        <summary className="cursor-pointer text-sm font-semibold uppercase tracking-wider text-zinc-400">Logged, last 3 weeks ({logged.length})</summary>
+        <summary className="cursor-pointer text-sm font-semibold uppercase tracking-wider text-zinc-600">Logged, last 3 weeks ({logged.length})</summary>
         <div className="mt-3 space-y-2">
           {logged.slice(0, 40).map((c) => (
             <Card key={c.id} className="!py-3">
               {head(c, !c.showed ? <Badge tone="bad">No-show</Badge> : <Badge tone={c.outcome === "closed" || c.outcome === "reserve" ? "good" : "default"}>{label(OUTCOMES, c.outcome)}</Badge>)}
-              <p className="mt-1 text-xs text-zinc-400">
+              <p className="mt-1 text-xs text-zinc-600">
                 {[
                   c.offer ? `Offer ${c.offer === "other" ? c.offer_other ?? "other" : label(OFFERS, c.offer)}` : null,
                   c.outcome === "reserve" ? `Reserve ${c.reserve_paid ? "paid" : "not paid"}` : null,
@@ -126,9 +126,9 @@ export default async function MyCallsPage({ searchParams }: { searchParams: { ok
                   c.trade ? label(TRADES, c.trade) : null,
                 ].filter(Boolean).join(" · ")}
               </p>
-              {c.notes ? <p className="mt-1 text-xs text-zinc-500">{c.notes}</p> : null}
+              {c.notes ? <p className="mt-1 text-xs text-zinc-600">{c.notes}</p> : null}
               <details className="mt-1">
-                <summary className="cursor-pointer text-xs text-zinc-500 hover:text-zinc-300">Change</summary>
+                <summary className="cursor-pointer text-xs text-zinc-600 hover:text-zinc-900">Change</summary>
                 <CallLogForm call={c} defaultCallback={c.callback_at ? toUkLocalInput(new Date(c.callback_at)) : defaultCallback} />
               </details>
             </Card>

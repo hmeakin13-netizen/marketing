@@ -100,18 +100,18 @@ export default async function DashboardPage({
         <Stat label="Deal value closed" value={money(team.revenue)} />
       </div>
       {isManager(me.role) ? (
-        <p className="mt-3 text-sm text-zinc-500">
+        <p className="mt-3 text-sm text-zinc-600">
           Sales only on this page.{" "}
-          <Link href="/ads" className="font-medium text-emerald-400 hover:text-emerald-300">See client health and ads</Link>
+          <Link href="/ads" className="font-medium text-emerald-700 hover:text-emerald-800">See client health and ads</Link>
         </p>
       ) : null}
 
       {me.role === "setter" && !filedToday.has(me.id) ? (
-        <Card className="mt-6 border-sky-500/30 bg-sky-500/5">
+        <Card className="mt-6 border-sky-300 bg-sky-50">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <p className="font-semibold text-sky-300">Your end of day report is still to do</p>
-              <p className="mt-1 text-sm text-zinc-400">How did the calls go today? It takes two minutes and has to be filed every working day.</p>
+              <p className="font-semibold text-sky-700">Your end of day report is still to do</p>
+              <p className="mt-1 text-sm text-zinc-600">How did the calls go today? It takes two minutes and has to be filed every working day.</p>
             </div>
             <Link href="/report" className="rounded-full bg-sky-400 px-4 py-2 text-sm font-semibold text-zinc-950 hover:bg-sky-300">
               File my report
@@ -121,13 +121,13 @@ export default async function DashboardPage({
       ) : null}
 
       {needsOutcome.length > 0 ? (
-        <Card className="mt-6 border-amber-500/30 bg-amber-500/5">
+        <Card className="mt-6 border-amber-300 bg-amber-50">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <p className="font-semibold text-amber-300">
+              <p className="font-semibold text-amber-700">
                 {needsOutcome.length} call{needsOutcome.length === 1 ? "" : "s"} waiting for an outcome and notes
               </p>
-              <p className="mt-1 text-sm text-zinc-400">
+              <p className="mt-1 text-sm text-zinc-600">
                 {needsOutcome
                   .slice(0, 3)
                   .map((c) => `${c.lead_name} (${fmtDateTime(c.call_at)})`)
@@ -147,17 +147,17 @@ export default async function DashboardPage({
           {me.role === "closer" ? "Your calls today" : "Today's calls"} ({todaysCalls.length})
         </SectionTitle>
         {todaysCalls.length === 0 ? (
-          <p className="text-sm text-zinc-500">No calls today.</p>
+          <p className="text-sm text-zinc-600">No calls today.</p>
         ) : (
-          <ul className="max-h-[28rem] divide-y divide-white/5 overflow-y-auto text-sm">
+          <ul className="max-h-[28rem] divide-y divide-zinc-200 overflow-y-auto text-sm">
             {todaysCalls.map((c) => (
               <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-                <span className="text-zinc-100">
-                  <span className="mr-2 tabular-nums text-zinc-400">
+                <span className="text-zinc-900">
+                  <span className="mr-2 tabular-nums text-zinc-600">
                     {new Date(c.call_at).toLocaleTimeString("en-GB", { timeZone: "Europe/London", hour: "2-digit", minute: "2-digit" })}
                   </span>
                   {c.lead_name}{" "}
-                  <span className="text-xs text-zinc-500">
+                  <span className="text-xs text-zinc-600">
                     {me.role === "closer"
                       ? `· set by ${nameOf(staff, c.setter_id)}${c.source ? ` · ${c.source}` : ""}`
                       : `· closer ${nameOf(staff, c.closer_id)}${c.source ? ` · ${c.source}` : ""}`}
@@ -179,7 +179,7 @@ export default async function DashboardPage({
             ))}
           </ul>
         )}
-        <Link href="/calls" className="mt-3 inline-block text-sm font-medium text-emerald-400 hover:text-emerald-300">
+        <Link href="/calls" className="mt-3 inline-block text-sm font-medium text-emerald-700 hover:text-emerald-800">
           All calls →
         </Link>
       </Card>
@@ -197,19 +197,19 @@ export default async function DashboardPage({
 
         <Card>
           <SectionTitle>Cash forecast</SectionTitle>
-          <p className="text-3xl font-semibold tabular-nums text-white">{money(owing.total)}</p>
-          <p className="text-xs text-zinc-500">still owed across all deals</p>
+          <p className="text-3xl font-semibold tabular-nums text-zinc-900">{money(owing.total)}</p>
+          <p className="text-xs text-zinc-600">still owed across all deals</p>
           <dl className="mt-4 space-y-2 text-sm">
             <div className="flex justify-between">
-              <dt className="text-zinc-400">Overdue</dt>
-              <dd className={`tabular-nums ${owing.overdue > 0 ? "text-rose-400" : "text-zinc-300"}`}>{money(owing.overdue)}</dd>
+              <dt className="text-zinc-600">Overdue</dt>
+              <dd className={`tabular-nums ${owing.overdue > 0 ? "text-rose-600" : "text-zinc-700"}`}>{money(owing.overdue)}</dd>
             </div>
             <div className="flex justify-between">
-              <dt className="text-zinc-400">Due in next 7 days</dt>
-              <dd className="tabular-nums text-amber-300">{money(owing.dueThisWeek)}</dd>
+              <dt className="text-zinc-600">Due in next 7 days</dt>
+              <dd className="tabular-nums text-amber-700">{money(owing.dueThisWeek)}</dd>
             </div>
           </dl>
-          <Link href="/deals" className="mt-4 inline-block text-sm font-medium text-emerald-400 hover:text-emerald-300">
+          <Link href="/deals" className="mt-4 inline-block text-sm font-medium text-emerald-700 hover:text-emerald-800">
             View deals →
           </Link>
         </Card>
@@ -218,7 +218,7 @@ export default async function DashboardPage({
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
         <Card>
           <SectionTitle>Setter handoff quality</SectionTitle>
-          <p className="-mt-2 mb-3 text-xs text-zinc-500">How well each setter&apos;s booked calls turn into shows and closes.</p>
+          <p className="-mt-2 mb-3 text-xs text-zinc-600">How well each setter&apos;s booked calls turn into shows and closes.</p>
           <SetterTable
             rows={people
               .filter((p) => p.role === "setter")
@@ -228,12 +228,12 @@ export default async function DashboardPage({
 
         <Card>
           <SectionTitle>Campaign / source</SectionTitle>
-          <p className="-mt-2 mb-3 text-xs text-zinc-500">Calls counted on the day they were booked. Which sources turn into closes.</p>
+          <p className="-mt-2 mb-3 text-xs text-zinc-600">Calls counted on the day they were booked. Which sources turn into closes.</p>
           {sources.size === 0 ? (
-            <p className="text-sm text-zinc-500">No calls in this period.</p>
+            <p className="text-sm text-zinc-600">No calls in this period.</p>
           ) : (
             <table className="w-full text-sm">
-              <thead className="text-left text-xs text-zinc-500">
+              <thead className="text-left text-xs text-zinc-600">
                 <tr>
                   <th className="pb-2 font-medium">Source</th>
                   <th className="pb-2 text-right font-medium">Calls</th>
@@ -242,12 +242,12 @@ export default async function DashboardPage({
                   <th className="pb-2 text-right font-medium">Close %</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/5">
+              <tbody className="divide-y divide-zinc-200">
                 {Array.from(sources.entries())
                   .sort((a, b) => b[1].closed - a[1].closed || b[1].calls - a[1].calls)
                   .map(([name, r]) => (
                     <tr key={name}>
-                      <td className="py-2 text-zinc-200">{name}</td>
+                      <td className="py-2 text-zinc-800">{name}</td>
                       <td className="py-2 text-right tabular-nums">{r.calls}</td>
                       <td className="py-2 text-right tabular-nums">{r.showed}</td>
                       <td className="py-2 text-right tabular-nums">{r.closed}</td>
@@ -273,7 +273,7 @@ export default async function DashboardPage({
         </div>
       ) : null}
 
-      <p className="mt-8 text-xs text-zinc-600">
+      <p className="mt-8 text-xs text-zinc-500">
         Calls booked counts when the call was booked; show and close rates count calls by the day
         they took place.
       </p>
@@ -284,11 +284,11 @@ export default async function DashboardPage({
 type Row = { p: { id: string; full_name: string; role: string }; s: ReturnType<typeof computeStats> };
 
 function PeopleTable({ rows }: { rows: Row[] }) {
-  if (rows.length === 0) return <p className="text-sm text-zinc-500">No setters or closers yet.</p>;
+  if (rows.length === 0) return <p className="text-sm text-zinc-600">No setters or closers yet.</p>;
   return (
     <div className="overflow-x-auto">
       <table className="w-full min-w-[480px] text-sm">
-        <thead className="text-left text-xs text-zinc-500">
+        <thead className="text-left text-xs text-zinc-600">
           <tr>
             <th className="pb-2 font-medium">Name</th>
             <th className="pb-2 text-right font-medium">Booked</th>
@@ -298,18 +298,18 @@ function PeopleTable({ rows }: { rows: Row[] }) {
             <th className="pb-2 text-right font-medium">Cash</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-white/5">
+        <tbody className="divide-y divide-zinc-200">
           {rows.map(({ p, s }) => (
             <tr key={p.id}>
               <td className="py-2.5">
-                <span className="text-zinc-100">{p.full_name}</span>{" "}
+                <span className="text-zinc-900">{p.full_name}</span>{" "}
                 <Badge tone={p.role === "closer" ? "info" : "default"}>{p.role}</Badge>
               </td>
               <td className="py-2.5 text-right tabular-nums">{p.role === "setter" ? s.booked : "–"}</td>
               <td className="py-2.5 text-right tabular-nums">{s.taken}</td>
               <td className="py-2.5 text-right tabular-nums">{pct(s.showRate)}</td>
               <td className="py-2.5 text-right tabular-nums">{p.role === "closer" ? pct(s.closeRate) : "–"}</td>
-              <td className="py-2.5 text-right font-medium tabular-nums text-emerald-400">{money(s.cash)}</td>
+              <td className="py-2.5 text-right font-medium tabular-nums text-emerald-700">{money(s.cash)}</td>
             </tr>
           ))}
         </tbody>
@@ -319,10 +319,10 @@ function PeopleTable({ rows }: { rows: Row[] }) {
 }
 
 function SetterTable({ rows }: { rows: Row[] }) {
-  if (rows.length === 0) return <p className="text-sm text-zinc-500">No setters yet.</p>;
+  if (rows.length === 0) return <p className="text-sm text-zinc-600">No setters yet.</p>;
   return (
     <table className="w-full text-sm">
-      <thead className="text-left text-xs text-zinc-500">
+      <thead className="text-left text-xs text-zinc-600">
         <tr>
           <th className="pb-2 font-medium">Setter</th>
           <th className="pb-2 text-right font-medium">Booked</th>
@@ -331,10 +331,10 @@ function SetterTable({ rows }: { rows: Row[] }) {
           <th className="pb-2 text-right font-medium">Close %</th>
         </tr>
       </thead>
-      <tbody className="divide-y divide-white/5">
+      <tbody className="divide-y divide-zinc-200">
         {rows.map(({ p, s }) => (
           <tr key={p.id}>
-            <td className="py-2 text-zinc-200">{p.full_name}</td>
+            <td className="py-2 text-zinc-800">{p.full_name}</td>
             <td className="py-2 text-right tabular-nums">{s.booked}</td>
             <td className="py-2 text-right tabular-nums">{pct(s.showRate)}</td>
             <td className="py-2 text-right tabular-nums">{s.closed}</td>

@@ -11,7 +11,7 @@ function Pills({ name, value, onChange, options, required }: { name: string; val
   return (
     <div className="flex flex-wrap gap-1.5">
       {options.map((o) => (
-        <label key={o.key} className={`cursor-pointer rounded-full border px-3 py-1.5 text-sm font-medium transition ${value === o.key ? "border-emerald-400 bg-emerald-500 text-zinc-950" : "border-white/15 text-zinc-200 hover:bg-white/5"}`}>
+        <label key={o.key} className={`cursor-pointer rounded-full border px-3 py-1.5 text-sm font-medium transition ${value === o.key ? "border-emerald-400 bg-emerald-500 text-zinc-950" : "border-zinc-300 text-zinc-800 hover:bg-zinc-100"}`}>
           <input type="radio" name={name} value={o.key} checked={value === o.key} onChange={() => onChange(o.key)} required={required} className="sr-only" />
           {o.label}
         </label>
@@ -35,7 +35,7 @@ export function CallLogForm({ call, defaultCallback }: { call: SetterCall; defau
   const row = "grid gap-1 sm:grid-cols-[9rem_1fr] sm:items-center";
 
   return (
-    <form action={logSetterCall} className="mt-3 space-y-3 border-t border-white/10 pt-3">
+    <form action={logSetterCall} className="mt-3 space-y-3 border-t border-zinc-200 pt-3">
       <input type="hidden" name="id" value={call.id} />
       <div className={row}>
         <span className={labelCls}>Showed</span>

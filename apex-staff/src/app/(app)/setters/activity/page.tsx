@@ -29,7 +29,7 @@ export default async function SettersPage({ searchParams }: { searchParams: { ra
     return (
       <>
         <PageHeader title="Setters" subtitle="This page compares the setters. It is for setters and managers." />
-        <Card><p className="text-sm text-zinc-400">Nothing to show for your role.</p></Card>
+        <Card><p className="text-sm text-zinc-600">Nothing to show for your role.</p></Card>
       </>
     );
   }
@@ -66,7 +66,7 @@ export default async function SettersPage({ searchParams }: { searchParams: { ra
     { label: "Call grade", hint: "average score out of 10 on graded calls", cell: (c) => (c.grade == null ? "–" : `${c.grade.toFixed(1)} / 10 (${c.graded})`), tone: (c) => scoreTone(c.grade) },
   ];
 
-  const toneCls = { default: "text-zinc-100", good: "text-emerald-300", warn: "text-amber-300", bad: "text-rose-300" };
+  const toneCls = { default: "text-zinc-900", good: "text-emerald-700", warn: "text-amber-700", bad: "text-rose-700" };
   const latestUpdate = cols.map((c) => c.t.updatedAt).filter(Boolean).sort().pop();
 
   return (
@@ -78,27 +78,27 @@ export default async function SettersPage({ searchParams }: { searchParams: { ra
       />
 
       {setters.length === 0 ? (
-        <Card><p className="text-sm text-zinc-400">No active setters yet. Add them on the Team page with their GoHighLevel user id.</p></Card>
+        <Card><p className="text-sm text-zinc-600">No active setters yet. Add them on the Team page with their GoHighLevel user id.</p></Card>
       ) : (
         <Card className="overflow-x-auto p-0">
           <table className="w-full min-w-[520px] text-sm">
-            <thead className="text-left text-xs text-zinc-500">
+            <thead className="text-left text-xs text-zinc-600">
               <tr>
                 <th className="px-5 py-3 font-medium">Measure</th>
                 {cols.map((c) => (
-                  <th key={c.s.id} className="py-3 pr-5 text-right font-medium text-zinc-200">
+                  <th key={c.s.id} className="py-3 pr-5 text-right font-medium text-zinc-800">
                     {c.s.full_name}
                     {c.s.id === me.id ? <Badge tone="good">you</Badge> : null}
                   </th>
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/5">
+            <tbody className="divide-y divide-zinc-200">
               {rows.map((r) => (
                 <tr key={r.label}>
                   <td className="px-5 py-2.5">
-                    <span className="text-zinc-200">{r.label}</span>
-                    {r.hint ? <span className="block text-xs text-zinc-500">{r.hint}</span> : null}
+                    <span className="text-zinc-800">{r.label}</span>
+                    {r.hint ? <span className="block text-xs text-zinc-600">{r.hint}</span> : null}
                   </td>
                   {cols.map((c) => (
                     <td key={c.s.id} className={`py-2.5 pr-5 text-right tabular-nums font-medium ${toneCls[r.tone ? r.tone(c) : "default"]}`}>
@@ -111,7 +111,7 @@ export default async function SettersPage({ searchParams }: { searchParams: { ra
           </table>
         </Card>
       )}
-      <p className="mt-2 text-xs text-zinc-600">
+      <p className="mt-2 text-xs text-zinc-500">
         {latestUpdate ? `GoHighLevel numbers last counted ${new Date(latestUpdate).toLocaleString("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}.` : "GoHighLevel numbers have not been counted yet for this period."}
         {" "}Green, amber and red: show rate 60/45 per cent, speed to lead 15/60 minutes, call grade 7.5/5.
       </p>
@@ -130,7 +130,7 @@ function DayTable({ name, rows }: { name: string; rows: SetterDay[] }) {
       <SectionTitle>{name}, day by day</SectionTitle>
       <div className="overflow-x-auto">
         <table className="w-full min-w-[720px] text-sm">
-          <thead className="text-left text-xs text-zinc-500">
+          <thead className="text-left text-xs text-zinc-600">
             <tr>
               <th className="pb-2 font-medium">Day</th>
               <th className="pb-2 text-right font-medium">Dials</th>
@@ -144,10 +144,10 @@ function DayTable({ name, rows }: { name: string; rows: SetterDay[] }) {
               <th className="pb-2 text-right font-medium">Overdue</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-white/5">
+          <tbody className="divide-y divide-zinc-200">
             {rows.map((d) => (
               <tr key={d.day}>
-                <td className="py-2 text-zinc-200">{new Date(d.day + "T12:00:00Z").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}</td>
+                <td className="py-2 text-zinc-800">{new Date(d.day + "T12:00:00Z").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}</td>
                 <td className="py-2 text-right tabular-nums">{d.dials}</td>
                 <td className="py-2 text-right tabular-nums">{d.conversations}</td>
                 <td className="py-2 text-right tabular-nums">{d.talk_minutes == null ? "–" : `${Math.round(Number(d.talk_minutes))} min`}</td>

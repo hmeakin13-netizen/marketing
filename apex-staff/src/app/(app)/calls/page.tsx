@@ -74,7 +74,7 @@ export default async function CallsPage({
 
       <Card className="mb-8">
         <details>
-          <summary className="cursor-pointer text-sm font-semibold text-emerald-400">＋ Book a call</summary>
+          <summary className="cursor-pointer text-sm font-semibold text-emerald-700">＋ Book a call</summary>
           <form action={bookCall} className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <Field label="Lead name *">
               <input name="lead_name" required className={inputCls} />
@@ -128,17 +128,17 @@ export default async function CallsPage({
 
       <SectionTitle>Waiting for an outcome ({needsOutcome.length})</SectionTitle>
       {needsOutcome.length === 0 ? (
-        <p className="mb-8 text-sm text-zinc-500">All caught up 🎉</p>
+        <p className="mb-8 text-sm text-zinc-600">All caught up 🎉</p>
       ) : (
         <div className="mb-8 space-y-3">
           {needsOutcome
             .sort((a, b) => a.call_at.localeCompare(b.call_at))
             .map((c) => (
-              <Card key={c.id} className="border-amber-500/20">
+              <Card key={c.id} className="border-amber-300">
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <p className="font-semibold text-white">{c.lead_name}</p>
-                    <p className="text-xs text-zinc-400">
+                    <p className="font-semibold text-zinc-900">{c.lead_name}</p>
+                    <p className="text-xs text-zinc-600">
                       {fmtDateTime(c.call_at)} · Setter: {nameOf(staff, c.setter_id)} · Closer: {nameOf(staff, c.closer_id)}
                       {c.source ? ` · ${c.source}` : ""}
                     </p>
@@ -157,7 +157,7 @@ export default async function CallsPage({
         </div>
       )}
       {stillOpenElsewhere > 0 ? (
-        <p className="-mt-4 mb-8 text-xs text-zinc-500">
+        <p className="-mt-4 mb-8 text-xs text-zinc-600">
           {stillOpenElsewhere} other past call{stillOpenElsewhere === 1 ? "" : "s"} still waiting on someone else.
         </p>
       ) : null}
@@ -176,10 +176,10 @@ export default async function CallsPage({
               key={f.key}
               href={`/calls?result=${f.key}`}
               className={`rounded-full border px-3 py-1 text-xs font-medium transition ${
-                active ? "border-emerald-400 bg-emerald-500/15 text-emerald-300" : "border-white/10 text-zinc-400 hover:bg-white/5 hover:text-white"
+                active ? "border-emerald-400 bg-emerald-100 text-emerald-700" : "border-zinc-200 text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
               }`}
             >
-              {f.label} <span className="text-zinc-500">{n}</span>
+              {f.label} <span className="text-zinc-600">{n}</span>
             </Link>
           );
         })}
@@ -193,10 +193,10 @@ export default async function CallsPage({
 function AssignForm({ call, staff }: { call: CallRow; staff: StaffRow[] }) {
   return (
     <details className="inline-block text-left">
-      <summary className="cursor-pointer text-xs font-medium text-zinc-400 hover:text-white">Edit setter / closer</summary>
+      <summary className="cursor-pointer text-xs font-medium text-zinc-600 hover:text-zinc-900">Edit setter / closer</summary>
       <form action={assignCall} className="mt-2 flex flex-wrap items-end gap-2">
         <input type="hidden" name="call_id" value={call.id} />
-        <label className="text-xs text-zinc-500">
+        <label className="text-xs text-zinc-600">
           Setter
           <select name="setter_id" defaultValue={call.setter_id ?? ""} className={`${inputCls} mt-1 w-36`}>
             <option value="">— none —</option>
@@ -205,7 +205,7 @@ function AssignForm({ call, staff }: { call: CallRow; staff: StaffRow[] }) {
             ))}
           </select>
         </label>
-        <label className="text-xs text-zinc-500">
+        <label className="text-xs text-zinc-600">
           Closer
           <select name="closer_id" defaultValue={call.closer_id ?? ""} className={`${inputCls} mt-1 w-36`}>
             <option value="">— none —</option>
@@ -226,10 +226,10 @@ function SetterForm({ call, staff }: { call: CallRow; staff: StaffRow[] }) {
   const setters = staff.filter((s) => s.role !== "closer");
   return (
     <details className="inline-block text-left">
-      <summary className="cursor-pointer text-xs font-medium text-zinc-400 hover:text-white">Edit setter</summary>
+      <summary className="cursor-pointer text-xs font-medium text-zinc-600 hover:text-zinc-900">Edit setter</summary>
       <form action={setCallSetter} className="mt-2 flex flex-wrap items-end gap-2">
         <input type="hidden" name="call_id" value={call.id} />
-        <label className="text-xs text-zinc-500">
+        <label className="text-xs text-zinc-600">
           Setter
           <select name="setter_id" defaultValue={call.setter_id ?? ""} className={`${inputCls} mt-1 w-36`}>
             <option value="">— none —</option>
@@ -263,11 +263,11 @@ function CallList({
   canNote?: (c: CallRow) => boolean;
   confirm?: boolean;
 }) {
-  if (calls.length === 0) return <p className="text-sm text-zinc-500">{empty}</p>;
+  if (calls.length === 0) return <p className="text-sm text-zinc-600">{empty}</p>;
   return (
     <Card className="overflow-x-auto p-0">
       <table className="w-full min-w-[640px] text-sm">
-        <thead className="text-left text-xs text-zinc-500">
+        <thead className="text-left text-xs text-zinc-600">
           <tr>
             <th className="px-5 py-3 font-medium">Lead</th>
             <th className="px-3 py-3 font-medium">When</th>
@@ -278,17 +278,17 @@ function CallList({
             <th className="px-5 py-3 font-medium">{showOutcome ? "Outcome" : ""}</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-white/5">
+        <tbody className="divide-y divide-zinc-200">
           {calls.map((c) => (
             <tr key={c.id}>
-              <td className="px-5 py-3 text-zinc-100">
+              <td className="px-5 py-3 text-zinc-900">
                 {c.lead_name}
-                {c.notes ? <p className="text-xs text-zinc-500">{c.notes}</p> : null}
+                {c.notes ? <p className="text-xs text-zinc-600">{c.notes}</p> : null}
               </td>
-              <td className="px-3 py-3 text-zinc-300">{fmtDateTime(c.call_at)}</td>
-              <td className="px-3 py-3 text-zinc-300">{nameOf(staff, c.setter_id)}</td>
-              <td className="px-3 py-3 text-zinc-300">{nameOf(staff, c.closer_id)}</td>
-              <td className="px-3 py-3 text-zinc-400">{c.source ?? "–"}</td>
+              <td className="px-3 py-3 text-zinc-700">{fmtDateTime(c.call_at)}</td>
+              <td className="px-3 py-3 text-zinc-700">{nameOf(staff, c.setter_id)}</td>
+              <td className="px-3 py-3 text-zinc-700">{nameOf(staff, c.closer_id)}</td>
+              <td className="px-3 py-3 text-zinc-600">{c.source ?? "–"}</td>
               {confirm ? (
                 <td className="px-3 py-3">
                   <ConfirmCell call={c} />
@@ -297,10 +297,10 @@ function CallList({
               <td className="px-5 py-3">
                 {showOutcome ? <Badge tone={toneOf(c.outcome)}>{OUTCOME_LABEL[c.outcome]}</Badge> : null}
                 {showOutcome && needsRecording(c.outcome) && !c.recording_url ? (
-                  <span className="ml-2 text-xs font-medium text-rose-400">no recording</span>
+                  <span className="ml-2 text-xs font-medium text-rose-600">no recording</span>
                 ) : null}
                 {c.recording_url ? (
-                  <a href={c.recording_url} target="_blank" rel="noopener noreferrer" className="ml-2 text-xs text-emerald-400 hover:text-emerald-300">
+                  <a href={c.recording_url} target="_blank" rel="noopener noreferrer" className="ml-2 text-xs text-emerald-700 hover:text-emerald-800">
                     ▶ recording
                   </a>
                 ) : null}
@@ -334,34 +334,34 @@ function ConfirmCell({ call }: { call: CallRow }) {
     <details className="text-left">
       <summary className="cursor-pointer list-none space-y-1">
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-[10px] uppercase tracking-wide text-zinc-500">Booked</span>
+          <span className="text-[10px] uppercase tracking-wide text-zinc-600">Booked</span>
           <Badge tone={CONFIRM_TONE[call.confirmation]}>{CONFIRMATION_LABEL[call.confirmation]}</Badge>
-          {call.confirmation_note ? <span className="text-xs text-zinc-500">{call.confirmation_note}</span> : null}
+          {call.confirmation_note ? <span className="text-xs text-zinc-600">{call.confirmation_note}</span> : null}
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-[10px] uppercase tracking-wide text-zinc-500">Same day</span>
+          <span className="text-[10px] uppercase tracking-wide text-zinc-600">Same day</span>
           <Badge tone={CONFIRM_TONE[call.same_day_confirmation]}>{CONFIRMATION_LABEL[call.same_day_confirmation]}</Badge>
-          {call.same_day_note ? <span className="text-xs text-zinc-500">{call.same_day_note}</span> : null}
+          {call.same_day_note ? <span className="text-xs text-zinc-600">{call.same_day_note}</span> : null}
         </div>
       </summary>
       {(call.confirmation === "reschedule" || call.same_day_confirmation === "reschedule") && call.reschedule_url ? (
-        <p className="mt-2 text-xs text-zinc-400">
+        <p className="mt-2 text-xs text-zinc-600">
           Send the lead this link to pick a new time. The call moves here by itself once they do:{" "}
-          <a href={call.reschedule_url} target="_blank" rel="noopener noreferrer" className="break-all text-emerald-400 underline">
+          <a href={call.reschedule_url} target="_blank" rel="noopener noreferrer" className="break-all text-emerald-700 underline">
             {call.reschedule_url}
           </a>
         </p>
       ) : null}
       <form action={setConfirmation} className="mt-2 flex min-w-[16rem] flex-col gap-2">
         <input type="hidden" name="call_id" value={call.id} />
-        <p className="text-xs font-medium text-zinc-400">Confirmed when booked</p>
+        <p className="text-xs font-medium text-zinc-600">Confirmed when booked</p>
         <select name="confirmation" defaultValue={call.confirmation} className={inputCls}>
           {(Object.keys(CONFIRMATION_LABEL) as CallConfirmation[]).map((k) => (
             <option key={k} value={k}>{CONFIRMATION_LABEL[k]}</option>
           ))}
         </select>
         <input name="confirmation_note" defaultValue={call.confirmation_note ?? ""} placeholder="Note (optional)" className={inputCls} />
-        <p className="mt-1 text-xs font-medium text-zinc-400">Re-confirmed on the day</p>
+        <p className="mt-1 text-xs font-medium text-zinc-600">Re-confirmed on the day</p>
         <select name="same_day_confirmation" defaultValue={call.same_day_confirmation} className={inputCls}>
           {(Object.keys(CONFIRMATION_LABEL) as CallConfirmation[]).map((k) => (
             <option key={k} value={k}>{CONFIRMATION_LABEL[k]}</option>

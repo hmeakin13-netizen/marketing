@@ -14,8 +14,8 @@ export function PageHeader({
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-white">{title}</h1>
-        {subtitle ? <p className="mt-1 text-sm text-zinc-400">{subtitle}</p> : null}
+        <h1 className="text-2xl font-semibold tracking-tight text-zinc-900">{title}</h1>
+        {subtitle ? <p className="mt-1 text-sm text-zinc-600">{subtitle}</p> : null}
       </div>
       {action}
     </div>
@@ -30,7 +30,7 @@ export function Card({
   className?: string;
 }) {
   return (
-    <div className={`rounded-2xl border border-white/10 bg-zinc-900/60 p-5 ${className}`}>
+    <div className={`rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm ${className}`}>
       {children}
     </div>
   );
@@ -38,7 +38,7 @@ export function Card({
 
 export function SectionTitle({ children }: { children: ReactNode }) {
   return (
-    <h2 className="mb-3 text-sm font-semibold uppercase tracking-wider text-zinc-400">
+    <h2 className="mb-3 text-sm font-semibold uppercase tracking-wider text-zinc-600">
       {children}
     </h2>
   );
@@ -56,16 +56,16 @@ export function Stat({
   tone?: "default" | "good" | "warn" | "bad";
 }) {
   const color = {
-    default: "text-white",
-    good: "text-emerald-400",
-    warn: "text-amber-400",
-    bad: "text-rose-400",
+    default: "text-zinc-900",
+    good: "text-emerald-600",
+    warn: "text-amber-600",
+    bad: "text-rose-600",
   }[tone];
   return (
-    <div className="rounded-2xl border border-white/10 bg-gradient-to-b from-zinc-900 to-zinc-900/40 p-5">
-      <p className="text-xs font-medium uppercase tracking-wider text-zinc-500">{label}</p>
+    <div className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm">
+      <p className="text-xs font-medium uppercase tracking-wider text-zinc-600">{label}</p>
       <p className={`mt-2 text-3xl font-semibold tabular-nums ${color}`}>{value}</p>
-      {hint ? <p className="mt-1 text-xs text-zinc-500">{hint}</p> : null}
+      {hint ? <p className="mt-1 text-xs text-zinc-600">{hint}</p> : null}
     </div>
   );
 }
@@ -76,8 +76,8 @@ export function Notice({ ok, error }: { ok?: string; error?: string }) {
     <div
       className={`mb-5 rounded-xl border px-4 py-3 text-sm ${
         error
-          ? "border-rose-500/30 bg-rose-500/10 text-rose-200"
-          : "border-emerald-500/30 bg-emerald-500/10 text-emerald-200"
+          ? "border-rose-300 bg-rose-50 text-rose-800"
+          : "border-emerald-300 bg-emerald-50 text-emerald-800"
       }`}
     >
       {error ?? ok}
@@ -87,18 +87,18 @@ export function Notice({ ok, error }: { ok?: string; error?: string }) {
 
 export function RangeTabs({ base, range, back = 0 }: { base: string; range: Range; back?: number }) {
   const href = (r: Range, b: number) => `${base}?range=${r}${b > 0 ? `&back=${b}` : ""}`;
-  const arrow = "rounded-full border border-white/10 bg-zinc-900 px-3 py-1.5 text-sm font-medium text-zinc-300 transition hover:text-white";
+  const arrow = "rounded-full border border-zinc-200 bg-white px-3 py-1.5 text-sm font-medium text-zinc-700 transition hover:text-zinc-900";
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <div className="inline-flex rounded-full border border-white/10 bg-zinc-900 p-1">
+      <div className="inline-flex rounded-full border border-zinc-200 bg-white p-1">
         {RANGES.map((r) => (
           <Link
             key={r.value}
             href={href(r.value, 0)}
             className={`rounded-full px-4 py-1.5 text-sm font-medium transition ${
               r.value === range
-                ? "bg-emerald-500 text-zinc-950"
-                : "text-zinc-400 hover:text-white"
+                ? "bg-zinc-900 text-white"
+                : "text-zinc-600 hover:text-zinc-900"
             }`}
           >
             {r.label}
@@ -125,11 +125,11 @@ export function Badge({
   tone?: "default" | "good" | "warn" | "bad" | "info";
 }) {
   const c = {
-    default: "bg-white/5 text-zinc-300",
-    good: "bg-emerald-500/15 text-emerald-300",
-    warn: "bg-amber-500/15 text-amber-300",
-    bad: "bg-rose-500/15 text-rose-300",
-    info: "bg-sky-500/15 text-sky-300",
+    default: "bg-zinc-100 text-zinc-700",
+    good: "bg-emerald-100 text-emerald-700",
+    warn: "bg-amber-100 text-amber-700",
+    bad: "bg-rose-100 text-rose-700",
+    info: "bg-sky-100 text-sky-700",
   }[tone];
   return (
     <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${c}`}>
@@ -139,12 +139,12 @@ export function Badge({
 }
 
 export const inputCls =
-  "block w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white placeholder:text-zinc-500 focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-400/30";
-export const labelCls = "mb-1 block text-xs font-medium text-zinc-400";
+  "block w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-400/30";
+export const labelCls = "mb-1 block text-xs font-medium text-zinc-600";
 export const btnPrimary =
   "rounded-full bg-emerald-500 px-5 py-2 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-60";
 export const btnGhost =
-  "rounded-full border border-white/15 px-4 py-2 text-sm font-medium text-zinc-200 transition hover:bg-white/5";
+  "rounded-full border border-zinc-300 px-4 py-2 text-sm font-medium text-zinc-800 transition hover:bg-zinc-100";
 
 export function Field({
   label,
@@ -172,10 +172,10 @@ export function LoadMore({ href, shown, total, step = PAGE_STEP }: { href: (show
   if (total <= shown) return null;
   return (
     <p className="mt-3 text-sm">
-      <Link href={href(shown + step)} scroll={false} className="font-medium text-emerald-400 hover:text-emerald-300">
+      <Link href={href(shown + step)} scroll={false} className="font-medium text-emerald-700 hover:text-emerald-800">
         Load {Math.min(step, total - shown)} more
       </Link>
-      <span className="text-zinc-500"> · showing {shown} of {total}</span>
+      <span className="text-zinc-600"> · showing {shown} of {total}</span>
     </p>
   );
 }

@@ -56,7 +56,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: { ok
         title="Billing details"
         subtitle="Everyone on a monthly retainer, who signed them, and what that earns. End a client when they leave and their closer's share stops."
         action={
-          <Link href="/clients" className="text-sm font-medium text-emerald-400 hover:text-emerald-300">
+          <Link href="/clients" className="text-sm font-medium text-emerald-700 hover:text-emerald-800">
             ← Back to clients
           </Link>
         }
@@ -74,7 +74,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: { ok
         <Card className="mb-8">
           <SectionTitle>By closer</SectionTitle>
           <table className="w-full text-sm">
-            <thead className="text-left text-xs text-zinc-500">
+            <thead className="text-left text-xs text-zinc-600">
               <tr>
                 <th className="pb-2 font-medium">Closer</th>
                 <th className="pb-2 text-right font-medium">Active clients</th>
@@ -82,13 +82,13 @@ export default async function ClientsPage({ searchParams }: { searchParams: { ok
                 <th className="pb-2 text-right font-medium">Earns / month</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/5">
+            <tbody className="divide-y divide-zinc-200">
               {Array.from(byCloser.entries()).map(([id, r]) => (
                 <tr key={id}>
-                  <td className="py-2 text-zinc-200">{id === "none" ? "Unassigned" : nameOf(staff, id)}</td>
+                  <td className="py-2 text-zinc-800">{id === "none" ? "Unassigned" : nameOf(staff, id)}</td>
                   <td className="py-2 text-right tabular-nums">{r.n}</td>
                   <td className="py-2 text-right tabular-nums">{money(r.fee)}</td>
-                  <td className="py-2 text-right font-semibold tabular-nums text-emerald-400">{money(r.share)}</td>
+                  <td className="py-2 text-right font-semibold tabular-nums text-emerald-700">{money(r.share)}</td>
                 </tr>
               ))}
             </tbody>
@@ -96,9 +96,9 @@ export default async function ClientsPage({ searchParams }: { searchParams: { ok
         </Card>
       ) : null}
 
-      <details className="mb-8 rounded-2xl border border-white/10 bg-zinc-900/60 p-5">
-        <summary className="cursor-pointer text-sm font-semibold uppercase tracking-wider text-zinc-400">Add a retainer only (old form)</summary>
-        <p className="mb-3 mt-2 text-xs text-zinc-500">Use &quot;Add a client&quot; on the Clients page for a new client. This only adds the retainer row.</p>
+      <details className="mb-8 rounded-2xl border border-zinc-200 bg-white p-5">
+        <summary className="cursor-pointer text-sm font-semibold uppercase tracking-wider text-zinc-600">Add a retainer only (old form)</summary>
+        <p className="mb-3 mt-2 text-xs text-zinc-600">Use &quot;Add a client&quot; on the Clients page for a new client. This only adds the retainer row.</p>
         <form action={addClient} className="grid gap-3 sm:grid-cols-4">
           <Field label="From a closed deal (optional — fills in the rest)" className="sm:col-span-2">
             <select name="close_id" className={inputCls} defaultValue="">
@@ -155,7 +155,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: { ok
 
       <SectionTitle>Active ({active.length})</SectionTitle>
       <div className="mb-8 space-y-3">
-        {active.length === 0 ? <p className="text-sm text-zinc-500">No clients yet. Add your first above.</p> : null}
+        {active.length === 0 ? <p className="text-sm text-zinc-600">No clients yet. Add your first above.</p> : null}
         {active.map((c) => {
           const cfg = pay.get(c.closer_id ?? "");
           const next = nextRetainerDate(c);
@@ -165,38 +165,38 @@ export default async function ClientsPage({ searchParams }: { searchParams: { ok
             <Card key={c.id}>
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <p className="font-semibold text-white">
+                  <p className="font-semibold text-zinc-900">
                     {c.name}
                     {paused ? <span className="ml-2"><Badge tone="warn">Paused — {c.pause_reason ?? "no payments due"}{c.pause_until ? ` until ${fmtDate(c.pause_until)}` : ""}</Badge></span> : null}
                     {notStarted ? <span className="ml-2"><Badge tone="info">First payment {fmtIsoDay(c.first_billing_date!)}</Badge></span> : null}
                   </p>
-                  <p className="text-xs text-zinc-400">
+                  <p className="text-xs text-zinc-600">
                     Closed by {nameOf(staff, c.closer_id)} · set by {nameOf(staff, c.setter_id)} · signed {fmtDate(c.start_date)} ·
                     pays on the {c.billing_day}
                     {[1, 21, 31].includes(c.billing_day) ? "st" : [2, 22].includes(c.billing_day) ? "nd" : [3, 23].includes(c.billing_day) ? "rd" : "th"}
                   </p>
-                  <p className="mt-1 text-sm text-zinc-300">
+                  <p className="mt-1 text-sm text-zinc-700">
                     {nameOf(staff, c.closer_id)} earns{" "}
-                    <b className="text-emerald-400">{money(shareOf(c))}</b> a month ({sharePctOf(c)}%{c.closer_share_pct != null ? " — set for this client" : ""} of {money(Number(c.monthly_fee))})
+                    <b className="text-emerald-700">{money(shareOf(c))}</b> a month ({sharePctOf(c)}%{c.closer_share_pct != null ? " — set for this client" : ""} of {money(Number(c.monthly_fee))})
                     {paused ? " — nothing due while paused" : null}
                     {next && !paused ? (
                       <>
                         {" "}— next due {fmtIsoDay(next)}, paid on{" "}
-                        <b className="text-zinc-100">{fmtIsoDay(payoutDateFor(next, cfg?.pay_schedule ?? "monthly"))}</b>
+                        <b className="text-zinc-900">{fmtIsoDay(payoutDateFor(next, cfg?.pay_schedule ?? "monthly"))}</b>
                       </>
                     ) : null}
                   </p>
                 </div>
-                <p className="text-right text-lg font-semibold tabular-nums text-white">
+                <p className="text-right text-lg font-semibold tabular-nums text-zinc-900">
                   {money(Number(c.monthly_fee))}
-                  <span className="text-xs font-normal text-zinc-500"> /mo</span>
+                  <span className="text-xs font-normal text-zinc-600"> /mo</span>
                   {Number(c.setup_fee) > 0 ? (
-                    <span className="block text-xs font-normal text-zinc-500">+ {money(Number(c.setup_fee))} setup (one-time)</span>
+                    <span className="block text-xs font-normal text-zinc-600">+ {money(Number(c.setup_fee))} setup (one-time)</span>
                   ) : null}
                 </p>
               </div>
-              <details className="mt-3 rounded-xl border border-white/10 p-3">
-                <summary className="cursor-pointer text-sm font-medium text-zinc-300">Edit or end this client</summary>
+              <details className="mt-3 rounded-xl border border-zinc-200 p-3">
+                <summary className="cursor-pointer text-sm font-medium text-zinc-700">Edit or end this client</summary>
                 <form action={updateClient} className="mt-3 grid gap-3 sm:grid-cols-4 lg:grid-cols-7">
                   <input type="hidden" name="client_id" value={c.id} />
                   <Field label="Setup fee (£)">
@@ -234,7 +234,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: { ok
                     <SubmitButton>Save</SubmitButton>
                   </div>
                 </form>
-                <form action={saveClientLocation} className="mt-4 flex flex-wrap items-end gap-3 border-t border-white/10 pt-3">
+                <form action={saveClientLocation} className="mt-4 flex flex-wrap items-end gap-3 border-t border-zinc-200 pt-3">
                   <input type="hidden" name="client_id" value={c.id} />
                   <Field label="Client postcode (blocks the area on the territory map)">
                     <input name="postcode" defaultValue={territories.get(c.id)?.postcode ?? ""} className={inputCls} placeholder="NG1 5FS" />
@@ -245,13 +245,13 @@ export default async function ClientsPage({ searchParams }: { searchParams: { ok
                   <SubmitButton>Save location</SubmitButton>
                 </form>
                 {paused ? (
-                  <form action={resumeClient} className="mt-4 flex flex-wrap items-end gap-3 border-t border-white/10 pt-3">
+                  <form action={resumeClient} className="mt-4 flex flex-wrap items-end gap-3 border-t border-zinc-200 pt-3">
                     <input type="hidden" name="client_id" value={c.id} />
-                    <p className="text-sm text-zinc-300">Paused: {c.pause_reason}. Resume once they are paying again (nothing is backdated).</p>
+                    <p className="text-sm text-zinc-700">Paused: {c.pause_reason}. Resume once they are paying again (nothing is backdated).</p>
                     <SubmitButton>Resume payments from today</SubmitButton>
                   </form>
                 ) : (
-                  <form action={pauseClient} className="mt-4 flex flex-wrap items-end gap-3 border-t border-white/10 pt-3">
+                  <form action={pauseClient} className="mt-4 flex flex-wrap items-end gap-3 border-t border-zinc-200 pt-3">
                     <input type="hidden" name="client_id" value={c.id} />
                     <Field label="Pause payments because">
                       <select name="reason" className={inputCls} defaultValue="Guarantee not hit yet">
@@ -273,12 +273,12 @@ export default async function ClientsPage({ searchParams }: { searchParams: { ok
                     <SubmitButton>Pause payments</SubmitButton>
                   </form>
                 )}
-                <form action={endClient} className="mt-4 flex flex-wrap items-end gap-3 border-t border-white/10 pt-3">
+                <form action={endClient} className="mt-4 flex flex-wrap items-end gap-3 border-t border-zinc-200 pt-3">
                   <input type="hidden" name="client_id" value={c.id} />
                   <Field label="Client left on">
                     <input name="end_date" type="date" defaultValue={today} className={inputCls} />
                   </Field>
-                  <button className="rounded-full border border-rose-500/40 px-4 py-2 text-sm font-medium text-rose-300 hover:bg-rose-500/10">
+                  <button className="rounded-full border border-rose-300 px-4 py-2 text-sm font-medium text-rose-700 hover:bg-rose-50">
                     {c.name} has left — stop their retainer
                   </button>
                 </form>
@@ -295,8 +295,8 @@ export default async function ClientsPage({ searchParams }: { searchParams: { ok
             {left.map((c) => (
               <Card key={c.id} className="flex flex-wrap items-center justify-between gap-3 opacity-70">
                 <div>
-                  <p className="text-sm font-medium text-white">{c.name}</p>
-                  <p className="text-xs text-zinc-500">
+                  <p className="text-sm font-medium text-zinc-900">{c.name}</p>
+                  <p className="text-xs text-zinc-600">
                     {nameOf(staff, c.closer_id)} · {money(Number(c.monthly_fee))}/mo · signed {fmtDate(c.start_date)} · left{" "}
                     {fmtDate(c.end_date!)}
                   </p>
@@ -305,7 +305,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: { ok
                   <Badge>left</Badge>
                   <form action={reinstateClient}>
                     <input type="hidden" name="client_id" value={c.id} />
-                    <button className="text-xs text-zinc-400 hover:text-white">Reinstate</button>
+                    <button className="text-xs text-zinc-600 hover:text-zinc-900">Reinstate</button>
                   </form>
                 </div>
               </Card>

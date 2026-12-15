@@ -46,29 +46,29 @@ export async function loadQuestions(supabase: SupabaseClient): Promise<Q[]> {
 export async function HarryQuestions({ supabase, show = 20 }: { supabase: SupabaseClient; show?: number }) {
   const qs = await loadQuestions(supabase);
   return (
-    <Card className={`mb-6 ${qs.length ? "border-sky-500/40" : "border-emerald-500/30"}`}>
+    <Card className={`mb-6 ${qs.length ? "border-sky-300" : "border-emerald-300"}`}>
       <SectionTitle>Questions for you ({qs.length})</SectionTitle>
       {qs.length === 0 ? (
-        <p className="text-sm text-zinc-400">Nothing waiting on you. When a desk needs a decision only you can make, it lands here.</p>
+        <p className="text-sm text-zinc-600">Nothing waiting on you. When a desk needs a decision only you can make, it lands here.</p>
       ) : (
-        <ul className="divide-y divide-white/5">
+        <ul className="divide-y divide-zinc-200">
           {qs.slice(0, show).map((q) => (
             <li key={`${q.kind}-${q.id}`} className="py-3">
               <form action={answerQuestion}>
                 <input type="hidden" name="kind" value={q.kind} />
                 <input type="hidden" name="id" value={q.id} />
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                  <p className="text-sm font-medium text-zinc-100">{headline(q)}</p>
+                  <p className="text-sm font-medium text-zinc-900">{headline(q)}</p>
                   <div className="flex shrink-0 gap-2">
                     <button name="answer" value="Yes" className={btnPrimary}>Yes</button>
                     <button name="answer" value="No" className={btnGhost}>No</button>
                     <button formAction={markQuestionDone} formNoValidate className={btnGhost}>Done</button>
                   </div>
                 </div>
-                <details className="mt-1 text-xs text-zinc-500">
+                <details className="mt-1 text-xs text-zinc-600">
                   <summary className="cursor-pointer">More · {ago(q.at)}</summary>
-                  <p className="mt-2 whitespace-pre-wrap text-sm text-zinc-300">{q.text}</p>
-                  {q.why ? <p className="mt-2 whitespace-pre-wrap text-sm text-zinc-400">{q.why}</p> : null}
+                  <p className="mt-2 whitespace-pre-wrap text-sm text-zinc-700">{q.text}</p>
+                  {q.why ? <p className="mt-2 whitespace-pre-wrap text-sm text-zinc-600">{q.why}</p> : null}
                   <p className="mt-2">Asked by: {q.from}</p>
                   <textarea name="note" rows={2} placeholder="Type an answer in your own words, then press Send, Yes or No." className={`${inputCls} mt-2`} />
                   <button className={`${btnGhost} mt-2`}>Send answer</button>

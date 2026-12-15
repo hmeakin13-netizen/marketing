@@ -61,7 +61,7 @@ export default async function PayPage({
         title="Pay and commission"
         subtitle="Only you can see this page."
         action={
-          <div className="inline-flex rounded-full border border-white/10 bg-zinc-900 p-1">
+          <div className="inline-flex rounded-full border border-zinc-200 bg-white p-1">
             {[
               { v: "this", l: "This month" },
               { v: "last", l: "Last month" },
@@ -70,7 +70,7 @@ export default async function PayPage({
                 key={o.v}
                 href={`/pay?month=${o.v}`}
                 className={`rounded-full px-4 py-1.5 text-sm font-medium ${
-                  (o.v === "last") === previous ? "bg-emerald-500 text-zinc-950" : "text-zinc-400 hover:text-white"
+                  (o.v === "last") === previous ? "bg-emerald-500 text-zinc-950" : "text-zinc-600 hover:text-zinc-900"
                 }`}
               >
                 {o.l}
@@ -88,46 +88,46 @@ export default async function PayPage({
         <Stat label="Left for Apex after payouts" value={money(profit)} tone={profit >= 0 ? "good" : "bad"} hint={`${money(cashIn)} cash + ${money(retainerIn)} retainers − ${money(totalPaid)} payouts`} />
       </div>
       <details className="mb-6">
-        <summary className="cursor-pointer text-sm font-medium text-emerald-400">How pay works</summary>
-      <p className="mt-2 text-sm text-zinc-400">
+        <summary className="cursor-pointer text-sm font-medium text-emerald-700">How pay works</summary>
+      <p className="mt-2 text-sm text-zinc-600">
           Sale payouts (closer commission and setter pay) are paid and invoiced the same day a sale has its full payment in
           and its contract signed. Manager overrides are paid at month end. Client retainer shares are invoiced on the 15th and the 1st. &ldquo;Left for Apex&rdquo; is the cash collected this month on sales plus client retainers due, minus everything owed to the team.
         </p>
       </details>
 
       <div className="space-y-4">
-        {rows.length === 0 ? <p className="text-sm text-zinc-500">No staff yet. Add people on the Team page.</p> : null}
+        {rows.length === 0 ? <p className="text-sm text-zinc-600">No staff yet. Add people on the Team page.</p> : null}
         {rows.map(({ p, cfg, lines, total, onHold }) => (
           <Card key={p.id}>
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="font-semibold text-white">{p.full_name}</h2>
+                  <h2 className="font-semibold text-zinc-900">{p.full_name}</h2>
                   <Badge>{p.role}</Badge>
                   <Badge tone="info">{cfg?.pay_schedule === "semi_monthly" ? "paid 1st & 15th" : "paid on the 1st"}</Badge>
                 </div>
-                {lines.length === 0 && onHold.length === 0 ? <p className="mt-1 text-xs text-zinc-500">Nothing owed yet this month.</p> : null}
-                {onHold.length ? <p className="mt-1 text-xs font-medium text-amber-400">{money(onHold.reduce((t, l) => t + l.amount, 0))} on hold</p> : null}
+                {lines.length === 0 && onHold.length === 0 ? <p className="mt-1 text-xs text-zinc-600">Nothing owed yet this month.</p> : null}
+                {onHold.length ? <p className="mt-1 text-xs font-medium text-amber-700">{money(onHold.reduce((t, l) => t + l.amount, 0))} on hold</p> : null}
                 <details className={lines.length + onHold.length ? "mt-1" : "hidden"}>
-                <summary className="cursor-pointer text-xs font-medium text-emerald-400">See how it adds up ({lines.length + onHold.length})</summary>
-                <ul className="mt-1 space-y-0.5 text-xs text-zinc-500">
+                <summary className="cursor-pointer text-xs font-medium text-emerald-700">See how it adds up ({lines.length + onHold.length})</summary>
+                <ul className="mt-1 space-y-0.5 text-xs text-zinc-600">
                   {lines.map((l, i) => (
                     <li key={i}>
                       {l.description} = {money(l.amount)}
                     </li>
                   ))}
                   {onHold.map((l, i) => (
-                    <li key={`h${i}`} className="text-amber-400/80">
+                    <li key={`h${i}`} className="text-amber-700">
                       On hold: {l.description} = {money(l.amount)} — {l.reason}
                     </li>
                   ))}
                 </ul>
                 </details>
               </div>
-              <p className="text-2xl font-semibold tabular-nums text-emerald-400">{money(total)}</p>
+              <p className="text-2xl font-semibold tabular-nums text-emerald-700">{money(total)}</p>
             </div>
-            <details className="mt-4 rounded-xl border border-white/10 p-3">
-              <summary className="cursor-pointer text-sm font-medium text-zinc-300">Edit pay &amp; invoice details</summary>
+            <details className="mt-4 rounded-xl border border-zinc-200 p-3">
+              <summary className="cursor-pointer text-sm font-medium text-zinc-700">Edit pay &amp; invoice details</summary>
               <form action={savePay} className="mt-3 grid gap-3 sm:grid-cols-4">
                 <input type="hidden" name="staff_id" value={p.id} />
                 <Field label="One-time % of the first payment on sales they SET (same day)">

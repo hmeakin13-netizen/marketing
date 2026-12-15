@@ -40,14 +40,14 @@ export default async function AuditPage({ searchParams }: { searchParams: { show
     <>
       <PageHeader title="Audit trail" subtitle="Every change to calls, deals and payments: who, when, and what changed." />
       {hidden > 0 || showAll ? (
-        <p className="mb-3 text-sm text-zinc-400">
+        <p className="mb-3 text-sm text-zinc-600">
           {showAll ? "Showing every entry. " : `${hidden} entries with no visible change are hidden. `}
-          <Link href={showAll ? "/audit" : "/audit?all=1"} className="font-medium text-emerald-400 hover:text-emerald-300">{showAll ? "Hide the no-change ones" : "Show them"}</Link>
+          <Link href={showAll ? "/audit" : "/audit?all=1"} className="font-medium text-emerald-700 hover:text-emerald-800">{showAll ? "Hide the no-change ones" : "Show them"}</Link>
         </p>
       ) : null}
       <Card className="overflow-x-auto p-0">
         <table className="w-full min-w-[720px] text-sm">
-          <thead className="text-left text-xs text-zinc-500">
+          <thead className="text-left text-xs text-zinc-600">
             <tr>
               <th className="px-5 py-3 font-medium">When</th>
               <th className="py-3 font-medium">Who</th>
@@ -55,20 +55,20 @@ export default async function AuditPage({ searchParams }: { searchParams: { show
               <th className="px-5 py-3 font-medium">Details</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-white/5">
+          <tbody className="divide-y divide-zinc-200">
             {rows.length === 0 ? (
-              <tr><td colSpan={4} className="px-5 py-4 text-zinc-500">Nothing logged yet.</td></tr>
+              <tr><td colSpan={4} className="px-5 py-4 text-zinc-600">Nothing logged yet.</td></tr>
             ) : null}
             {rows.map((r) => (
               <tr key={r.id}>
-                <td className="whitespace-nowrap px-5 py-3 text-zinc-400">{fmtDateTime(r.at)}</td>
-                <td className="py-3 text-zinc-300">{r.actor_email ?? "system"}</td>
+                <td className="whitespace-nowrap px-5 py-3 text-zinc-600">{fmtDateTime(r.at)}</td>
+                <td className="py-3 text-zinc-700">{r.actor_email ?? "system"}</td>
                 <td className="py-3">
                   <Badge tone={r.action === "DELETE" ? "bad" : r.action === "UPDATE" ? "warn" : "good"}>
                     {r.action.toLowerCase()} {r.table_name === "closes" ? "deal" : r.table_name.replace(/s$/, "")}
                   </Badge>
                 </td>
-                <td className="px-5 py-3 text-xs text-zinc-400">{summarise(r)}</td>
+                <td className="px-5 py-3 text-xs text-zinc-600">{summarise(r)}</td>
               </tr>
             ))}
           </tbody>

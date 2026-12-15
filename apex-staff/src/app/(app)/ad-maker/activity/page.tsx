@@ -21,7 +21,7 @@ export default async function AdMakerActivityPage() {
       <PageHeader title="Ad maker activity" subtitle="Everything it has done or read, newest first, with the reason." />
       {items.length === 0 ? (
         <Card className="text-center">
-          <p className="text-sm text-zinc-400">Nothing yet.</p>
+          <p className="text-sm text-zinc-600">Nothing yet.</p>
         </Card>
       ) : (
         <div className="space-y-3">
@@ -29,8 +29,8 @@ export default async function AdMakerActivityPage() {
             <Card key={a.id}>
               <div className="flex flex-wrap items-center gap-2">
                 <Badge tone={TONE[a.kind] ?? "default"}>{a.kind}</Badge>
-                {a.client_name ? <span className="text-sm font-medium text-white">{a.client_name}</span> : null}
-                <span className="ml-auto text-xs text-zinc-500">
+                {a.client_name ? <span className="text-sm font-medium text-zinc-900">{a.client_name}</span> : null}
+                <span className="ml-auto text-xs text-zinc-600">
                   {new Date(a.created_at).toLocaleString("en-GB", {
                     timeZone: "Europe/London",
                     weekday: "short",
@@ -41,8 +41,8 @@ export default async function AdMakerActivityPage() {
                   })}
                 </span>
               </div>
-              <p className="mt-2 text-sm text-zinc-200">{a.summary}</p>
-              {a.reason ? <p className="mt-1 text-xs text-zinc-500">Why: {a.reason}</p> : null}
+              <p className="mt-2 text-sm text-zinc-800">{a.summary}</p>
+              {a.reason ? <p className="mt-1 text-xs text-zinc-600">Why: {a.reason}</p> : null}
             </Card>
           ))}
         </div>

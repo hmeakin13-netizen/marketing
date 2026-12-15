@@ -38,7 +38,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: { o
         {ghlConfig ? (
           <div className="mb-4 flex flex-wrap items-center gap-3">
             <Badge tone={ghlConfig.last_error ? "bad" : "good"}>{ghlConfig.last_error ? "Error" : "Connected"}</Badge>
-            <span className="text-sm text-zinc-400">
+            <span className="text-sm text-zinc-600">
               {ghlConfig.last_sync_at ? `last sync ${fmtDateTime(ghlConfig.last_sync_at)} (${ghlConfig.last_sync_count ?? 0} bookings)` : "not synced yet"}
               {ghlConfig.last_error ? ` · ${ghlConfig.last_error}` : ""}
               {ghlConfig.last_push_error ? ` · last pipeline move failed: ${ghlConfig.last_push_error}` : ghlConfig.last_push_at ? ` · last pipeline move ${fmtDateTime(ghlConfig.last_push_at)}` : ""}
@@ -50,16 +50,16 @@ export default async function SettingsPage({ searchParams }: { searchParams: { o
         ) : (
           <div className="mb-4"><Badge tone="warn">Not connected</Badge></div>
         )}
-        <p className="mb-4 text-sm text-zinc-400">
-          Reads every booking on the <b className="text-zinc-200">Apex Sales Call</b> calendar: the lead, the time, who is closing it
+        <p className="mb-4 text-sm text-zinc-600">
+          Reads every booking on the <b className="text-zinc-800">Apex Sales Call</b> calendar: the lead, the time, who is closing it
           (the closer the round-robin gave it to), who set it, plus cancellations and reschedules. It refreshes itself whenever
           someone opens the portal (at most every 5 minutes), and instantly if you add the webhook below.
         </p>
-        <details className="rounded-xl border border-white/10 p-3" open={!ghlConfig}>
-          <summary className="cursor-pointer text-sm font-medium text-emerald-400">{ghlConfig ? "Change connection" : "Connect GoHighLevel"}</summary>
-          <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm text-zinc-400">
-            <li>In GoHighLevel open the <b className="text-zinc-200">Apex leads</b> sub-account, then <b className="text-zinc-200">Settings → Private Integrations → Create new integration</b>.</li>
-            <li>Name it &ldquo;Apex portal&rdquo; and tick these scopes: <b className="text-zinc-200">View Calendars, View Calendar Events, View Contacts, View Opportunities, Edit Opportunities</b>. The Opportunities ones let a logged outcome move the lead in the Marketing Pipeline.</li>
+        <details className="rounded-xl border border-zinc-200 p-3" open={!ghlConfig}>
+          <summary className="cursor-pointer text-sm font-medium text-emerald-700">{ghlConfig ? "Change connection" : "Connect GoHighLevel"}</summary>
+          <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm text-zinc-600">
+            <li>In GoHighLevel open the <b className="text-zinc-800">Apex leads</b> sub-account, then <b className="text-zinc-800">Settings → Private Integrations → Create new integration</b>.</li>
+            <li>Name it &ldquo;Apex portal&rdquo; and tick these scopes: <b className="text-zinc-800">View Calendars, View Calendar Events, View Contacts, View Opportunities, Edit Opportunities</b>. The Opportunities ones let a logged outcome move the lead in the Marketing Pipeline.</li>
             <li>Copy the token and paste it below. It&apos;s stored on the server and never shown again.</li>
           </ol>
           <form action={connectGhl} className="mt-4 grid gap-3 sm:grid-cols-3">
@@ -78,11 +78,11 @@ export default async function SettingsPage({ searchParams }: { searchParams: { o
           </form>
         </details>
         {ghlConfig ? (
-          <details className="mt-3 rounded-xl border border-white/10 p-3">
-            <summary className="cursor-pointer text-sm font-medium text-zinc-300">Optional: instant updates (webhook)</summary>
-            <p className="mt-2 text-sm text-zinc-400">
-              In GoHighLevel create a workflow with the <b className="text-zinc-200">Customer Booked Appointment</b> trigger (and a second with
-              Appointment Status changed) and add a <b className="text-zinc-200">Webhook</b> action, POST to:
+          <details className="mt-3 rounded-xl border border-zinc-200 p-3">
+            <summary className="cursor-pointer text-sm font-medium text-zinc-700">Optional: instant updates (webhook)</summary>
+            <p className="mt-2 text-sm text-zinc-600">
+              In GoHighLevel create a workflow with the <b className="text-zinc-800">Customer Booked Appointment</b> trigger (and a second with
+              Appointment Status changed) and add a <b className="text-zinc-800">Webhook</b> action, POST to:
             </p>
             <input readOnly value={`https://${siteHost}/api/ghl/webhook?key=${ghlConfig.webhook_key}`} className={`${inputCls} mt-2 font-mono text-xs`} />
           </details>
@@ -94,7 +94,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: { o
         {config ? (
           <div className="mb-4 flex flex-wrap items-center gap-3">
             <Badge tone="good">Connected</Badge>
-            <span className="text-sm text-zinc-400">
+            <span className="text-sm text-zinc-600">
               since {fmtDateTime(config.connected_at)}
               {config.last_sync_at ? ` · last sync ${fmtDateTime(config.last_sync_at)} (${config.last_sync_count ?? 0} bookings)` : ""}
             </span>
@@ -107,7 +107,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: { o
             <Badge tone="warn">Not connected</Badge>
             {hasSavedToken ? (
               <>
-                <span className="text-sm text-zinc-400">A Calendly token is saved — one click to finish.</span>
+                <span className="text-sm text-zinc-600">A Calendly token is saved — one click to finish.</span>
                 <form action={connectCalendly} className="ml-auto">
                   <SubmitButton pendingText="Connecting…">Connect Calendly</SubmitButton>
                 </form>
@@ -115,18 +115,18 @@ export default async function SettingsPage({ searchParams }: { searchParams: { o
             ) : null}
           </div>
         )}
-        <p className="mb-4 text-sm text-zinc-400">
+        <p className="mb-4 text-sm text-zinc-600">
           Once connected, every booking and cancellation on your Calendly arrives here automatically, with the lead,
           the time, the source and the closer filled in. Requires a Calendly Standard plan or above.
         </p>
-        <details className="rounded-xl border border-white/10 p-3" open={!config}>
-          <summary className="cursor-pointer text-sm font-medium text-emerald-400">
+        <details className="rounded-xl border border-zinc-200 p-3" open={!config}>
+          <summary className="cursor-pointer text-sm font-medium text-emerald-700">
             {config ? "Reconnect Calendly" : "Connect Calendly"}
           </summary>
-          <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm text-zinc-400">
+          <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm text-zinc-600">
             <li>
-              In Calendly go to <b className="text-zinc-200">Integrations → API &amp; Webhooks</b> and click{" "}
-              <b className="text-zinc-200">Generate new token</b>.
+              In Calendly go to <b className="text-zinc-800">Integrations → API &amp; Webhooks</b> and click{" "}
+              <b className="text-zinc-800">Generate new token</b>.
             </li>
             <li>Name it &ldquo;Apex portal&rdquo; and copy the token (it&apos;s only shown once).</li>
             <li>Paste it below. It&apos;s stored securely on the server and never shown again.</li>
@@ -141,12 +141,12 @@ export default async function SettingsPage({ searchParams }: { searchParams: { o
       </Card>
 
       <SectionTitle>Who takes calls when</SectionTitle>
-      <p className="-mt-1 mb-3 text-sm text-zinc-400">
+      <p className="-mt-1 mb-3 text-sm text-zinc-600">
         If a booking has no closer assigned in GoHighLevel, the closer is picked from the time of the call (UK time). Set each
         closer&apos;s shift here.
       </p>
       <div className="space-y-3">
-        {closers.length === 0 ? <p className="text-sm text-zinc-500">Add your closers on the Team page first.</p> : null}
+        {closers.length === 0 ? <p className="text-sm text-zinc-600">Add your closers on the Team page first.</p> : null}
         {closers.map((c) => {
           const s = shifts.get(c.id);
           return (
@@ -154,8 +154,8 @@ export default async function SettingsPage({ searchParams }: { searchParams: { o
               <form action={saveShift} className="grid gap-3 sm:grid-cols-[1fr_8rem_8rem_auto] sm:items-end">
                 <input type="hidden" name="staff_id" value={c.id} />
                 <div>
-                  <p className="font-semibold text-white">{c.full_name}</p>
-                  <p className="text-xs capitalize text-zinc-500">{c.role}</p>
+                  <p className="font-semibold text-zinc-900">{c.full_name}</p>
+                  <p className="text-xs capitalize text-zinc-600">{c.role}</p>
                 </div>
                 <Field label="From">
                   <input name="start_time" type="time" defaultValue={s?.start_time.slice(0, 5) ?? ""} className={inputCls} />
@@ -166,7 +166,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: { o
                 <SubmitButton>Save</SubmitButton>
                 <div className="flex flex-wrap gap-3 sm:col-span-4">
                   {DAYS.map((d, i) => (
-                    <label key={d} className="flex items-center gap-1.5 text-sm text-zinc-300">
+                    <label key={d} className="flex items-center gap-1.5 text-sm text-zinc-700">
                       <input
                         type="checkbox"
                         name={`d${i + 1}`}
@@ -182,7 +182,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: { o
                 <form action={saveShift} className="mt-2">
                   <input type="hidden" name="staff_id" value={c.id} />
                   <input type="hidden" name="clear" value="1" />
-                  <button className="text-xs text-zinc-500 hover:text-zinc-300">Clear shift</button>
+                  <button className="text-xs text-zinc-600 hover:text-zinc-900">Clear shift</button>
                 </form>
               ) : null}
             </Card>
@@ -192,10 +192,10 @@ export default async function SettingsPage({ searchParams }: { searchParams: { o
       {closers.length > 0 ? (
         <form action={reapplyShifts} className="mt-4 flex flex-wrap items-center gap-3">
           <SubmitButton pendingText="Re-applying…">Re-apply shifts to upcoming calls</SubmitButton>
-          <span className="text-xs text-zinc-500">Re-picks the closer on every upcoming call that hasn&apos;t been worked yet.</span>
+          <span className="text-xs text-zinc-600">Re-picks the closer on every upcoming call that hasn&apos;t been worked yet.</span>
         </form>
       ) : null}
-      <p className="mt-6 text-xs text-zinc-600">
+      <p className="mt-6 text-xs text-zinc-500">
         Tip: tag a setter&apos;s booking link with <code>?utm_content=kyle</code> and the booking is credited to them
         automatically. Add <code>utm_campaign</code> to track which ad it came from.
       </p>

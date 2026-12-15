@@ -49,7 +49,7 @@ export default async function ContractsPage({ searchParams }: { searchParams: { 
           <summary className="inline-block cursor-pointer rounded-full bg-emerald-500 px-4 py-2 text-sm font-semibold text-zinc-950 hover:bg-emerald-400">New contract</summary>
           <div className="mt-4">
         {clients.length === 0 ? (
-          <p className="text-sm text-zinc-500">No clients to write a contract for yet. Add the client on the Clients page first.</p>
+          <p className="text-sm text-zinc-600">No clients to write a contract for yet. Add the client on the Clients page first.</p>
         ) : (
           <form action={createContract} className="grid gap-3 sm:grid-cols-4">
             <Field label="Client *" className="sm:col-span-2">
@@ -100,13 +100,13 @@ export default async function ContractsPage({ searchParams }: { searchParams: { 
 
       <SectionTitle>Contracts ({contracts.length})</SectionTitle>
       <div className="mb-8 space-y-2">
-        {contracts.length === 0 ? <p className="text-sm text-zinc-500">No contracts yet.</p> : null}
+        {contracts.length === 0 ? <p className="text-sm text-zinc-600">No contracts yet.</p> : null}
         {contracts.map((c) => (
           <Link key={c.id} href={`/contracts/${c.id}`} className="block">
-            <Card className="flex flex-wrap items-center justify-between gap-3 hover:border-white/20">
+            <Card className="flex flex-wrap items-center justify-between gap-3 hover:border-zinc-400">
               <div>
-                <p className="text-sm font-semibold text-white">{c.client_name}</p>
-                <p className="text-xs text-zinc-500">
+                <p className="text-sm font-semibold text-zinc-900">{c.client_name}</p>
+                <p className="text-xs text-zinc-600">
                   {tierName.get(c.tier) ?? c.tier} · created {fmtDate(c.created_at)}
                   {c.signed_at ? ` · signed ${fmtDate(c.signed_at)}${c.signer_name ? ` by ${c.signer_name}` : ""}` : ""}
                 </p>
@@ -118,8 +118,8 @@ export default async function ContractsPage({ searchParams }: { searchParams: { 
       </div>
 
       <details>
-      <summary className="mb-3 cursor-pointer text-sm font-semibold text-emerald-400">Templates ({tiers.length})</summary>
-      <p className="mb-3 text-xs text-zinc-500">
+      <summary className="mb-3 cursor-pointer text-sm font-semibold text-emerald-700">Templates ({tiers.length})</summary>
+      <p className="mb-3 text-xs text-zinc-600">
         Words in double curly brackets, like {"{{business_name}}"} or {"{{guarantee}}"}, are filled in for each client from their details and the tier&apos;s terms.
         {admin ? " Saving makes a new version; contracts already created keep their wording." : ""}
       </p>
@@ -127,19 +127,19 @@ export default async function ContractsPage({ searchParams }: { searchParams: { 
         {tiers.map((t) => {
           const tpl = latest.get(t.key);
           return (
-            <details key={t.key} className="rounded-2xl border border-white/10 bg-zinc-900/60 p-5">
-              <summary className="cursor-pointer text-sm font-semibold text-white">
-                {t.name} <span className="font-normal text-zinc-500">· {tierSummary(t)}{tpl ? ` · version ${tpl.version}, ${fmtDate(tpl.created_at)}` : " · no template yet"}</span>
+            <details key={t.key} className="rounded-2xl border border-zinc-200 bg-white p-5">
+              <summary className="cursor-pointer text-sm font-semibold text-zinc-900">
+                {t.name} <span className="font-normal text-zinc-600">· {tierSummary(t)}{tpl ? ` · version ${tpl.version}, ${fmtDate(tpl.created_at)}` : " · no template yet"}</span>
               </summary>
               {tpl ? (
                 <p className="mt-3 flex flex-wrap gap-4 text-sm">
-                  <a href={`/api/contracts/preview/${t.key}`} target="_blank" rel="noreferrer" className="font-medium text-emerald-400 hover:text-emerald-300">
+                  <a href={`/api/contracts/preview/${t.key}`} target="_blank" rel="noreferrer" className="font-medium text-emerald-700 hover:text-emerald-800">
                     Open blank example
                   </a>
-                  <a href={`/api/contracts/preview/${t.key}?download=1`} className="font-medium text-emerald-400 hover:text-emerald-300">
+                  <a href={`/api/contracts/preview/${t.key}?download=1`} className="font-medium text-emerald-700 hover:text-emerald-800">
                     Download as PDF
                   </a>
-                  <span className="text-xs text-zinc-500">The client&apos;s details are left as blank lines, to show a prospect what they would sign.</span>
+                  <span className="text-xs text-zinc-600">The client&apos;s details are left as blank lines, to show a prospect what they would sign.</span>
                 </p>
               ) : null}
               {admin ? (
@@ -149,14 +149,14 @@ export default async function ContractsPage({ searchParams }: { searchParams: { 
                   <SubmitButton>Save new version</SubmitButton>
                 </form>
               ) : (
-                <pre className="mt-3 whitespace-pre-wrap text-xs text-zinc-300">{tpl?.body ?? "No template yet."}</pre>
+                <pre className="mt-3 whitespace-pre-wrap text-xs text-zinc-700">{tpl?.body ?? "No template yet."}</pre>
               )}
             </details>
           );
         })}
       </div>
       </details>
-      <p className="mt-6 text-xs text-zinc-600">Today is {fmtDate(`${todayIso()}T12:00:00Z`)}. Signed copies are stored privately; a link to one works for a minute and only for you.</p>
+      <p className="mt-6 text-xs text-zinc-500">Today is {fmtDate(`${todayIso()}T12:00:00Z`)}. Signed copies are stored privately; a link to one works for a minute and only for you.</p>
     </>
   );
 }

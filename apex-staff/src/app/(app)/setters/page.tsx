@@ -44,14 +44,14 @@ export default async function SetterKpisPage() {
         title="Setter KPIs"
         subtitle={`Daily targets: ${TARGETS.dials} dials, ${TARGETS.conversations} conversations, ${TARGETS.booked} booked, no overdue tasks.`}
         action={
-          <Link href="/setters/activity" className="rounded-full border border-white/15 px-4 py-2 text-sm font-medium text-zinc-200 hover:bg-white/5">
+          <Link href="/setters/activity" className="rounded-full border border-zinc-300 px-4 py-2 text-sm font-medium text-zinc-800 hover:bg-zinc-100">
             See raw activity
           </Link>
         }
       />
-      {reports.length === 0 ? <Card><p className="text-sm text-zinc-400">No active setters.</p></Card> : null}
+      {reports.length === 0 ? <Card><p className="text-sm text-zinc-600">No active setters.</p></Card> : null}
       {!anyMisses && reports.length ? (
-        <p className="mb-5 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">
+        <p className="mb-5 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-800">
           Playbook checks are not switched on yet (the database update has not been applied), so scores below are from the daily numbers only.
         </p>
       ) : null}
@@ -61,17 +61,17 @@ export default async function SetterKpisPage() {
         const recent = r.cards.slice(0, 12);
         const missRow = (m: (typeof r.openMisses)[number]) => (
                       <li key={m.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-                        <span className="text-zinc-200">
+                        <span className="text-zinc-800">
                           <b>{m.lead_label}</b>: {STEP_LABEL[m.step] ?? m.step}
-                          {m.detail ? <span className="text-zinc-500"> · {m.detail}</span> : null}
+                          {m.detail ? <span className="text-zinc-600"> · {m.detail}</span> : null}
                         </span>
-                        <span className="text-xs text-zinc-500">due {fmtDate(`${m.day}T12:00:00Z`)}</span>
+                        <span className="text-xs text-zinc-600">due {fmtDate(`${m.day}T12:00:00Z`)}</span>
                       </li>
         );
         return (
           <div key={r.setter.id} className="mb-10">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-              <h2 className="text-lg font-semibold text-white">{r.setter.full_name}</h2>
+              <h2 className="text-lg font-semibold text-zinc-900">{r.setter.full_name}</h2>
               {r.replace ? <Badge tone="bad">Consider replacing: {r.replace}</Badge> : null}
             </div>
 
@@ -101,30 +101,30 @@ export default async function SetterKpisPage() {
                 <>
                   <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                     {KPIS.map((k) => (
-                      <div key={k} className={`rounded-xl border p-3 ${todayCard.hits![k] ? "border-emerald-500/30 bg-emerald-500/5" : "border-rose-500/30 bg-rose-500/5"}`}>
-                        <p className="text-xs text-zinc-400">{KPI_LABEL[k]}</p>
-                        <p className={`mt-1 text-2xl font-semibold tabular-nums ${todayCard.hits![k] ? "text-emerald-300" : "text-rose-300"}`}>{todayCard.values![k]}</p>
-                        <p className="text-xs text-zinc-500">target {target(k)}</p>
+                      <div key={k} className={`rounded-xl border p-3 ${todayCard.hits![k] ? "border-emerald-300 bg-emerald-50" : "border-rose-300 bg-rose-50"}`}>
+                        <p className="text-xs text-zinc-600">{KPI_LABEL[k]}</p>
+                        <p className={`mt-1 text-2xl font-semibold tabular-nums ${todayCard.hits![k] ? "text-emerald-700" : "text-rose-700"}`}>{todayCard.values![k]}</p>
+                        <p className="text-xs text-zinc-600">target {target(k)}</p>
                       </div>
                     ))}
                   </div>
-                  <p className="mt-3 text-xs text-zinc-500">
+                  <p className="mt-3 text-xs text-zinc-600">
                     Speed to lead: {fmtSpeed(todayCard.speedMin)} (target {TARGETS.speedMin} min)
                     {todayCard.overnight ? ` · overnight leads rung by 09:30: ${todayCard.overnight.rung} of ${todayCard.overnight.total}` : " · overnight leads: not measured yet"}
                     {todayCard.updatedAt ? ` · numbers as of ${fmtDateTime(todayCard.updatedAt)}` : ""}
                   </p>
                 </>
               ) : (
-                <p className="text-sm text-zinc-500">No numbers recorded for today yet. The Setter Stats desk fills them in.</p>
+                <p className="text-sm text-zinc-600">No numbers recorded for today yet. The Setter Stats desk fills them in.</p>
               )}
             </Card>
 
             <Card className="mb-4">
               <details>
-              <summary className="cursor-pointer text-sm font-semibold text-emerald-400">Last two weeks, day by day</summary>
+              <summary className="cursor-pointer text-sm font-semibold text-emerald-700">Last two weeks, day by day</summary>
               <div className="mt-3 overflow-x-auto">
                 <table className="w-full min-w-[560px] text-sm">
-                  <thead className="text-left text-xs text-zinc-500">
+                  <thead className="text-left text-xs text-zinc-600">
                     <tr>
                       <th className="pb-2 font-medium">Day</th>
                       {KPIS.map((k) => (
@@ -134,16 +134,16 @@ export default async function SetterKpisPage() {
                       <th className="pb-2 text-right font-medium">Result</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-white/5">
+                  <tbody className="divide-y divide-zinc-200">
                     {recent.map((c) => (
                       <tr key={c.day}>
-                        <td className="py-2 text-zinc-300">{dayName(c.day)}</td>
+                        <td className="py-2 text-zinc-700">{dayName(c.day)}</td>
                         {KPIS.map((k) => (
-                          <td key={k} className={`py-2 text-right tabular-nums ${c.values ? (c.hits![k] ? "text-emerald-300" : "text-rose-300") : "text-zinc-600"}`}>
+                          <td key={k} className={`py-2 text-right tabular-nums ${c.values ? (c.hits![k] ? "text-emerald-700" : "text-rose-700") : "text-zinc-500"}`}>
                             {c.values ? c.values[k] : "–"}
                           </td>
                         ))}
-                        <td className={`py-2 text-right tabular-nums ${c.speedMin == null ? "text-zinc-600" : c.speedMin <= TARGETS.speedMin ? "text-emerald-300" : "text-rose-300"}`}>{fmtSpeed(c.speedMin)}</td>
+                        <td className={`py-2 text-right tabular-nums ${c.speedMin == null ? "text-zinc-500" : c.speedMin <= TARGETS.speedMin ? "text-emerald-700" : "text-rose-700"}`}>{fmtSpeed(c.speedMin)}</td>
                         <td className="py-2 text-right"><StatusBadge c={c} /></td>
                       </tr>
                     ))}
@@ -157,14 +157,14 @@ export default async function SetterKpisPage() {
               <Card>
                 <SectionTitle>Playbook steps missed ({r.openMisses.length} to fix)</SectionTitle>
                 {r.openMisses.length === 0 ? (
-                  <p className="text-sm text-zinc-500">Nothing open.</p>
+                  <p className="text-sm text-zinc-600">Nothing open.</p>
                 ) : (
                   <>
-                  <ul className="divide-y divide-white/5 text-sm">{r.openMisses.slice(0, 3).map(missRow)}</ul>
+                  <ul className="divide-y divide-zinc-200 text-sm">{r.openMisses.slice(0, 3).map(missRow)}</ul>
                   {r.openMisses.length > 3 ? (
                     <details className="mt-2">
-                      <summary className="cursor-pointer text-sm font-medium text-emerald-400">See all {r.openMisses.length}</summary>
-                      <ul className="mt-2 divide-y divide-white/5 text-sm">{r.openMisses.slice(3, 40).map(missRow)}</ul>
+                      <summary className="cursor-pointer text-sm font-medium text-emerald-700">See all {r.openMisses.length}</summary>
+                      <ul className="mt-2 divide-y divide-zinc-200 text-sm">{r.openMisses.slice(3, 40).map(missRow)}</ul>
                     </details>
                   ) : null}
                   </>

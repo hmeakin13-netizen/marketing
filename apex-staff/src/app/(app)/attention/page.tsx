@@ -73,8 +73,8 @@ export default async function AttentionPage({
       {visible.length === 0 ? (
         <Card className="text-center">
           <p className="text-2xl">🎉</p>
-          <p className="mt-2 font-semibold text-white">Nothing dropped.</p>
-          <p className="mt-1 text-sm text-zinc-400">Everything that needs chasing has been chased.</p>
+          <p className="mt-2 font-semibold text-zinc-900">Nothing dropped.</p>
+          <p className="mt-1 text-sm text-zinc-600">Everything that needs chasing has been chased.</p>
         </Card>
       ) : (
         <div className="space-y-3">
@@ -85,7 +85,7 @@ export default async function AttentionPage({
         </div>
       )}
 
-      <p className="mt-8 text-xs text-zinc-600">
+      <p className="mt-8 text-xs text-zinc-500">
         Rules: balances chased every {RULES.balanceChaseEveryDays} days (daily once overdue); outcomes expected within{" "}
         {RULES.missingOutcomeAfterHours}h of a call; no-shows followed up within {RULES.noShowChaseWithinHours}h; follow-ups
         every {RULES.followUpEveryDays} days.
@@ -100,10 +100,10 @@ function Pill({ href, label, active, danger }: { href: string; label: string; ac
       href={href}
       className={`rounded-full border px-3 py-1.5 text-sm transition ${
         active
-          ? "border-emerald-400 bg-emerald-500/15 text-emerald-300"
+          ? "border-emerald-400 bg-emerald-100 text-emerald-700"
           : danger
-            ? "border-rose-500/30 text-rose-300 hover:bg-white/5"
-            : "border-white/10 text-zinc-300 hover:bg-white/5"
+            ? "border-rose-300 text-rose-700 hover:bg-zinc-100"
+            : "border-zinc-200 text-zinc-700 hover:bg-zinc-100"
       }`}
     >
       {label}
@@ -114,15 +114,15 @@ function Pill({ href, label, active, danger }: { href: string; label: string; ac
 function FlagCard({ f, owner, showOwner }: { f: Flag; owner: string; showOwner: boolean }) {
   const chaseable = f.kind !== "no_due_date" && f.kind !== "missing_outcome" && f.kind !== "missing_recording" && f.kind !== "missing_notes" && f.kind !== "unconfirmed_call" && f.kind !== "missing_report" && f.kind !== "contract_unsigned";
   return (
-    <Card className={f.severity === "high" ? "border-rose-500/30" : f.severity === "medium" ? "border-amber-500/20" : ""}>
+    <Card className={f.severity === "high" ? "border-rose-300" : f.severity === "medium" ? "border-amber-300" : ""}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <p className="font-semibold text-white">{f.title}</p>
-          <p className="mt-1 text-sm text-zinc-400">{f.detail}</p>
+          <p className="font-semibold text-zinc-900">{f.title}</p>
+          <p className="mt-1 text-sm text-zinc-600">{f.detail}</p>
         </div>
         <div className="flex flex-col items-end gap-1">
           <Badge tone={tone[f.severity]}>{FLAG_LABEL[f.kind]}</Badge>
-          {showOwner ? <span className="text-xs text-zinc-500">Owner: {owner}</span> : null}
+          {showOwner ? <span className="text-xs text-zinc-600">Owner: {owner}</span> : null}
         </div>
       </div>
 
@@ -147,8 +147,8 @@ function FlagCard({ f, owner, showOwner }: { f: Flag; owner: string; showOwner: 
       ) : null}
 
       {chaseable ? (
-        <details className="mt-3 rounded-xl border border-white/10 p-3">
-          <summary className="cursor-pointer text-sm font-medium text-emerald-400">✓ Log a chase</summary>
+        <details className="mt-3 rounded-xl border border-zinc-200 p-3">
+          <summary className="cursor-pointer text-sm font-medium text-emerald-700">✓ Log a chase</summary>
           <form action={logChase} className="mt-3 grid gap-3 sm:grid-cols-4">
             {f.closeId ? <input type="hidden" name="close_id" value={f.closeId} /> : null}
             {f.callId ? <input type="hidden" name="call_id" value={f.callId} /> : null}
@@ -167,7 +167,7 @@ function FlagCard({ f, owner, showOwner }: { f: Flag; owner: string; showOwner: 
           {f.kind === "follow_up_stale" && f.callId ? (
             <form action={markFollowUpLost} className="mt-3">
               <input type="hidden" name="call_id" value={f.callId} />
-              <button className="text-xs font-medium text-zinc-400 hover:text-white">Stop chasing — mark as lost</button>
+              <button className="text-xs font-medium text-zinc-600 hover:text-zinc-900">Stop chasing — mark as lost</button>
             </form>
           ) : null}
         </details>

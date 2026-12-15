@@ -28,7 +28,7 @@ export default async function ContractPage({ params, searchParams }: { params: {
         title={c.client_name}
         subtitle={`Created ${fmtDate(c.created_at)}${c.sent_at ? ` · sent ${fmtDate(c.sent_at)}` : ""}${c.signed_at ? ` · signed ${fmtDateTime(c.signed_at)}${c.signer_name ? ` by ${c.signer_name}` : ""}` : ""}`}
         action={
-          <Link href="/contracts" className="text-sm font-medium text-emerald-400 hover:text-emerald-300">
+          <Link href="/contracts" className="text-sm font-medium text-emerald-700 hover:text-emerald-800">
             ← All contracts
           </Link>
         }
@@ -42,9 +42,9 @@ export default async function ContractPage({ params, searchParams }: { params: {
         </div>
         {open && c.sign_token ? (
           <>
-            <p className="text-sm text-zinc-300">Send the client this private signing link yourself (text, WhatsApp or email). They read the contract, type their name and tick to agree; the signed PDF is then stored here.</p>
+            <p className="text-sm text-zinc-700">Send the client this private signing link yourself (text, WhatsApp or email). They read the contract, type their name and tick to agree; the signed PDF is then stored here.</p>
             <div className="mt-3 flex flex-wrap items-center gap-3">
-              <code className="min-w-0 flex-1 truncate rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-xs text-zinc-300">{signUrl}</code>
+              <code className="min-w-0 flex-1 truncate rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs text-zinc-700">{signUrl}</code>
               <CopyButton text={signUrl} className={btnGhost} />
               {c.status === "draft" ? (
                 <form action={markSent}>
@@ -56,13 +56,13 @@ export default async function ContractPage({ params, searchParams }: { params: {
           </>
         ) : null}
         {c.file_path ? (
-          <a href={`/api/contracts/${c.id}/file`} target="_blank" rel="noreferrer" className="mt-3 inline-block text-sm font-medium text-emerald-400 hover:text-emerald-300">
+          <a href={`/api/contracts/${c.id}/file`} target="_blank" rel="noreferrer" className="mt-3 inline-block text-sm font-medium text-emerald-700 hover:text-emerald-800">
             Open the signed PDF →
           </a>
         ) : null}
         {open ? (
-          <details className="mt-4 border-t border-white/10 pt-3">
-            <summary className="cursor-pointer text-sm text-zinc-400 hover:text-white">Signed another way? Upload the signed PDF</summary>
+          <details className="mt-4 border-t border-zinc-200 pt-3">
+            <summary className="cursor-pointer text-sm text-zinc-600 hover:text-zinc-900">Signed another way? Upload the signed PDF</summary>
             <form action={uploadSigned} className="mt-3 flex flex-wrap items-end gap-3">
               <input type="hidden" name="id" value={c.id} />
               <Field label="Signed PDF">
@@ -79,16 +79,16 @@ export default async function ContractPage({ params, searchParams }: { params: {
           </details>
         ) : null}
         {c.status === "draft" ? (
-          <form action={deleteDraft} className="mt-4 border-t border-white/10 pt-3">
+          <form action={deleteDraft} className="mt-4 border-t border-zinc-200 pt-3">
             <input type="hidden" name="id" value={c.id} />
-            <button className="text-xs text-rose-300 hover:text-rose-200">Delete this draft</button>
+            <button className="text-xs text-rose-700 hover:text-rose-800">Delete this draft</button>
           </form>
         ) : null}
       </Card>
 
       <Card>
         <SectionTitle>Wording</SectionTitle>
-        <pre className="whitespace-pre-wrap font-sans text-sm leading-6 text-zinc-200">{c.body}</pre>
+        <pre className="whitespace-pre-wrap font-sans text-sm leading-6 text-zinc-800">{c.body}</pre>
       </Card>
     </>
   );

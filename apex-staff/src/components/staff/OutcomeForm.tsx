@@ -11,11 +11,11 @@ export function OutcomeForm({ callId, existingNotes }: { callId: string; existin
   const [paymentType, setPaymentType] = useState("paid_in_full");
 
   const options = [
-    { v: "closed", label: "Closed ✅", cls: "border-emerald-500/40 text-emerald-300" },
-    { v: "follow_up", label: "Showed – follow up", cls: "border-sky-500/40 text-sky-300" },
-    { v: "lost", label: "Showed – lost", cls: "border-white/20 text-zinc-300" },
-    { v: "no_show", label: "No show", cls: "border-rose-500/40 text-rose-300" },
-    { v: "cancelled", label: "Cancelled", cls: "border-white/20 text-zinc-400" },
+    { v: "closed", label: "Closed ✅", cls: "border-emerald-300 text-emerald-700" },
+    { v: "follow_up", label: "Showed – follow up", cls: "border-sky-300 text-sky-700" },
+    { v: "lost", label: "Showed – lost", cls: "border-zinc-300 text-zinc-700" },
+    { v: "no_show", label: "No show", cls: "border-rose-300 text-rose-700" },
+    { v: "cancelled", label: "Cancelled", cls: "border-zinc-300 text-zinc-600" },
   ];
 
   return (
@@ -30,7 +30,7 @@ export function OutcomeForm({ callId, existingNotes }: { callId: string; existin
             type="button"
             onClick={() => setOutcome(o.v)}
             className={`rounded-full border px-4 py-1.5 text-sm font-medium transition ${o.cls} ${
-              outcome === o.v ? "bg-white/10 ring-2 ring-white/30" : "hover:bg-white/5"
+              outcome === o.v ? "bg-zinc-100 ring-2 ring-zinc-300" : "hover:bg-zinc-100"
             }`}
           >
             {o.label}
@@ -39,7 +39,7 @@ export function OutcomeForm({ callId, existingNotes }: { callId: string; existin
       </div>
 
       {outcome === "closed" ? (
-        <div className="grid gap-3 rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-4 sm:grid-cols-2">
+        <div className="grid gap-3 rounded-xl border border-emerald-300 bg-emerald-50 p-4 sm:grid-cols-2">
           <Field label="Deal value (£)">
             <input name="deal_value" inputMode="decimal" required placeholder="3000" className={inputCls} />
           </Field>
@@ -63,7 +63,7 @@ export function OutcomeForm({ callId, existingNotes }: { callId: string; existin
               <input name="next_payment_due" type="date" className={inputCls} />
             </Field>
           ) : null}
-          <label className="flex items-center gap-2 text-sm text-zinc-200 sm:col-span-2">
+          <label className="flex items-center gap-2 text-sm text-zinc-800 sm:col-span-2">
             <input type="checkbox" name="contract_signed" className="accent-emerald-500" />
             Contract signed today (commission is released once this is ticked and the full payment is in)
           </label>
@@ -103,7 +103,7 @@ export function OutcomeForm({ callId, existingNotes }: { callId: string; existin
           <SubmitButton>Save outcome</SubmitButton>
         </>
       ) : (
-        <p className="text-xs text-zinc-500">Pick what happened on the call.</p>
+        <p className="text-xs text-zinc-600">Pick what happened on the call.</p>
       )}
     </form>
   );

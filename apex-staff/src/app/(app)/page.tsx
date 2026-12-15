@@ -144,7 +144,7 @@ export default async function HomePage({ searchParams }: { searchParams: { ok?: 
   const otherFlags = flags.filter((f) => manager || f.ownerId === me.id).length - topFlags.length;
 
   const cell = "px-3 py-3 text-right tabular-nums";
-  const dot: Record<Light, string> = { red: "bg-rose-500", amber: "bg-amber-400", green: "bg-emerald-400", grey: "bg-zinc-600" };
+  const dot: Record<Light, string> = { red: "bg-rose-500", amber: "bg-amber-400", green: "bg-emerald-400", grey: "bg-zinc-400" };
 
   return (
     <>
@@ -158,7 +158,7 @@ export default async function HomePage({ searchParams }: { searchParams: { ok?: 
         {manager ? <Stat label="Clients at risk" value={String(atRisk)} tone={atRisk > 0 ? "bad" : "good"} hint={`of ${rows.length} live`} /> : null}
       </div>
 
-      <Card className={`mb-6 ${items.some((i) => i.tag === "Urgent") ? "border-rose-500/40" : items.length ? "border-amber-500/30" : "border-emerald-500/30"}`}>
+      <Card className={`mb-6 ${items.some((i) => i.tag === "Urgent") ? "border-rose-300" : items.length ? "border-amber-300" : "border-emerald-300"}`}>
         <DoNow
           items={items}
           day={today}
@@ -176,10 +176,10 @@ export default async function HomePage({ searchParams }: { searchParams: { ok?: 
         <Card className="overflow-x-auto">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <SectionTitle>Clients</SectionTitle>
-            <Link href="/ads" className="text-sm font-medium text-emerald-400 hover:text-emerald-300">All client ads →</Link>
+            <Link href="/ads" className="text-sm font-medium text-emerald-700 hover:text-emerald-800">All client ads →</Link>
           </div>
           <table className="w-full min-w-[520px] text-sm">
-            <thead className="text-left text-xs uppercase tracking-wider text-zinc-500">
+            <thead className="text-left text-xs uppercase tracking-wider text-zinc-600">
               <tr>
                 <th className="py-2 pr-3 font-medium">Client</th>
                 <th className="px-3 py-2 text-right font-medium">Leads, 7 days</th>
@@ -187,23 +187,23 @@ export default async function HomePage({ searchParams }: { searchParams: { ok?: 
                 <th className="px-3 py-2 text-right font-medium">Last reply</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/5">
+            <tbody className="divide-y divide-zinc-200">
               {rows.map(({ card, light, replyDays }) => (
                 <tr key={card.name}>
                   <td className="py-3 pr-3">
-                    <Link href="/ads" className="flex items-center gap-2 font-medium text-zinc-100 hover:underline">
+                    <Link href="/ads" className="flex items-center gap-2 font-medium text-zinc-900 hover:underline">
                       <span className={`inline-block h-3 w-3 shrink-0 rounded-full ${dot[light]}`} aria-hidden />
                       {card.name}
                     </Link>
                   </td>
-                  <td className={`${cell} ${card.leads7d === 0 ? "font-semibold text-rose-300" : "text-white"}`}>{card.leads7d}</td>
-                  <td className={`${cell} ${card.tiles.some((t) => t.label.startsWith("Cost per lead") && t.tone === "bad") ? "font-semibold text-rose-300" : "text-white"}`}>{pounds(card.costPerLead)}</td>
-                  <td className={`${cell} ${replyDays != null && replyDays >= 10 ? "font-semibold text-rose-300" : replyDays != null && replyDays >= 5 ? "text-amber-300" : "text-white"}`}>{replyDays == null ? "–" : `${replyDays} day${replyDays === 1 ? "" : "s"}`}</td>
+                  <td className={`${cell} ${card.leads7d === 0 ? "font-semibold text-rose-700" : "text-zinc-900"}`}>{card.leads7d}</td>
+                  <td className={`${cell} ${card.tiles.some((t) => t.label.startsWith("Cost per lead") && t.tone === "bad") ? "font-semibold text-rose-700" : "text-zinc-900"}`}>{pounds(card.costPerLead)}</td>
+                  <td className={`${cell} ${replyDays != null && replyDays >= 10 ? "font-semibold text-rose-700" : replyDays != null && replyDays >= 5 ? "text-amber-700" : "text-zinc-900"}`}>{replyDays == null ? "–" : `${replyDays} day${replyDays === 1 ? "" : "s"}`}</td>
                 </tr>
               ))}
             </tbody>
           </table>
-          {settingUp.length ? <p className="mt-3 border-t border-white/5 pt-3 text-xs text-zinc-500">Setting up: {settingUp.join(", ")}</p> : null}
+          {settingUp.length ? <p className="mt-3 border-t border-zinc-200 pt-3 text-xs text-zinc-600">Setting up: {settingUp.join(", ")}</p> : null}
         </Card>
       ) : null}
     </>

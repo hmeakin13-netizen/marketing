@@ -29,10 +29,10 @@ export function StaffLoginForm() {
   if (status === "sent") {
     return (
       <div className="text-center">
-        <p className="text-sm font-medium text-white">
+        <p className="text-sm font-medium text-zinc-900">
           Check your inbox
         </p>
-        <p className="mt-2 text-sm text-zinc-400">
+        <p className="mt-2 text-sm text-zinc-600">
           We&apos;ve sent a login link to <strong>{email}</strong>. Click it
           to sign in — no password needed.
         </p>
@@ -45,7 +45,7 @@ export function StaffLoginForm() {
       <div>
         <label
           htmlFor="email"
-          className="block text-sm font-medium text-white"
+          className="block text-sm font-medium text-zinc-900"
         >
           Email address
         </label>
@@ -57,12 +57,12 @@ export function StaffLoginForm() {
           value={email}
           onChange={(event) => setEmail(event.target.value)}
           placeholder="you@apex-leads.co.uk"
-          className="mt-1.5 block w-full rounded-lg border border-white/10 bg-white/5 px-4 py-2.5 text-white placeholder:text-zinc-500 focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-400/30"
+          className="mt-1.5 block w-full rounded-lg border border-zinc-200 bg-zinc-50 px-4 py-2.5 text-zinc-900 placeholder:text-zinc-400 focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-400/30"
         />
       </div>
 
       {status === "error" ? (
-        <p className="text-sm text-red-400">{errorMessage}</p>
+        <p className="text-sm text-red-600">{errorMessage}</p>
       ) : null}
 
       <button

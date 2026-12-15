@@ -49,7 +49,7 @@ export default async function CarePage({ searchParams }: { searchParams: { ok?: 
       <section>
         <SectionTitle>Waiting for you ({waiting.length})</SectionTitle>
         {waiting.length === 0 ? (
-          <Card><p className="text-sm text-zinc-400">No drafts waiting. The Client Check-in desk drafts the weekly &ldquo;how many booked or won?&rdquo; message each Monday, the Report Writer drafts reports on Fridays, and the Video Requester drafts clip requests when a client has gone quiet.</p></Card>
+          <Card><p className="text-sm text-zinc-600">No drafts waiting. The Client Check-in desk drafts the weekly &ldquo;how many booked or won?&rdquo; message each Monday, the Report Writer drafts reports on Fridays, and the Video Requester drafts clip requests when a client has gone quiet.</p></Card>
         ) : (
           <div className="grid gap-3">
             {waiting.map((d) => {
@@ -58,17 +58,17 @@ export default async function CarePage({ searchParams }: { searchParams: { ok?: 
               return (
                 <Card key={d.id}>
                   <div className="mb-2 flex flex-wrap items-center gap-2">
-                    <span className="font-semibold text-white">{d.client_name}</span>
+                    <span className="font-semibold text-zinc-900">{d.client_name}</span>
                     <Badge tone="info">{KIND[d.kind] ?? d.kind}</Badge>
                     <Badge tone={d.channel === "whatsapp" ? "good" : "default"}>{d.channel === "whatsapp" ? "WhatsApp" : "GoHighLevel"}</Badge>
-                    <span className="text-xs text-zinc-500">drafted {ago(d.created_at)}</span>
+                    <span className="text-xs text-zinc-600">drafted {ago(d.created_at)}</span>
                   </div>
-                  <p className="whitespace-pre-wrap rounded-lg bg-white/5 p-3 text-sm text-zinc-200">{d.body}</p>
+                  <p className="whitespace-pre-wrap rounded-lg bg-zinc-50 p-3 text-sm text-zinc-800">{d.body}</p>
                   <div className="mt-3 flex flex-wrap items-center gap-2">
                     {d.channel === "whatsapp" && wa ? (
                       <a href={wa} target="_blank" rel="noreferrer" className={btnPrimary}>Open in WhatsApp</a>
                     ) : null}
-                    {d.channel === "whatsapp" && !wa ? <span className="text-xs text-amber-300">Add {d.client_name}&apos;s WhatsApp number below to get a one-tap button.</span> : null}
+                    {d.channel === "whatsapp" && !wa ? <span className="text-xs text-amber-700">Add {d.client_name}&apos;s WhatsApp number below to get a one-tap button.</span> : null}
                     {d.channel === "ghl" ? (
                       <form action={setDraftStatus}><input type="hidden" name="id" value={d.id} /><input type="hidden" name="status" value="approved" /><button className={btnPrimary}>Approve, team sends</button></form>
                     ) : null}
@@ -90,11 +90,11 @@ export default async function CarePage({ searchParams }: { searchParams: { ok?: 
             {queued.map((d) => (
               <Card key={d.id}>
                 <div className="mb-2 flex flex-wrap items-center gap-2">
-                  <span className="font-semibold text-white">{d.client_name}</span>
+                  <span className="font-semibold text-zinc-900">{d.client_name}</span>
                   <Badge tone="good">{KIND[d.kind] ?? d.kind}</Badge>
-                  <span className="text-xs text-zinc-500">approved {ago(d.created_at)}</span>
+                  <span className="text-xs text-zinc-600">approved {ago(d.created_at)}</span>
                 </div>
-                <p className="whitespace-pre-wrap rounded-lg bg-white/5 p-3 text-sm text-zinc-200">{d.body}</p>
+                <p className="whitespace-pre-wrap rounded-lg bg-zinc-50 p-3 text-sm text-zinc-800">{d.body}</p>
                 <div className="mt-3 flex flex-wrap gap-2">
                   <form action={setDraftStatus}><input type="hidden" name="id" value={d.id} /><input type="hidden" name="status" value="skipped" /><button className={btnGhost}>Cancel it</button></form>
                 </div>
@@ -107,7 +107,7 @@ export default async function CarePage({ searchParams }: { searchParams: { ok?: 
       <section>
         <SectionTitle>Log booked and won</SectionTitle>
         <Card>
-          <p className="mb-3 text-sm text-zinc-400">Type in what a client tells you. This is the number that tells us which ads bring real jobs. The Test Judge and the weekly reports use it.</p>
+          <p className="mb-3 text-sm text-zinc-600">Type in what a client tells you. This is the number that tells us which ads bring real jobs. The Test Judge and the weekly reports use it.</p>
           <form action={logOutcome} className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
             <Field label="Client">
               <select name="client_name" className={inputCls} required defaultValue="">
@@ -128,11 +128,11 @@ export default async function CarePage({ searchParams }: { searchParams: { ok?: 
         {(outcomes ?? []).length > 0 ? (
           <Card className="mt-3 overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="text-xs uppercase tracking-wider text-zinc-500"><tr><th className="py-1 pr-4">Week</th><th className="pr-4">Client</th><th className="pr-4">Leads</th><th className="pr-4">Booked</th><th className="pr-4">Won</th><th className="pr-4">Value</th><th>Notes</th></tr></thead>
+              <thead className="text-xs uppercase tracking-wider text-zinc-600"><tr><th className="py-1 pr-4">Week</th><th className="pr-4">Client</th><th className="pr-4">Leads</th><th className="pr-4">Booked</th><th className="pr-4">Won</th><th className="pr-4">Value</th><th>Notes</th></tr></thead>
               <tbody>
                 {(outcomes ?? []).map((o) => (
-                  <tr key={o.id} className="border-t border-white/5 text-zinc-200">
-                    <td className="py-1.5 pr-4">{o.week_start}</td><td className="pr-4">{o.client_name}</td><td className="pr-4">{o.leads_received ?? "–"}</td><td className="pr-4">{o.booked ?? "–"}</td><td className="pr-4">{o.won ?? "–"}</td><td className="pr-4">{o.won_value != null ? `£${o.won_value}` : "–"}</td><td className="text-zinc-400">{o.notes ?? ""}</td>
+                  <tr key={o.id} className="border-t border-zinc-200 text-zinc-800">
+                    <td className="py-1.5 pr-4">{o.week_start}</td><td className="pr-4">{o.client_name}</td><td className="pr-4">{o.leads_received ?? "–"}</td><td className="pr-4">{o.booked ?? "–"}</td><td className="pr-4">{o.won ?? "–"}</td><td className="pr-4">{o.won_value != null ? `£${o.won_value}` : "–"}</td><td className="text-zinc-600">{o.notes ?? ""}</td>
                   </tr>
                 ))}
               </tbody>
@@ -148,7 +148,7 @@ export default async function CarePage({ searchParams }: { searchParams: { ok?: 
             <Card key={c.client_name}>
               <form action={saveContact} className="grid gap-3">
                 <input type="hidden" name="client_name" value={c.client_name} />
-                <p className="font-semibold text-white">{c.client_name}</p>
+                <p className="font-semibold text-zinc-900">{c.client_name}</p>
                 <Field label="Contact name"><input name="contact_name" defaultValue={c.contact_name ?? ""} className={inputCls} /></Field>
                 <Field label="WhatsApp number (07… is fine)"><input name="whatsapp" defaultValue={c.whatsapp ?? ""} className={inputCls} inputMode="tel" /></Field>
                 <Field label="GoHighLevel contact id (optional)"><input name="ghl_contact_id" defaultValue={c.ghl_contact_id ?? ""} className={inputCls} /></Field>
@@ -163,9 +163,9 @@ export default async function CarePage({ searchParams }: { searchParams: { ok?: 
         <section>
           <SectionTitle>Recently handled</SectionTitle>
           <Card>
-            <ul className="space-y-1 text-sm text-zinc-300">
+            <ul className="space-y-1 text-sm text-zinc-700">
               {done.map((d) => (
-                <li key={d.id}><span className="text-white">{d.client_name}</span> · {KIND[d.kind] ?? d.kind} · {d.status === "sent" ? "sent" : "skipped"} {d.sent_at ? ago(d.sent_at) : ""}</li>
+                <li key={d.id}><span className="text-zinc-900">{d.client_name}</span> · {KIND[d.kind] ?? d.kind} · {d.status === "sent" ? "sent" : "skipped"} {d.sent_at ? ago(d.sent_at) : ""}</li>
               ))}
             </ul>
           </Card>

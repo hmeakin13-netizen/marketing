@@ -523,7 +523,7 @@ export function TerritoriesBoard({
   }
 
   const setCircle = (id: string, patch: Partial<DraftCircle>) => setDraft((d) => d.map((c) => (c.uid === id ? { ...c, ...patch } : c)));
-  const select = `${inputCls} [&>option]:bg-zinc-900`;
+  const select = inputCls;
   const tone: Record<AreaStatus, "default" | "warn" | "bad"> = { active: "default", reserved: "warn", proposed: "bad" };
   const describe = (c: { area: TerritoryArea }) =>
     c.area.unconfirmed ? "taken, from the old map and not confirmed" : c.area.status === "active" ? "taken" : c.area.status === "reserved" ? `reserved${c.area.reserved_until ? ` until ${c.area.reserved_until}` : ""}` : "proposed";
@@ -546,9 +546,9 @@ export function TerritoriesBoard({
                   setFilter(key);
                   if (!form.id) setForm((f) => ({ ...f, trade: key === "all" ? "" : key }));
                 }}
-                className={`whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition ${on ? "bg-emerald-500 text-zinc-950" : "border border-white/15 text-zinc-200 hover:bg-white/5"}`}
+                className={`whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition ${on ? "bg-emerald-500 text-zinc-950" : "border border-zinc-300 text-zinc-800 hover:bg-zinc-100"}`}
               >
-                {label} <span className={on ? "text-zinc-800" : "text-zinc-500"}>{n}</span>
+                {label} <span className={on ? "text-zinc-800" : "text-zinc-600"}>{n}</span>
               </button>
             );
           })}
@@ -565,16 +565,16 @@ export function TerritoriesBoard({
         </div>
 
         {sketch ? (
-          <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-sky-500/40 bg-sky-500/10 p-3 text-sm text-zinc-200">
+          <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-sky-300 bg-sky-50 p-3 text-sm text-zinc-800">
             <span className="mr-auto">Tap the map to mark each corner of the area. {sketch.length} point{sketch.length === 1 ? "" : "s"} so far.</span>
             <button type="button" disabled={sketch.length === 0} onClick={() => setSketch((s) => (s ? s.slice(0, -1) : s))} className={btnGhost}>Undo</button>
             <button type="button" disabled={sketch.length < 3} onClick={finishSketch} className={btnPrimary}>Finish shape</button>
           </div>
         ) : null}
 
-        {places && places.length === 0 ? <p className="mb-3 text-sm text-amber-300">Couldn&apos;t find that place. Check the spelling, or try the postcode.</p> : null}
+        {places && places.length === 0 ? <p className="mb-3 text-sm text-amber-700">Couldn&apos;t find that place. Check the spelling, or try the postcode.</p> : null}
         {places && places.length > 1 ? (
-          <div className="mb-3 flex flex-wrap items-center gap-2 text-xs text-zinc-400">
+          <div className="mb-3 flex flex-wrap items-center gap-2 text-xs text-zinc-600">
             Not the right one?
             {places.slice(1, 6).map((p) => (
               <button
@@ -585,51 +585,51 @@ export function TerritoriesBoard({
                   if (last) setCircle(last.uid, { label: p.label, lat: p.lat, lng: p.lng });
                   flyTo([{ label: p.label, lat: p.lat, lng: p.lng, radius_km: last?.radius_km ?? DEFAULT_RADIUS }]);
                 }}
-                className="rounded-full border border-white/15 px-3 py-1 text-zinc-200 hover:bg-white/5"
+                className="rounded-full border border-zinc-300 px-3 py-1 text-zinc-800 hover:bg-zinc-100"
               >
-                {p.label} <span className="text-zinc-500">{p.detail}</span>
+                {p.label} <span className="text-zinc-600">{p.detail}</span>
               </button>
             ))}
           </div>
         ) : null}
 
         {hasDraft ? (
-          <div className={`mb-3 rounded-xl border p-3 sm:p-4 ${taken.length ? "border-rose-500/40 bg-rose-500/10" : tooSmall ? "border-amber-500/40 bg-amber-500/10" : "border-emerald-500/40 bg-emerald-500/10"}`}>
+          <div className={`mb-3 rounded-xl border p-3 sm:p-4 ${taken.length ? "border-rose-300 bg-rose-50" : tooSmall ? "border-amber-300 bg-amber-50" : "border-emerald-300 bg-emerald-50"}`}>
             <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-              <p className={`text-lg font-semibold ${taken.length ? "text-rose-300" : tooSmall ? "text-amber-300" : "text-emerald-300"}`}>
+              <p className={`text-lg font-semibold ${taken.length ? "text-rose-700" : tooSmall ? "text-amber-700" : "text-emerald-700"}`}>
                 {taken.length ? "✕ Taken: this overlaps another firm" : tooSmall ? "Free, but under 250,000 people" : "✓ Free"}
               </p>
-              <p className="text-sm text-zinc-200">
-                {draftPop ? <><span className="text-2xl font-semibold tabular-nums text-white">{people(draftPop.total)}</span> people</> : indexError ? "Population data didn't load. Refresh the page." : "Counting people…"}
+              <p className="text-sm text-zinc-800">
+                {draftPop ? <><span className="text-2xl font-semibold tabular-nums text-zinc-900">{people(draftPop.total)}</span> people</> : indexError ? "Population data didn't load. Refresh the page." : "Counting people…"}
               </p>
             </div>
-            {!draftTrade ? <p className="mt-1 text-xs text-zinc-400">No trade picked, so this is checked against every trade. Pick a trade for a true answer.</p> : null}
+            {!draftTrade ? <p className="mt-1 text-xs text-zinc-600">No trade picked, so this is checked against every trade. Pick a trade for a true answer.</p> : null}
             {clashes.map((c) => (
-              <p key={c.area.id} className="mt-1 text-sm text-zinc-200">
+              <p key={c.area.id} className="mt-1 text-sm text-zinc-800">
                 Overlaps <strong>{c.area.client_name}</strong> ({tradeLabel(c.area.trade)}, {describe(c)}).
               </p>
             ))}
-            {tooSmall ? <p className="mt-1 text-sm text-zinc-200">A territory needs at least {people(MIN_POPULATION)} people. This is {people(MIN_POPULATION - draftPop!.total)} short: widen it or add another circle.</p> : null}
+            {tooSmall ? <p className="mt-1 text-sm text-zinc-800">A territory needs at least {people(MIN_POPULATION)} people. This is {people(MIN_POPULATION - draftPop!.total)} short: widen it or add another circle.</p> : null}
 
             <ul className="mt-3 space-y-2">
               {draft.map((c, i) => (
-                <li key={c.uid} className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-zinc-200">
+                <li key={c.uid} className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-zinc-800">
                   <input value={c.label} onChange={(e) => setCircle(c.uid, { label: e.target.value })} aria-label="Circle name" className={`${inputCls} !w-36`} />
                   <input type="range" min={1} max={60} step={0.5} value={Math.min(60, c.radius_km)} onChange={(e) => setCircle(c.uid, { radius_km: clampRadius(Number(e.target.value)) })} aria-label="Radius" className="h-8 min-w-[8rem] flex-1 accent-emerald-500 sm:max-w-[14rem]" />
                   <span className="flex items-center gap-1">
                     <input type="number" inputMode="decimal" min={0.5} max={100} step={0.5} value={c.radius_km} onChange={(e) => setCircle(c.uid, { radius_km: clampRadius(Number(e.target.value) || DEFAULT_RADIUS) })} aria-label="Radius in km" className={`${inputCls} !w-20`} />
                     km
                   </span>
-                  <span className="tabular-nums text-zinc-300">{draftPop ? `${people(draftPop.each[i])} people` : ""}</span>
-                  <button type="button" onClick={() => setDraft((d) => d.filter((x) => x.uid !== c.uid))} className="text-xs text-zinc-400 underline hover:text-white">Remove</button>
+                  <span className="tabular-nums text-zinc-700">{draftPop ? `${people(draftPop.each[i])} people` : ""}</span>
+                  <button type="button" onClick={() => setDraft((d) => d.filter((x) => x.uid !== c.uid))} className="text-xs text-zinc-600 underline hover:text-zinc-900">Remove</button>
                 </li>
               ))}
               {polys.map((p, i) => (
-                <li key={p.uid} className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-zinc-200">
+                <li key={p.uid} className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-zinc-800">
                   <input value={p.label} onChange={(e) => setPolys((d) => d.map((x) => (x.uid === p.uid ? { ...x, label: e.target.value } : x)))} aria-label="Shape name" className={`${inputCls} !w-36`} />
-                  <span className="text-zinc-400">drawn shape, {p.points.length} corners</span>
-                  <span className="tabular-nums text-zinc-300">{draftPop ? `${people(draftPop.eachPoly[i])} people` : ""}</span>
-                  <button type="button" onClick={() => setPolys((d) => d.filter((x) => x.uid !== p.uid))} className="text-xs text-zinc-400 underline hover:text-white">Remove</button>
+                  <span className="text-zinc-600">drawn shape, {p.points.length} corners</span>
+                  <span className="tabular-nums text-zinc-700">{draftPop ? `${people(draftPop.eachPoly[i])} people` : ""}</span>
+                  <button type="button" onClick={() => setPolys((d) => d.filter((x) => x.uid !== p.uid))} className="text-xs text-zinc-600 underline hover:text-zinc-900">Remove</button>
                 </li>
               ))}
             </ul>
@@ -637,17 +637,17 @@ export function TerritoriesBoard({
               <button type="button" onClick={addAtCentre} className={btnGhost}>Add a circle mid-map</button>
               <button type="button" onClick={clear} className={btnGhost}>Clear</button>
             </div>
-            {draft.length ? <p className="mt-2 text-xs text-zinc-400">Drag the blue dot to move a circle. Drag the white square on its edge to change the radius.</p> : null}
+            {draft.length ? <p className="mt-2 text-xs text-zinc-600">Drag the blue dot to move a circle. Drag the white square on its edge to change the radius.</p> : null}
           </div>
         ) : null}
 
         <div className="relative">
-          <div ref={el} className="h-[62vh] min-h-[340px] w-full overflow-hidden rounded-2xl border border-white/10 sm:h-[560px]" />
+          <div ref={el} className="h-[62vh] min-h-[340px] w-full overflow-hidden rounded-2xl border border-zinc-200 sm:h-[560px]" />
           {mapFailed ? (
             <p className="absolute inset-x-4 top-4 rounded-xl border border-rose-300 bg-white px-4 py-3 text-sm font-medium text-rose-700 shadow">{mapFailed}</p>
           ) : null}
         </div>
-        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-zinc-400">
+        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-zinc-600">
           {STATUSES.map((s) => (
             <span key={s.key} className="flex items-center gap-1.5"><span className="inline-block h-3 w-3 rounded-sm" style={{ background: STATUS_COLOUR[s.key] }} />{s.label}</span>
           ))}
@@ -709,7 +709,7 @@ export function TerritoriesBoard({
               </Field>
             ) : null}
             {isAdmin ? (
-              <label className="flex items-center gap-2 self-end pb-2 text-sm text-zinc-200">
+              <label className="flex items-center gap-2 self-end pb-2 text-sm text-zinc-800">
                 <input type="checkbox" checked={form.legacy} onChange={(e) => setForm({ ...form, legacy: e.target.checked })} className="accent-emerald-500" />
                 Legacy (exempt from the 250,000 minimum)
               </label>
@@ -719,21 +719,21 @@ export function TerritoriesBoard({
             </Field>
             <div className="flex flex-wrap items-center gap-3 sm:col-span-4">
               <button disabled={saving || blocked} className={btnPrimary}>{saving ? "Saving…" : form.id ? "Save changes" : form.status === "reserved" ? "Reserve area" : "Save territory"}</button>
-              {blocked ? <span className="text-sm text-rose-300">Blocked: another {draftTrade ? tradeLabel(draftTrade).toLowerCase() : ""} firm has this area. Move or shrink it, or ask Harry.</span> : null}
-              {taken.length && isAdmin ? <span className="text-sm text-rose-300">Heads up: this overlaps a taken area in the same trade. You can still save it.</span> : null}
-              {tooSmall ? <span className="text-sm text-amber-300">Under 250,000 people.</span> : null}
-              {!isAdmin && form.status === "reserved" ? <span className="text-xs text-zinc-500">You can hold an area for up to {STAFF_RESERVE_DAYS} days.</span> : null}
+              {blocked ? <span className="text-sm text-rose-700">Blocked: another {draftTrade ? tradeLabel(draftTrade).toLowerCase() : ""} firm has this area. Move or shrink it, or ask Harry.</span> : null}
+              {taken.length && isAdmin ? <span className="text-sm text-rose-700">Heads up: this overlaps a taken area in the same trade. You can still save it.</span> : null}
+              {tooSmall ? <span className="text-sm text-amber-700">Under 250,000 people.</span> : null}
+              {!isAdmin && form.status === "reserved" ? <span className="text-xs text-zinc-600">You can hold an area for up to {STAFF_RESERVE_DAYS} days.</span> : null}
             </div>
           </form>
         </Card>
       ) : null}
 
-      {note ? <p className={`text-sm ${note.ok ? "text-emerald-300" : "text-rose-300"}`}>{note.text}</p> : null}
+      {note ? <p className={`text-sm ${note.ok ? "text-emerald-700" : "text-rose-700"}`}>{note.text}</p> : null}
 
       <Card>
         <SectionTitle>{filter === "all" ? "All territories" : `${tradeLabel(filter)} territories`} ({shown.length})</SectionTitle>
-        {shown.length === 0 ? <p className="text-sm text-zinc-400">None saved yet.</p> : null}
-        <ul className="divide-y divide-white/5">
+        {shown.length === 0 ? <p className="text-sm text-zinc-600">None saved yet.</p> : null}
+        <ul className="divide-y divide-zinc-200">
           {shown.map((a) => {
             const pop = counted.get(a.id);
             const lapsed = isLapsed(a, today);
@@ -746,7 +746,7 @@ export function TerritoriesBoard({
             return (
               <li key={a.id} className="flex flex-wrap items-start justify-between gap-3 py-3">
                 <div className="min-w-0">
-                  <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-white">
+                  <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-zinc-900">
                     <button type="button" onClick={() => { flyTo(a.circles, a.polygons); el.current?.scrollIntoView({ behavior: "smooth", block: "center" }); }} className="text-left hover:underline">{a.client_name}</button>
                     <Badge>{tradeLabel(a.trade)}</Badge>
                     {a.unconfirmed ? <Badge tone="info">Old map, not confirmed</Badge> : <Badge tone={tone[a.status]}>{lapsed ? "Reservation lapsed" : STATUSES.find((s) => s.key === a.status)!.label}{a.status === "reserved" && a.reserved_until && !lapsed ? ` until ${a.reserved_until}` : ""}</Badge>}
@@ -754,11 +754,11 @@ export function TerritoriesBoard({
                     {small ? <Badge tone="warn">Under 250,000</Badge> : null}
                     {hits.length ? <Badge tone="bad">Overlaps {hits.map((h) => h.area.client_name).join(", ")}</Badge> : null}
                   </p>
-                  <p className="mt-1 text-xs text-zinc-400">
+                  <p className="mt-1 text-xs text-zinc-600">
                     {parts.join(" + ")}
-                    {pop ? <span className="text-zinc-200"> · {people(pop.total)} people in total</span> : null}
+                    {pop ? <span className="text-zinc-800"> · {people(pop.total)} people in total</span> : null}
                   </p>
-                  {a.notes ? <p className="mt-1 text-xs text-zinc-500">{a.notes}</p> : null}
+                  {a.notes ? <p className="mt-1 text-xs text-zinc-600">{a.notes}</p> : null}
                 </div>
                 {isAdmin ? (
                   <div className="flex gap-2">
@@ -770,7 +770,7 @@ export function TerritoriesBoard({
             );
           })}
         </ul>
-        <p className="mt-3 text-xs text-zinc-500">
+        <p className="mt-3 text-xs text-zinc-600">
           Population: Census 2021 (England, Wales, Northern Ireland) and Census 2022 (Scotland), counted by neighbourhood of about 300 people. Census-day figures, so today is a few per cent higher.
         </p>
       </Card>

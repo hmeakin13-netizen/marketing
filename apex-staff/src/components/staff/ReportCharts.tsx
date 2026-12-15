@@ -61,8 +61,8 @@ function Axes({ days, max, ticks = 4, unit = "" }: { days: DayPoint[]; max: numb
     <g>
       {Array.from({ length: ticks + 1 }, (_, k) => (max / ticks) * k).map((v) => (
         <g key={v}>
-          <line x1={PAD.l} x2={W - PAD.r} y1={y(v)} y2={y(v)} stroke="#ffffff" strokeOpacity={0.07} />
-          <text x={PAD.l - 8} y={y(v) + 4} textAnchor="end" fontSize="11" fill="#a1a1aa">
+          <line x1={PAD.l} x2={W - PAD.r} y1={y(v)} y2={y(v)} stroke="#000000" strokeOpacity={0.1} />
+          <text x={PAD.l - 8} y={y(v) + 4} textAnchor="end" fontSize="11" fill="#52525b">
             {Math.round(v)}
             {unit}
           </text>
@@ -70,7 +70,7 @@ function Axes({ days, max, ticks = 4, unit = "" }: { days: DayPoint[]; max: numb
       ))}
       {days.map((d, i) =>
         n <= 8 || i % 2 === 0 || i === n - 1 ? (
-          <text key={d.date} x={scaleX(i, n)} y={H - 8} textAnchor="middle" fontSize="11" fill="#a1a1aa">
+          <text key={d.date} x={scaleX(i, n)} y={H - 8} textAnchor="middle" fontSize="11" fill="#52525b">
             {d.label}
           </text>
         ) : null
@@ -99,7 +99,7 @@ export function ActivityChart({ days, keys, title }: { days: DayPoint[]; keys: K
               type="button"
               onClick={() => setOff((p) => { const nx = new Set(p); if (on) nx.add(s.key); else nx.delete(s.key); return nx; })}
               aria-pressed={on}
-              className={`flex items-center gap-2 rounded-full border px-3 py-1 text-xs transition ${on ? "border-white/20 text-zinc-100" : "border-white/10 text-zinc-500"}`}
+              className={`flex items-center gap-2 rounded-full border px-3 py-1 text-xs transition ${on ? "border-zinc-300 text-zinc-900" : "border-zinc-200 text-zinc-600"}`}
             >
               <span className="inline-block h-2 w-5 rounded-full" style={{ background: s.color, opacity: on ? 1 : 0.3 }} />
               {s.label}
@@ -116,17 +116,17 @@ export function ActivityChart({ days, keys, title }: { days: DayPoint[]; keys: K
         )}
         {active.map((s) =>
           days.map((d, i) =>
-            d[s.key] === null ? null : <circle key={`${s.key}${i}`} cx={scaleX(i, n)} cy={y(Number(d[s.key]))} r={hover === i ? 5 : 4} fill={s.color} stroke="#18181b" strokeWidth={2} />
+            d[s.key] === null ? null : <circle key={`${s.key}${i}`} cx={scaleX(i, n)} cy={y(Number(d[s.key]))} r={hover === i ? 5 : 4} fill={s.color} stroke="#ffffff" strokeWidth={2} />
           )
         )}
-        {hover !== null ? <line x1={scaleX(hover, n)} x2={scaleX(hover, n)} y1={PAD.t} y2={H - PAD.b} stroke="#fff" strokeOpacity={0.25} /> : null}
+        {hover !== null ? <line x1={scaleX(hover, n)} x2={scaleX(hover, n)} y1={PAD.t} y2={H - PAD.b} stroke="#000" strokeOpacity={0.25} /> : null}
         {days.map((d, i) => (
           <rect key={d.date} x={scaleX(i, n) - (W - PAD.l - PAD.r) / (n - 1) / 2} y={PAD.t} width={(W - PAD.l - PAD.r) / (n - 1)} height={H - PAD.t - PAD.b} fill="transparent" onMouseEnter={() => setHover(i)} onTouchStart={() => setHover(i)} />
         ))}
       </svg>
       {hover !== null ? (
-        <div className="mt-1 rounded-lg border border-white/10 bg-zinc-900 px-3 py-2 text-xs text-zinc-200">
-          <p className="mb-1 font-medium text-white">{days[hover].label}</p>
+        <div className="mt-1 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs text-zinc-800">
+          <p className="mb-1 font-medium text-zinc-900">{days[hover].label}</p>
           <div className="grid grid-cols-2 gap-x-4 gap-y-0.5 sm:grid-cols-3">
             {shown.map((s) => (
               <span key={s.key} className="flex items-center gap-1.5">
@@ -137,7 +137,7 @@ export function ActivityChart({ days, keys, title }: { days: DayPoint[]; keys: K
           </div>
         </div>
       ) : (
-        <p className="mt-1 text-xs text-zinc-500">Hover a day to compare. Tap a name above to hide or show a line.</p>
+        <p className="mt-1 text-xs text-zinc-600">Hover a day to compare. Tap a name above to hide or show a line.</p>
       )}
     </div>
   );
@@ -152,21 +152,21 @@ export function RateChart({ days, target = 70 }: { days: DayPoint[]; target?: nu
     <div>
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label="Show rate by day" onMouseLeave={() => setHover(null)}>
         <Axes days={days} max={100} unit="%" />
-        <line x1={PAD.l} x2={W - PAD.r} y1={y(target)} y2={y(target)} stroke="#fff" strokeOpacity={0.4} strokeDasharray="5 5" />
-        <text x={W - PAD.r} y={y(target) - 6} textAnchor="end" fontSize="11" fill="#d4d4d8">
+        <line x1={PAD.l} x2={W - PAD.r} y1={y(target)} y2={y(target)} stroke="#000" strokeOpacity={0.4} strokeDasharray="5 5" />
+        <text x={W - PAD.r} y={y(target) - 6} textAnchor="end" fontSize="11" fill="#3f3f46">
           target {target}%
         </text>
         {runs(days.map((d) => d.showRate)).map((run, k) => (
           <polyline key={k} fill="none" stroke={color} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" points={run.map((p) => `${scaleX(p.i, n)},${y(p.v)}`).join(" ")} />
         ))}
         {days.map((d, i) =>
-          d.showRate === null ? null : <circle key={d.date} cx={scaleX(i, n)} cy={y(d.showRate)} r={hover === i ? 5 : 4} fill={d.showRate >= target ? color : "#18181b"} stroke={color} strokeWidth={2} />
+          d.showRate === null ? null : <circle key={d.date} cx={scaleX(i, n)} cy={y(d.showRate)} r={hover === i ? 5 : 4} fill={d.showRate >= target ? color : "#ffffff"} stroke={color} strokeWidth={2} />
         )}
         {days.map((d, i) => (
           <rect key={`h${d.date}`} x={scaleX(i, n) - (W - PAD.l - PAD.r) / (n - 1) / 2} y={PAD.t} width={(W - PAD.l - PAD.r) / (n - 1)} height={H - PAD.t - PAD.b} fill="transparent" onMouseEnter={() => setHover(i)} onTouchStart={() => setHover(i)} />
         ))}
       </svg>
-      <p className="mt-1 text-xs text-zinc-500">
+      <p className="mt-1 text-xs text-zinc-600">
         {hover !== null
           ? `${days[hover].label}: ${days[hover].showRate === null ? "no calls logged" : `${Math.round(days[hover].showRate!)}% showed (${days[hover].showed} of ${days[hover].showed + days[hover].noShow})`}`
           : "Filled dots beat the target. Hover a day for the numbers."}
@@ -197,7 +197,7 @@ export function PerHourChart({ days }: { days: DayPoint[] }) {
           <rect key={`h${d.date}`} x={PAD.l + slot * i} y={PAD.t} width={slot} height={H - PAD.t - PAD.b} fill="transparent" onMouseEnter={() => setHover(i)} onTouchStart={() => setHover(i)} />
         ))}
       </svg>
-      <p className="mt-1 text-xs text-zinc-500">
+      <p className="mt-1 text-xs text-zinc-600">
         {hover !== null
           ? `${days[hover].label}: ${days[hover].dialsPerHour === null ? "no report" : `${days[hover].dialsPerHour!.toFixed(1)} dials an hour`}`
           : "Dials per hour worked. Your best day is the solid bar."}

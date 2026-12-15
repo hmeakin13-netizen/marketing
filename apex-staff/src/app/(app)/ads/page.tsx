@@ -20,24 +20,24 @@ function TrialControls({ t, canEdit }: { t: TrialProgress; canEdit: boolean }) {
     <form action={setTrialQualified}>
       <input type="hidden" name="client_name" value={t.client_name} />
       <input type="hidden" name="step" value={by} />
-      <button aria-label={label} disabled={by < 0 && t.qualified === 0} className="h-9 w-9 rounded-full border border-white/15 text-lg font-semibold text-zinc-200 hover:bg-white/5 disabled:opacity-40">
+      <button aria-label={label} disabled={by < 0 && t.qualified === 0} className="h-9 w-9 rounded-full border border-zinc-300 text-lg font-semibold text-zinc-800 hover:bg-zinc-100 disabled:opacity-40">
         {by > 0 ? "+" : "−"}
       </button>
     </form>
   );
   return (
-    <div className="mt-4 flex flex-wrap items-center gap-3 text-sm text-zinc-300">
+    <div className="mt-4 flex flex-wrap items-center gap-3 text-sm text-zinc-700">
       <span>{t.leads} lead{t.leads === 1 ? "" : "s"} from Meta, junk included. Real leads:</span>
       {canEdit ? (
         <>
           {step(-1, "One fewer real lead")}
-          <span className="text-lg font-semibold tabular-nums text-white">{t.qualified}</span>
+          <span className="text-lg font-semibold tabular-nums text-zinc-900">{t.qualified}</span>
           {step(1, "One more real lead")}
         </>
       ) : (
-        <span className="font-semibold text-white">{t.qualified} (Harry sets this)</span>
+        <span className="font-semibold text-zinc-900">{t.qualified} (Harry sets this)</span>
       )}
-      {t.qualified > t.leads ? <span className="text-amber-300">More real leads than Meta has recorded: check one of them.</span> : null}
+      {t.qualified > t.leads ? <span className="text-amber-700">More real leads than Meta has recorded: check one of them.</span> : null}
     </div>
   );
 }
@@ -46,42 +46,42 @@ function TrialControls({ t, canEdit }: { t: TrialProgress; canEdit: boolean }) {
 function AppointmentList({ p, rows }: { p: AppointmentProgress; rows: ClientAppointment[] }) {
   return (
     <details className="mt-4">
-      <summary className="cursor-pointer text-sm font-medium text-emerald-400 hover:text-emerald-300">Appointments ({rows.length}): log one or record how it went</summary>
+      <summary className="cursor-pointer text-sm font-medium text-emerald-700 hover:text-emerald-800">Appointments ({rows.length}): log one or record how it went</summary>
       {rows.length ? (
-        <ul className="mt-3 divide-y divide-white/5 border-t border-white/5">
+        <ul className="mt-3 divide-y divide-zinc-200 border-t border-zinc-200">
           {rows.slice(0, 12).map((r) => (
             <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
-              <span className={r.status === "cancelled" ? "text-zinc-500 line-through" : "text-zinc-200"}>
-                <span className="font-medium text-white">{fmtDateTime(r.visit_at)}</span>
+              <span className={r.status === "cancelled" ? "text-zinc-600 line-through" : "text-zinc-800"}>
+                <span className="font-medium text-zinc-900">{fmtDateTime(r.visit_at)}</span>
                 {r.homeowner ? ` · ${r.homeowner}` : ""}
                 {r.job ? ` · ${r.job}` : ""}
-                {r.outcome === "won" ? <span className="ml-2 font-medium text-emerald-300">Won{r.job_value ? ` ${gbp(Number(r.job_value), 0)}` : ""}</span> : null}
-                {r.outcome === "lost" ? <span className="ml-2 text-zinc-500">Not won</span> : null}
+                {r.outcome === "won" ? <span className="ml-2 font-medium text-emerald-700">Won{r.job_value ? ` ${gbp(Number(r.job_value), 0)}` : ""}</span> : null}
+                {r.outcome === "lost" ? <span className="ml-2 text-zinc-600">Not won</span> : null}
               </span>
               <form action={setAppointmentStatus} className="flex flex-wrap items-center gap-2">
                 <input type="hidden" name="id" value={r.id} />
-                <select name="status" defaultValue={r.status} aria-label="How it went" className={`${inputCls} !w-auto !py-1 [&>option]:bg-zinc-900`}>
+                <select name="status" defaultValue={r.status} aria-label="How it went" className={`${inputCls} !w-auto !py-1`}>
                   {Object.entries(APPOINTMENT_STATUS).map(([k, label]) => (
                     <option key={k} value={k}>{label}</option>
                   ))}
                 </select>
-                <select name="outcome" defaultValue={r.outcome ?? ""} aria-label="Did they win the job" className={`${inputCls} !w-auto !py-1 [&>option]:bg-zinc-900`}>
+                <select name="outcome" defaultValue={r.outcome ?? ""} aria-label="Did they win the job" className={`${inputCls} !w-auto !py-1`}>
                   <option value="">Result not known</option>
                   <option value="won">Won the job</option>
                   <option value="lost">Not won</option>
                 </select>
                 <input name="job_value" inputMode="decimal" defaultValue={r.job_value ?? ""} placeholder="£ if won" aria-label="Job value" className={`${inputCls} !w-24 !py-1`} />
-                <button className="rounded-full border border-white/15 px-3 py-1 text-xs font-medium text-zinc-200 hover:bg-white/5">Save</button>
+                <button className="rounded-full border border-zinc-300 px-3 py-1 text-xs font-medium text-zinc-800 hover:bg-zinc-100">Save</button>
               </form>
             </li>
           ))}
         </ul>
       ) : (
-        <p className="mt-3 text-sm text-zinc-400">No appointments logged yet.</p>
+        <p className="mt-3 text-sm text-zinc-600">No appointments logged yet.</p>
       )}
 
       <details className="mt-4">
-        <summary className="inline-block cursor-pointer rounded-full border border-white/15 px-4 py-2 text-sm font-medium text-zinc-200 hover:bg-white/5">+ Add an appointment</summary>
+        <summary className="inline-block cursor-pointer rounded-full border border-zinc-300 px-4 py-2 text-sm font-medium text-zinc-800 hover:bg-zinc-100">+ Add an appointment</summary>
         <form action={addClientAppointment} className="mt-3 grid gap-3 sm:grid-cols-4">
           <input type="hidden" name="client_name" value={p.client_name} />
           <Field label="Visit date *">
@@ -108,32 +108,32 @@ function AppointmentList({ p, rows }: { p: AppointmentProgress; rows: ClientAppo
   );
 }
 
-const LIGHT: Record<Light, string> = { red: "bg-rose-500", amber: "bg-amber-400", green: "bg-emerald-400", grey: "bg-zinc-600" };
+const LIGHT: Record<Light, string> = { red: "bg-rose-500", amber: "bg-amber-400", green: "bg-emerald-400", grey: "bg-zinc-400" };
 const CHIP: Record<Light, "bad" | "warn" | "good" | "default"> = { red: "bad", amber: "warn", green: "good", grey: "default" };
-const TONE = { bad: "text-rose-300", warn: "text-amber-300", good: "text-emerald-300" } as const;
+const TONE = { bad: "text-rose-700", warn: "text-amber-700", good: "text-emerald-700" } as const;
 
 /** Every client gets the same card: a light, a plain chip and four numbers. No progress lines, no decimals. */
 function OverviewCard({ card, children }: { card: ClientCard; children?: React.ReactNode }) {
   return (
-    <Card className={card.light === "red" ? "border-rose-500/50" : card.light === "amber" ? "border-amber-500/40" : ""}>
+    <Card className={card.light === "red" ? "border-rose-300" : card.light === "amber" ? "border-amber-300" : ""}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <span className={`h-3 w-3 rounded-full ${LIGHT[card.light]}`} />
-          <h2 className="text-lg font-semibold text-white">{card.name}{card.kind === "own" ? " (own ads)" : ""}</h2>
+          <h2 className="text-lg font-semibold text-zinc-900">{card.name}{card.kind === "own" ? " (own ads)" : ""}</h2>
         </div>
         <Badge tone={CHIP[card.light]}>{card.chip}</Badge>
       </div>
       <dl className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
         {card.tiles.map((t) => (
           <div key={t.label}>
-            <dt className="text-xs uppercase tracking-wider text-zinc-500">{t.label}</dt>
-            <dd className={`mt-1 text-2xl font-semibold tabular-nums ${t.tone ? TONE[t.tone] : "text-white"}`}>{t.value}</dd>
+            <dt className="text-xs uppercase tracking-wider text-zinc-600">{t.label}</dt>
+            <dd className={`mt-1 text-2xl font-semibold tabular-nums ${t.tone ? TONE[t.tone] : "text-zinc-900"}`}>{t.value}</dd>
           </div>
         ))}
       </dl>
       {card.advice ? (
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-white/5 px-3 py-2">
-          <p className="text-sm text-zinc-100">{card.advice}</p>
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-zinc-50 px-3 py-2">
+          <p className="text-sm text-zinc-900">{card.advice}</p>
           {card.kind === "leads" || card.kind === "own" ? (
             <Link href={`/ads/tracker?client=${encodeURIComponent(card.name)}`} className={`${btnPrimary} whitespace-nowrap`}>See which ad to change</Link>
           ) : null}
@@ -142,8 +142,8 @@ function OverviewCard({ card, children }: { card: ClientCard; children?: React.R
       {children}
       {card.checks.length ? (
         <details className="mt-3 text-sm">
-          <summary className="cursor-pointer text-zinc-400 hover:text-zinc-200">{card.checks.length} thing{card.checks.length === 1 ? "" : "s"} to check</summary>
-          <ul className="mt-2 space-y-1 text-zinc-300">
+          <summary className="cursor-pointer text-zinc-600 hover:text-zinc-900">{card.checks.length} thing{card.checks.length === 1 ? "" : "s"} to check</summary>
+          <ul className="mt-2 space-y-1 text-zinc-700">
             {card.checks.map((t, i) => (
               <li key={i}>{t}</li>
             ))}
@@ -171,13 +171,13 @@ export default async function AdsPage({ searchParams }: { searchParams: { ok?: s
       <PageHeader title="Ads" subtitle={updated ? `Updated ${updated}. Behind clients first.` : "Client ad accounts."} />
       <Notice ok={searchParams.ok} error={searchParams.error} />
       {ageHours != null && ageHours > 3 ? (
-        <p className="mb-4 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">These numbers are more than 3 hours old. The hourly job may have stopped.</p>
+        <p className="mb-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-800">These numbers are more than 3 hours old. The hourly job may have stopped.</p>
       ) : null}
-      <p className="mb-5 text-lg font-semibold text-white">
-        <span className={behind ? "text-rose-300" : "text-emerald-300"}>{behind} behind</span>
-        <span className="text-zinc-500"> · </span>
-        <span className="text-emerald-300">{onTrack} on track</span>
-        {notLive ? <span className="text-zinc-500"> · {notLive} not live yet</span> : null}
+      <p className="mb-5 text-lg font-semibold text-zinc-900">
+        <span className={behind ? "text-rose-700" : "text-emerald-700"}>{behind} behind</span>
+        <span className="text-zinc-600"> · </span>
+        <span className="text-emerald-700">{onTrack} on track</span>
+        {notLive ? <span className="text-zinc-600"> · {notLive} not live yet</span> : null}
       </p>
       <div className="space-y-4">
         {cards.map((card) => {
@@ -194,7 +194,7 @@ export default async function AdsPage({ searchParams }: { searchParams: { ok?: s
       {(latest?.payload.warnings ?? []).length > 0 ? (
         <div className="mt-5 space-y-1">
           {latest!.payload.warnings.map((w, i) => (
-            <p key={i} className="text-sm text-amber-300">{w}</p>
+            <p key={i} className="text-sm text-amber-700">{w}</p>
           ))}
         </div>
       ) : null}

@@ -34,12 +34,12 @@ export default async function DealsPage({
   const rest = open.filter((c) => !isLate(c)).sort(byDue);
   // One line per deal: who, how much, when. Everything else opens on a tap.
   const owedRow = (c: CloseRow, overdue: boolean) => (
-    <Card key={c.id} className={`p-4 ${overdue ? "border-rose-500/50 bg-rose-500/5" : ""}`}>
+    <Card key={c.id} className={`p-4 ${overdue ? "border-rose-300 bg-rose-50" : ""}`}>
       <details>
         <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-2">
-          <span className="font-semibold text-white">{c.calls?.lead_name ?? "Deal"}</span>
+          <span className="font-semibold text-zinc-900">{c.calls?.lead_name ?? "Deal"}</span>
           <span className="flex flex-wrap items-center gap-2">
-            <span className={`text-lg font-semibold tabular-nums ${overdue ? "text-rose-400" : "text-white"}`}>{money(owed(c))}</span>
+            <span className={`text-lg font-semibold tabular-nums ${overdue ? "text-rose-600" : "text-zinc-900"}`}>{money(owed(c))}</span>
             {c.next_payment_due ? (
               <Badge tone={overdue ? "bad" : "default"}>{overdue ? "Overdue since " : "Due "}{fmtDate(c.next_payment_due)}</Badge>
             ) : (
@@ -70,21 +70,21 @@ export default async function DealsPage({
         <Stat label="Due in 7 days" value={money(owing.dueThisWeek)} tone="warn" />
       </div>
 
-      {open.length === 0 ? <p className="mb-8 text-sm text-zinc-500">Nothing outstanding.</p> : null}
+      {open.length === 0 ? <p className="mb-8 text-sm text-zinc-600">Nothing outstanding.</p> : null}
       {late.length ? <SectionTitle>Overdue ({late.length})</SectionTitle> : null}
       <div className="mb-8 space-y-2">{late.map((c) => owedRow(c, true))}</div>
       {rest.length ? <SectionTitle>Owed, not due yet ({rest.length})</SectionTitle> : null}
       <div className="mb-8 space-y-2">{rest.map((c) => owedRow(c, false))}</div>
 
       <details>
-        <summary className="cursor-pointer text-sm font-semibold text-emerald-400">Paid in full ({paid.length})</summary>
+        <summary className="cursor-pointer text-sm font-semibold text-emerald-700">Paid in full ({paid.length})</summary>
         <div className="mt-3 space-y-2">
           {paid.slice(0, 30).map((c) => (
             <Card key={c.id} className="p-4">
               <details>
                 <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-2">
-                  <span className="font-semibold text-white">{c.calls?.lead_name ?? "Deal"}</span>
-                  <span className="flex items-center gap-2 text-sm tabular-nums text-zinc-300">
+                  <span className="font-semibold text-zinc-900">{c.calls?.lead_name ?? "Deal"}</span>
+                  <span className="flex items-center gap-2 text-sm tabular-nums text-zinc-700">
                     {money(Number(c.deal_value))} <Badge tone="good">Paid</Badge>
                   </span>
                 </summary>
@@ -106,22 +106,22 @@ function CommissionStatus({ c }: { c: CloseRow }) {
   const signed = !!c.contract_signed_at;
   if (payableOn) {
     return (
-      <p className="mt-1 text-xs text-emerald-400">
+      <p className="mt-1 text-xs text-emerald-700">
         ✓ Fully paid and contract signed — commission was released on {fmtDate(`${payableOn}T12:00:00Z`)} (see Invoices).
       </p>
     );
   }
   const waiting = [left > 0.001 ? `the remaining ${money(left)}` : "", !signed ? "the contract to be marked signed" : ""].filter(Boolean);
-  return <p className="mt-1 text-xs text-amber-300">Commission on hold — waiting for {waiting.join(" and ")}.</p>;
+  return <p className="mt-1 text-xs text-amber-700">Commission on hold — waiting for {waiting.join(" and ")}.</p>;
 }
 
 function DealDetail({ c, staff }: { c: CloseRow; staff: StaffRow[] }) {
   return (
     <div className="mt-3">
-      <p className="text-sm text-zinc-300">
-        <span className="font-semibold text-emerald-400">{money(paidTotal(c))}</span> paid of {money(Number(c.deal_value))}
+      <p className="text-sm text-zinc-700">
+        <span className="font-semibold text-emerald-700">{money(paidTotal(c))}</span> paid of {money(Number(c.deal_value))}
       </p>
-      <p className="mt-1 text-xs text-zinc-400">
+      <p className="mt-1 text-xs text-zinc-600">
         Closer: {nameOf(staff, c.closer_id)} · Setter: {nameOf(staff, c.setter_id)} · {PAYMENT_TYPE_LABEL[c.payment_type]} · closed {fmtDate(c.closed_at)}
         {c.calls?.source ? ` · ${c.calls.source}` : ""}
       </p>
@@ -144,7 +144,7 @@ function DealActions({
   return (
     <div className="mt-3 space-y-2">
       {!c.contract_signed_at && canEdit ? (
-        <form action={markContractSigned} className="flex flex-wrap items-end gap-3 rounded-xl border border-amber-500/30 bg-amber-500/5 p-3">
+        <form action={markContractSigned} className="flex flex-wrap items-end gap-3 rounded-xl border border-amber-300 bg-amber-50 p-3">
           <input type="hidden" name="close_id" value={c.id} />
           <Field label="Contract signed on">
             <input name="signed_on" type="date" defaultValue={todayIso()} className={inputCls} />
@@ -153,8 +153,8 @@ function DealActions({
         </form>
       ) : null}
       {!hidePay && canEdit ? (
-        <details className="rounded-xl border border-white/10 p-3">
-          <summary className="cursor-pointer text-sm font-medium text-emerald-400">＋ Record a payment</summary>
+        <details className="rounded-xl border border-zinc-200 p-3">
+          <summary className="cursor-pointer text-sm font-medium text-emerald-700">＋ Record a payment</summary>
           <form action={addPayment} className="mt-3 grid gap-3 sm:grid-cols-4">
             <input type="hidden" name="close_id" value={c.id} />
             <Field label="Amount received (£)">
@@ -173,23 +173,23 @@ function DealActions({
         </details>
       ) : null}
 
-      <details className="rounded-xl border border-white/10 p-3">
-        <summary className="cursor-pointer text-sm font-medium text-zinc-300">Payments & edit</summary>
+      <details className="rounded-xl border border-zinc-200 p-3">
+        <summary className="cursor-pointer text-sm font-medium text-zinc-700">Payments & edit</summary>
         <ul className="mt-3 space-y-1 text-sm">
-          {c.payments.length === 0 ? <li className="text-zinc-500">No payments yet.</li> : null}
+          {c.payments.length === 0 ? <li className="text-zinc-600">No payments yet.</li> : null}
           {c.payments
             .slice()
             .sort((a, b) => a.paid_at.localeCompare(b.paid_at))
             .map((p) => (
               <li key={p.id} className="flex items-center justify-between gap-3">
-                <span className="text-zinc-300">
+                <span className="text-zinc-700">
                   {money(Number(p.amount))} · {fmtDate(p.paid_at)}
                   {p.note ? ` · ${p.note}` : ""}
                 </span>
                 {manager ? (
                   <form action={deletePayment}>
                     <input type="hidden" name="payment_id" value={p.id} />
-                    <button className="text-xs text-rose-400 hover:text-rose-300">remove</button>
+                    <button className="text-xs text-rose-600 hover:text-rose-800">remove</button>
                   </form>
                 ) : null}
               </li>
@@ -216,7 +216,7 @@ function DealActions({
             </Field>
             <div className="sm:col-span-4">
               <SubmitButton>Save changes</SubmitButton>
-              <span className="ml-3 text-xs text-zinc-500">Every edit is recorded in the audit trail.</span>
+              <span className="ml-3 text-xs text-zinc-600">Every edit is recorded in the audit trail.</span>
             </div>
           </form>
         ) : null}

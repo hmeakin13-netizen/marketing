@@ -50,34 +50,34 @@ function PostCard({ p, actions }: { p: Post; actions: ("approved" | "ready" | "p
         <Badge>{p.format}</Badge>
         {p.pillar ? <Badge tone="info">{PILLAR[p.pillar] ?? p.pillar}</Badge> : null}
         {p.ai_label ? <Badge tone="warn">AI visual: add the AI label</Badge> : null}
-        <span className="text-xs text-zinc-500">{p.platform} · {day(p.planned_for)}</span>
-        {p.written_by ? <span className="ml-auto text-xs text-zinc-600">by {p.written_by}</span> : null}
+        <span className="text-xs text-zinc-600">{p.platform} · {day(p.planned_for)}</span>
+        {p.written_by ? <span className="ml-auto text-xs text-zinc-500">by {p.written_by}</span> : null}
       </div>
-      <p className="text-sm font-medium text-white">{p.topic}</p>
-      {p.hook ? <p className="mt-2 text-sm text-emerald-300">Hook: {p.hook}</p> : null}
-      {p.caption ? <pre className="mt-2 whitespace-pre-wrap rounded-lg bg-black/30 p-3 text-sm text-zinc-200">{p.caption}</pre> : null}
-      {p.hashtags ? <p className="mt-2 text-xs text-sky-300">{p.hashtags}</p> : null}
+      <p className="text-sm font-medium text-zinc-900">{p.topic}</p>
+      {p.hook ? <p className="mt-2 text-sm text-emerald-700">Hook: {p.hook}</p> : null}
+      {p.caption ? <pre className="mt-2 whitespace-pre-wrap rounded-lg bg-zinc-100 p-3 text-sm text-zinc-800">{p.caption}</pre> : null}
+      {p.hashtags ? <p className="mt-2 text-xs text-sky-700">{p.hashtags}</p> : null}
       {p.script ? (
         <details className="mt-2">
-          <summary className="cursor-pointer text-xs text-zinc-400">Reel script</summary>
-          <pre className="mt-1 whitespace-pre-wrap text-xs text-zinc-300">{p.script}</pre>
+          <summary className="cursor-pointer text-xs text-zinc-600">Reel script</summary>
+          <pre className="mt-1 whitespace-pre-wrap text-xs text-zinc-700">{p.script}</pre>
         </details>
       ) : null}
       {p.image_url ? (
         <div className="mt-2 flex flex-wrap gap-2">
           {p.image_url.split("\n").map((u) => u.trim()).filter(Boolean).map((u) => (
             // eslint-disable-next-line @next/next/no-img-element
-            <img key={u} src={u} alt={p.topic} className={`rounded-lg border border-white/10 ${p.format === "story" ? "max-h-96" : p.format === "carousel" ? "max-h-48" : "max-h-72"}`} />
+            <img key={u} src={u} alt={p.topic} className={`rounded-lg border border-zinc-200 ${p.format === "story" ? "max-h-96" : p.format === "carousel" ? "max-h-48" : "max-h-72"}`} />
           ))}
         </div>
       ) : null}
-      {p.video_url ? <video src={p.video_url} controls playsInline className="mt-2 max-h-80 rounded-lg border border-white/10" /> : null}
-      {p.video_prompt && !p.video_url ? <p className="mt-1 text-xs text-zinc-500">Video brief (waiting to be generated): {p.video_prompt}</p> : null}
-      {p.visual_brief ? <p className="mt-2 text-xs text-zinc-400">What to film or show: {p.visual_brief}</p> : null}
-      {p.image_prompt && !p.image_url ? <p className="mt-1 text-xs text-zinc-500">Image brief (waiting to be generated): {p.image_prompt}</p> : null}
-      {p.evidence ? <p className="mt-1 text-xs text-zinc-600">Based on: {p.evidence}</p> : null}
-      {p.note ? <p className="mt-1 text-xs text-amber-300">{p.note}</p> : null}
-      {p.metrics ? <p className="mt-1 text-xs text-zinc-400">Result: {p.metrics}</p> : null}
+      {p.video_url ? <video src={p.video_url} controls playsInline className="mt-2 max-h-80 rounded-lg border border-zinc-200" /> : null}
+      {p.video_prompt && !p.video_url ? <p className="mt-1 text-xs text-zinc-600">Video brief (waiting to be generated): {p.video_prompt}</p> : null}
+      {p.visual_brief ? <p className="mt-2 text-xs text-zinc-600">What to film or show: {p.visual_brief}</p> : null}
+      {p.image_prompt && !p.image_url ? <p className="mt-1 text-xs text-zinc-600">Image brief (waiting to be generated): {p.image_prompt}</p> : null}
+      {p.evidence ? <p className="mt-1 text-xs text-zinc-500">Based on: {p.evidence}</p> : null}
+      {p.note ? <p className="mt-1 text-xs text-amber-700">{p.note}</p> : null}
+      {p.metrics ? <p className="mt-1 text-xs text-zinc-600">Result: {p.metrics}</p> : null}
       <div className="mt-3 flex flex-wrap gap-2">
         {actions.map((a) => (
           <form key={a} action={setPostStatus}>
@@ -148,7 +148,7 @@ export default async function MarketingPage({ searchParams }: { searchParams: { 
 
       <SectionTitle>Waiting for your approval</SectionTitle>
       {drafted.length === 0 ? (
-        <Card><p className="text-sm text-zinc-500">Nothing waiting.</p></Card>
+        <Card><p className="text-sm text-zinc-600">Nothing waiting.</p></Card>
       ) : (
         <div className="grid gap-4 lg:grid-cols-2">
           {drafted.map((p) => <PostCard key={p.id} p={p} actions={["approved", "skipped"]} />)}
@@ -175,7 +175,7 @@ export default async function MarketingPage({ searchParams }: { searchParams: { 
 
       <Card className="mt-6">
         <details>
-          <summary className="cursor-pointer text-sm font-semibold text-emerald-400">＋ Add your own idea</summary>
+          <summary className="cursor-pointer text-sm font-semibold text-emerald-700">＋ Add your own idea</summary>
         <form action={addIdea} className="mt-4 grid gap-3 sm:grid-cols-4">
           <div className="sm:col-span-2">
             <Field label="Idea">
@@ -209,12 +209,12 @@ export default async function MarketingPage({ searchParams }: { searchParams: { 
         <>
           <SectionTitle>Posted lately</SectionTitle>
           <Card>
-            <ul className="divide-y divide-white/5">
+            <ul className="divide-y divide-zinc-200">
               {done.map((p) => (
                 <li key={p.id} className="py-2 text-sm">
-                  <span className="text-white">{p.topic}</span>
-                  <span className="ml-2 text-xs text-zinc-500">{p.format} · {day(p.planned_for)}</span>
-                  {p.metrics ? <span className="ml-2 text-xs text-emerald-300">{p.metrics}</span> : null}
+                  <span className="text-zinc-900">{p.topic}</span>
+                  <span className="ml-2 text-xs text-zinc-600">{p.format} · {day(p.planned_for)}</span>
+                  {p.metrics ? <span className="ml-2 text-xs text-emerald-700">{p.metrics}</span> : null}
                 </li>
               ))}
             </ul>

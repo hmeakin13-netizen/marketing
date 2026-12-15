@@ -62,8 +62,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
   if (manager) items.push({ href: "/marketing", label: "Marketing", icon: "✦", group: ADMIN });
 
   return (
-    <div className="min-h-screen bg-zinc-950 text-zinc-100">
-      <div className="pointer-events-none fixed inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(16,185,129,0.08),transparent_55%)]" />
+    <div className="min-h-screen bg-zinc-50 text-zinc-900">
       <StaffNav items={items} name={me.full_name} role={me.role} />
       <main className="relative px-4 py-8 sm:px-8 lg:ml-60">
         <div className="mx-auto max-w-6xl">{children}</div>

@@ -33,11 +33,11 @@ export default async function SalesPage({ searchParams }: { searchParams: { ok?:
               <li key={m.id} className="py-2.5 text-sm">
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge tone={m.result === "moved" ? "good" : m.result === "failed" ? "bad" : "info"}>{m.result}</Badge>
-                  <span className="font-medium text-white">{m.contact_label ?? "Prospect"}</span>
-                  <span className="text-zinc-400">{m.from_stage ?? "?"} → {m.to_stage}</span>
-                  <span className="ml-auto text-xs text-zinc-500">{ago(m.created_at)}</span>
+                  <span className="font-medium text-zinc-900">{m.contact_label ?? "Prospect"}</span>
+                  <span className="text-zinc-600">{m.from_stage ?? "?"} → {m.to_stage}</span>
+                  <span className="ml-auto text-xs text-zinc-600">{ago(m.created_at)}</span>
                 </div>
-                <p className="mt-0.5 text-xs text-zinc-500">{m.reason}</p>
+                <p className="mt-0.5 text-xs text-zinc-600">{m.reason}</p>
               </li>
   );
 
@@ -58,19 +58,19 @@ export default async function SalesPage({ searchParams }: { searchParams: { ok?:
 
       <SectionTitle>Waiting for your approval</SectionTitle>
       {waiting.length === 0 ? (
-        <Card><p className="text-sm text-zinc-500">Nothing waiting. The No-show Matcher and Follow-up Chaser draft new ones three times a day.</p></Card>
+        <Card><p className="text-sm text-zinc-600">Nothing waiting. The No-show Matcher and Follow-up Chaser draft new ones three times a day.</p></Card>
       ) : (
         <div className="grid gap-4 lg:grid-cols-2">
           {waiting.map((d) => (
             <Card key={d.id}>
               <div className="mb-2 flex flex-wrap items-center gap-2">
                 <Badge tone="warn">{KIND[d.kind] ?? d.kind}</Badge>
-                <span className="text-sm font-medium text-white">{d.contact_label ?? "Prospect"}</span>
-                {d.stage ? <span className="text-xs text-zinc-500">in {d.stage}</span> : null}
-                <span className="ml-auto text-xs text-zinc-500">{ago(d.created_at)}</span>
+                <span className="text-sm font-medium text-zinc-900">{d.contact_label ?? "Prospect"}</span>
+                {d.stage ? <span className="text-xs text-zinc-600">in {d.stage}</span> : null}
+                <span className="ml-auto text-xs text-zinc-600">{ago(d.created_at)}</span>
               </div>
-              <pre className="whitespace-pre-wrap rounded-lg bg-black/30 p-3 text-sm text-zinc-200">{d.body}</pre>
-              {d.note ? <p className="mt-2 text-xs text-zinc-500">Why: {d.note}</p> : null}
+              <pre className="whitespace-pre-wrap rounded-lg bg-zinc-100 p-3 text-sm text-zinc-800">{d.body}</pre>
+              {d.note ? <p className="mt-2 text-xs text-zinc-600">Why: {d.note}</p> : null}
               <div className="mt-3 flex flex-wrap gap-2">
                 <form action={setSalesDraft}>
                   <input type="hidden" name="id" value={d.id} />
@@ -91,12 +91,12 @@ export default async function SalesPage({ searchParams }: { searchParams: { ok?:
 
       {approved.length > 0 ? (
         <details className="mt-6">
-          <summary className="cursor-pointer text-sm font-semibold text-emerald-400">Approved, going out on the next run ({approved.length})</summary>
+          <summary className="cursor-pointer text-sm font-semibold text-emerald-700">Approved, going out on the next run ({approved.length})</summary>
           <div className="mt-3 grid gap-3 lg:grid-cols-2">
             {approved.map((d) => (
               <Card key={d.id}>
-                <p className="text-sm font-medium text-white">{d.contact_label ?? "Prospect"} <span className="text-xs text-zinc-500">· {KIND[d.kind] ?? d.kind}</span></p>
-                <p className="mt-1 whitespace-pre-wrap text-xs text-zinc-400">{d.body}</p>
+                <p className="text-sm font-medium text-zinc-900">{d.contact_label ?? "Prospect"} <span className="text-xs text-zinc-600">· {KIND[d.kind] ?? d.kind}</span></p>
+                <p className="mt-1 whitespace-pre-wrap text-xs text-zinc-600">{d.body}</p>
                 <form action={setSalesDraft} className="mt-2">
                   <input type="hidden" name="id" value={d.id} />
                   <input type="hidden" name="status" value="draft" />
@@ -111,14 +111,14 @@ export default async function SalesPage({ searchParams }: { searchParams: { ok?:
       <SectionTitle>Moved in GoHighLevel</SectionTitle>
       <Card>
         {(moves ?? []).length === 0 ? (
-          <p className="text-sm text-zinc-500">None yet.</p>
+          <p className="text-sm text-zinc-600">None yet.</p>
         ) : (
           <>
-            <ul className="divide-y divide-white/5">{(moves ?? []).slice(0, 3).map(moveRow)}</ul>
+            <ul className="divide-y divide-zinc-200">{(moves ?? []).slice(0, 3).map(moveRow)}</ul>
             {(moves ?? []).length > 3 ? (
               <details className="mt-2">
-                <summary className="cursor-pointer text-sm font-medium text-emerald-400">See full history ({(moves ?? []).length})</summary>
-                <ul className="mt-2 divide-y divide-white/5">{(moves ?? []).slice(3).map(moveRow)}</ul>
+                <summary className="cursor-pointer text-sm font-medium text-emerald-700">See full history ({(moves ?? []).length})</summary>
+                <ul className="mt-2 divide-y divide-zinc-200">{(moves ?? []).slice(3).map(moveRow)}</ul>
               </details>
             ) : null}
           </>
@@ -126,14 +126,14 @@ export default async function SalesPage({ searchParams }: { searchParams: { ok?:
       </Card>
       {done.length > 0 ? (
         <details className="mt-6">
-          <summary className="cursor-pointer text-sm font-semibold text-emerald-400">Recently handled ({done.length})</summary>
+          <summary className="cursor-pointer text-sm font-semibold text-emerald-700">Recently handled ({done.length})</summary>
           <Card className="mt-3">
-            <ul className="divide-y divide-white/5">
+            <ul className="divide-y divide-zinc-200">
               {done.map((d) => (
                 <li key={d.id} className="flex flex-wrap items-center gap-2 py-2 text-sm">
                   <Badge tone={d.status === "sent" ? "good" : d.status === "failed" ? "bad" : "default"}>{d.status}</Badge>
-                  <span className="text-white">{d.contact_label ?? "Prospect"}</span>
-                  <span className="text-xs text-zinc-500">{KIND[d.kind] ?? d.kind} · {ago(d.sent_at ?? d.created_at)}</span>
+                  <span className="text-zinc-900">{d.contact_label ?? "Prospect"}</span>
+                  <span className="text-xs text-zinc-600">{KIND[d.kind] ?? d.kind} · {ago(d.sent_at ?? d.created_at)}</span>
                 </li>
               ))}
             </ul>

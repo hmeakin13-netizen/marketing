@@ -27,9 +27,9 @@ interface Col {
 // A rate always shows the count it came from ("25% · 1 of 4"), so a wrong-looking number can be checked on sight.
 const rate = (part: number, whole: number) => (whole > 0 ? `${Math.min(100, Math.round((part / whole) * 100))}% · ${part} of ${whole}` : "–");
 const rateTone = (part: number, whole: number, good: number, ok: number) => {
-  if (whole === 0) return "text-zinc-500";
+  if (whole === 0) return "text-zinc-600";
   const r = (part / whole) * 100;
-  return r >= good ? "text-emerald-400" : r >= ok ? "text-amber-400" : "text-rose-400";
+  return r >= good ? "text-emerald-700" : r >= ok ? "text-amber-700" : "text-rose-600";
 };
 
 const SHOW: Col = {
@@ -57,30 +57,30 @@ function Board({ rows, cols, who, meId }: { rows: Row[]; cols: Col[]; who: strin
   const used = cols.filter((c) => rows.some((r) => !c.empty(r.s)));
   const quiet = rows.filter((r) => cols.every((c) => c.empty(r.s)));
   const active = rows.filter((r) => !quiet.includes(r));
-  if (rows.length === 0) return <Card className="mb-8 text-sm text-zinc-500">No {who.toLowerCase()}s yet.</Card>;
-  if (active.length === 0) return <Card className="mb-8 text-sm text-zinc-500">Nothing logged in this period yet.</Card>;
+  if (rows.length === 0) return <Card className="mb-8 text-sm text-zinc-600">No {who.toLowerCase()}s yet.</Card>;
+  if (active.length === 0) return <Card className="mb-8 text-sm text-zinc-600">Nothing logged in this period yet.</Card>;
   return (
     <Card className="mb-8 overflow-x-auto p-0">
       <table className="w-full min-w-[520px] text-sm">
-        <thead className="text-left text-xs text-zinc-500">
+        <thead className="text-left text-xs text-zinc-600">
           <tr>
             <th className="px-5 py-3 font-medium">#</th>
             <th className="py-3 font-medium">{who}</th>
             {used.map((c, i) => (
               <th key={c.label} className={`py-3 text-right align-top font-medium ${i === used.length - 1 ? "px-5" : "pl-3"}`}>
                 {c.label}
-                {c.how ? <span className="block text-[11px] font-normal text-zinc-500">{c.how}</span> : null}
+                {c.how ? <span className="block text-[11px] font-normal text-zinc-600">{c.how}</span> : null}
               </th>
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-white/5">
+        <tbody className="divide-y divide-zinc-200">
           {active.map(({ p, s }, i) => (
-            <tr key={p.id} className={p.id === meId ? "bg-emerald-500/10" : ""}>
+            <tr key={p.id} className={p.id === meId ? "bg-emerald-50" : ""}>
               <td className="px-5 py-3 text-lg">{medal[i] ?? i + 1}</td>
-              <td className="py-3 font-medium text-white">{p.full_name}</td>
+              <td className="py-3 font-medium text-zinc-900">{p.full_name}</td>
               {used.map((c, k) => (
-                <td key={c.label} className={`py-3 text-right tabular-nums ${k === used.length - 1 ? "px-5" : "pl-3"} ${c.strong ? "font-semibold text-emerald-400" : c.tone ? c.tone(s) : "text-zinc-200"}`}>
+                <td key={c.label} className={`py-3 text-right tabular-nums ${k === used.length - 1 ? "px-5" : "pl-3"} ${c.strong ? "font-semibold text-emerald-700" : c.tone ? c.tone(s) : "text-zinc-800"}`}>
                   {c.empty(s) ? "–" : c.cell(s)}
                 </td>
               ))}
@@ -88,7 +88,7 @@ function Board({ rows, cols, who, meId }: { rows: Row[]; cols: Col[]; who: strin
           ))}
         </tbody>
       </table>
-      {quiet.length ? <p className="border-t border-white/10 px-5 py-3 text-xs text-zinc-500">Nothing logged yet: {quiet.map((r) => r.p.full_name).join(", ")}.</p> : null}
+      {quiet.length ? <p className="border-t border-zinc-200 px-5 py-3 text-xs text-zinc-600">Nothing logged yet: {quiet.map((r) => r.p.full_name).join(", ")}.</p> : null}
     </Card>
   );
 }

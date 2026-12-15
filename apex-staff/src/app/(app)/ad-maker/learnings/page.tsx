@@ -18,9 +18,9 @@ function LessonCard({ l }: { l: Learning }) {
         <Badge tone={CONF[l.confidence]}>{l.confidence} confidence</Badge>
         {l.review_status === "checked" ? <Badge tone="good">fact-checked</Badge> : <Badge tone="warn">awaiting fact check</Badge>}
       </div>
-      <p className="text-sm text-zinc-100">{l.lesson}</p>
-      {l.evidence ? <p className="mt-2 text-xs text-zinc-400">Evidence: {l.evidence}</p> : null}
-      {l.source ? <p className="mt-1 text-xs text-zinc-600">Source: {l.source}</p> : null}
+      <p className="text-sm text-zinc-900">{l.lesson}</p>
+      {l.evidence ? <p className="mt-2 text-xs text-zinc-600">Evidence: {l.evidence}</p> : null}
+      {l.source ? <p className="mt-1 text-xs text-zinc-500">Source: {l.source}</p> : null}
     </Card>
   );
 }
@@ -28,17 +28,17 @@ function LessonCard({ l }: { l: Learning }) {
 function TestRow({ t }: { t: AdTest }) {
   const cpl = t.leads && t.spend ? t.spend / t.leads : null;
   return (
-    <div className="border-t border-white/5 py-3 first:border-t-0">
+    <div className="border-t border-zinc-200 py-3 first:border-t-0">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-sm font-medium text-white">{t.ad_name}</span>
+        <span className="text-sm font-medium text-zinc-900">{t.ad_name}</span>
         <Badge tone={VERDICT[t.verdict]}>{VERDICT_LABEL[t.verdict]}</Badge>
       </div>
-      <p className="mt-1 text-xs text-zinc-400 tabular-nums">
+      <p className="mt-1 text-xs text-zinc-600 tabular-nums">
         {gbp(t.spend)} spent · {t.leads ?? 0} lead{t.leads === 1 ? "" : "s"}
         {cpl ? ` · ${gbp(cpl)} each` : ""}
       </p>
-      {t.idea ? <p className="mt-1 text-xs text-zinc-500">{t.idea}</p> : null}
-      {t.notes ? <p className="mt-1 text-xs text-zinc-500">{t.notes}</p> : null}
+      {t.idea ? <p className="mt-1 text-xs text-zinc-600">{t.idea}</p> : null}
+      {t.notes ? <p className="mt-1 text-xs text-zinc-600">{t.notes}</p> : null}
     </div>
   );
 }
@@ -56,17 +56,17 @@ function ProfileCard({ p, tests }: { p: ClientProfile; tests: AdTest[] }) {
   return (
     <Card>
       <div className="mb-2 flex flex-wrap items-center gap-2">
-        <h3 className="text-lg font-semibold text-white">{p.client_name}</h3>
+        <h3 className="text-lg font-semibold text-zinc-900">{p.client_name}</h3>
         <Badge tone={p.status === "live" ? "good" : p.status === "onboarding" ? "info" : "default"}>{p.status}</Badge>
         <Badge>{TRADE_LABEL[p.trade] ?? p.trade}</Badge>
       </div>
-      {p.summary ? <p className="mb-3 text-sm text-zinc-300">{p.summary}</p> : null}
+      {p.summary ? <p className="mb-3 text-sm text-zinc-700">{p.summary}</p> : null}
       {rows
         .filter(([, v]) => v)
         .map(([k, v]) => (
-          <div key={k} className="border-t border-white/5 py-2 text-sm">
-            <span className="text-zinc-500">{k}: </span>
-            <span className="text-zinc-200">{v}</span>
+          <div key={k} className="border-t border-zinc-200 py-2 text-sm">
+            <span className="text-zinc-600">{k}: </span>
+            <span className="text-zinc-800">{v}</span>
           </div>
         ))}
       {tests.length > 0 ? (
@@ -84,13 +84,13 @@ function ProfileCard({ p, tests }: { p: ClientProfile; tests: AdTest[] }) {
 function TrackedRow({ t }: { t: TrackedAd }) {
   const tone = t.suggested_verdict === "keep" ? "good" : t.suggested_verdict === "kill" ? "bad" : "info";
   return (
-    <div className="border-t border-white/5 py-3 first:border-t-0">
+    <div className="border-t border-zinc-200 py-3 first:border-t-0">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-sm font-medium text-white">{t.ad_name ?? t.ad_id}</span>
+        <span className="text-sm font-medium text-zinc-900">{t.ad_name ?? t.ad_id}</span>
         <Badge tone={tone}>{t.suggested_verdict}</Badge>
         {t.status && t.status !== "ACTIVE" ? <Badge>{t.status.toLowerCase().replace("_", " ")}</Badge> : null}
       </div>
-      <p className="mt-1 text-xs text-zinc-400 tabular-nums">
+      <p className="mt-1 text-xs text-zinc-600 tabular-nums">
         {gbp(t.spend)} · {t.leads} lead{t.leads === 1 ? "" : "s"}
         {t.cpl ? ` · ${gbp(t.cpl)} each` : ""}
         {t.ctr_pct != null ? ` · ${t.ctr_pct}% click rate` : ""} · {t.days} day{t.days === 1 ? "" : "s"} tracked
@@ -145,7 +145,7 @@ export default async function LearningsPage() {
           <div className="grid gap-4 lg:grid-cols-2">
             {trackedClients.map((c) => (
               <Card key={c}>
-                <h3 className="mb-2 text-lg font-semibold text-white">{c}</h3>
+                <h3 className="mb-2 text-lg font-semibold text-zinc-900">{c}</h3>
                 {tracked
                   .filter((t) => t.client_name === c)
                   .map((t) => (
@@ -154,7 +154,7 @@ export default async function LearningsPage() {
               </Card>
             ))}
           </div>
-          <p className="mt-2 text-xs text-zinc-600">
+          <p className="mt-2 text-xs text-zinc-500">
             The verdict is a suggestion from each client&apos;s rules (zero leads at the early-kill spend, keep or kill at the keep/kill spend against max CPL). Nothing is paused automatically.
           </p>
         </div>
@@ -166,7 +166,7 @@ export default async function LearningsPage() {
           <ProfileCard key={p.client_name} p={p} tests={tests.filter((t) => t.client_name === p.client_name)} />
         ))}
       </div>
-      <p className="mt-6 text-xs text-zinc-600">
+      <p className="mt-6 text-xs text-zinc-500">
         Numbers on this page are snapshots as of the date each test was logged (mostly 23 Oct 2026). The Ads page shows live figures.
       </p>
     </>

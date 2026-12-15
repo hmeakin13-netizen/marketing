@@ -26,7 +26,7 @@ export default async function NewClientPage({ searchParams }: { searchParams: { 
         title="Add a client"
         subtitle="Fill this in once. It sets up the client's profile, retainer and care contact, and tells the team."
         action={
-          <Link href="/clients" className="text-sm font-medium text-emerald-400 hover:text-emerald-300">
+          <Link href="/clients" className="text-sm font-medium text-emerald-700 hover:text-emerald-800">
             ← Back to clients
           </Link>
         }
@@ -73,18 +73,18 @@ export default async function NewClientPage({ searchParams }: { searchParams: { 
               <input name="meta_form_id" inputMode="numeric" className={inputCls} />
             </Field>
           </div>
-          <p className="mt-3 text-xs text-zinc-500">With an ad account ID, the ads monitor starts watching the account on its next run.</p>
+          <p className="mt-3 text-xs text-zinc-600">With an ad account ID, the ads monitor starts watching the account on its next run.</p>
         </Card>
 
         <Card>
           <SectionTitle>Tier and retainer</SectionTitle>
           <div className="mb-4 space-y-2">
             {tiers.map((t) => (
-              <label key={t.key} className="flex cursor-pointer items-start gap-3 rounded-xl border border-white/10 p-3 hover:border-white/20">
+              <label key={t.key} className="flex cursor-pointer items-start gap-3 rounded-xl border border-zinc-200 p-3 hover:border-zinc-400">
                 <input type="radio" name="tier" value={t.key} defaultChecked={t.key === "pro"} required className="mt-1 accent-emerald-500" />
                 <span>
-                  <span className="block text-sm font-semibold text-white">{t.name}</span>
-                  <span className="block text-xs text-zinc-400">{tierSummary(t)}{t.extras ? ` · ${t.extras}` : ""}</span>
+                  <span className="block text-sm font-semibold text-zinc-900">{t.name}</span>
+                  <span className="block text-xs text-zinc-600">{tierSummary(t)}{t.extras ? ` · ${t.extras}` : ""}</span>
                 </span>
               </label>
             ))}

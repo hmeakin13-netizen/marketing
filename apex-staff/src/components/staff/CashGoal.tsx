@@ -22,26 +22,26 @@ export function CashGoal({ closes }: { closes: CloseRow[] }) {
   const left = Math.max(0, GOAL - cash);
 
   return (
-    <Card className="mt-6 border-emerald-500/30 bg-emerald-500/5">
+    <Card className="mt-6 border-emerald-300 bg-emerald-50">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <p className="font-semibold text-emerald-300">
+        <p className="font-semibold text-emerald-700">
           {hit ? "🌴 Cape Verde unlocked!" : "🌴 Cape Verde challenge"}
         </p>
-        <p className="text-xs text-zinc-400">
+        <p className="text-xs text-zinc-600">
           {daysLeft > 0 ? `${daysLeft} day${daysLeft === 1 ? "" : "s"} left · ends 31 Oct` : "Deadline passed"}
         </p>
       </div>
-      <p className="mt-1 text-sm text-zinc-400">
+      <p className="mt-1 text-sm text-zinc-600">
         Hit {money(GOAL)} of new cash collected by 31 October and the team goes to Cape Verde.
       </p>
-      <div className="mt-3 h-3 overflow-hidden rounded-full bg-white/10">
+      <div className="mt-3 h-3 overflow-hidden rounded-full bg-zinc-100">
         <div className="h-full rounded-full bg-emerald-400" style={{ width: `${pctDone}%` }} />
       </div>
       <div className="mt-2 flex justify-between text-sm">
-        <span className="font-semibold tabular-nums text-white">
-          {money(cash)} <span className="font-normal text-zinc-500">({pctDone.toFixed(0)}%)</span>
+        <span className="font-semibold tabular-nums text-zinc-900">
+          {money(cash)} <span className="font-normal text-zinc-600">({pctDone.toFixed(0)}%)</span>
         </span>
-        <span className="tabular-nums text-zinc-400">{hit ? "Target hit" : `${money(left)} to go`}</span>
+        <span className="tabular-nums text-zinc-600">{hit ? "Target hit" : `${money(left)} to go`}</span>
       </div>
     </Card>
   );

@@ -19,9 +19,9 @@ const SUGGEST = {
 
 function Row({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex flex-wrap justify-between gap-x-4 gap-y-0.5 border-t border-white/5 py-2 text-sm first:border-t-0">
-      <span className="text-zinc-400">{label}</span>
-      <span className="text-right font-medium text-white">{value}</span>
+    <div className="flex flex-wrap justify-between gap-x-4 gap-y-0.5 border-t border-zinc-200 py-2 text-sm first:border-t-0">
+      <span className="text-zinc-600">{label}</span>
+      <span className="text-right font-medium text-zinc-900">{value}</span>
     </div>
   );
 }
@@ -31,7 +31,7 @@ function RulesCard({ r }: { r: AdRules }) {
   return (
     <Card>
       <div className="mb-2 flex items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold text-white">{r.client_name}</h2>
+        <h2 className="text-lg font-semibold text-zinc-900">{r.client_name}</h2>
         {r.pilot ? <Badge tone="info">Pilot</Badge> : null}
       </div>
       <Row label="Approval" value={APPROVAL[r.approval_mode]} />
@@ -58,7 +58,7 @@ export default async function AdMakerRulesPage() {
       <PageHeader title="Ad maker rules" subtitle="The limits the ad maker works inside. The ad desks work inside these limits for every live client." />
       <Card className="mb-5">
         <SectionTitle>Always true</SectionTitle>
-        <ul className="space-y-1.5 text-sm text-zinc-300">
+        <ul className="space-y-1.5 text-sm text-zinc-700">
           <li>• One change per test. Same audience and budget, only the image, headline or offer differs.</li>
           <li>• A live ad is never edited. Changes go in as new ads.</li>
           <li>• It never goes over a client&apos;s daily budget, never deletes anything, never changes audiences beyond cloning.</li>
@@ -71,7 +71,7 @@ export default async function AdMakerRulesPage() {
           <RulesCard key={r.client_name} r={r} />
         ))}
       </div>
-      <p className="mt-5 text-xs text-zinc-500">To change a rule, tell Claude. Editing from this page comes next.</p>
+      <p className="mt-5 text-xs text-zinc-600">To change a rule, tell Claude. Editing from this page comes next.</p>
     </>
   );
 }

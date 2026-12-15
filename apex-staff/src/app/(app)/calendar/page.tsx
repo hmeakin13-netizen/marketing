@@ -9,7 +9,7 @@ export const metadata = { title: "Calendar | Apex Team" };
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
-const pill = "rounded-full border border-white/15 px-4 py-2 text-sm text-zinc-200 hover:bg-white/5";
+const pill = "rounded-full border border-zinc-300 px-4 py-2 text-sm text-zinc-800 hover:bg-zinc-100";
 
 /** The default view: what is coming up, soonest first, in cards big enough to read on a phone. */
 async function UpcomingList() {
@@ -39,20 +39,20 @@ async function UpcomingList() {
         subtitle={`${calls.length} call${calls.length === 1 ? "" : "s"} coming up · all times UK`}
         action={<Link href="/calendar?view=week" className={pill}>Week grid</Link>}
       />
-      {days.length === 0 ? <Card className="text-sm text-zinc-400">No calls booked.</Card> : null}
+      {days.length === 0 ? <Card className="text-sm text-zinc-600">No calls booked.</Card> : null}
       <div className="space-y-6">
         {days.map(({ day, calls: list }) => (
           <section key={day}>
-            <h2 className={`mb-2 text-sm font-semibold ${day === today ? "text-emerald-400" : "text-zinc-300"}`}>
-              {day === today ? "Today" : day === tomorrow ? "Tomorrow" : day} <span className="font-normal text-zinc-500">· {list.length}</span>
+            <h2 className={`mb-2 text-sm font-semibold ${day === today ? "text-emerald-700" : "text-zinc-700"}`}>
+              {day === today ? "Today" : day === tomorrow ? "Tomorrow" : day} <span className="font-normal text-zinc-600">· {list.length}</span>
             </h2>
             <div className="grid gap-3 sm:grid-cols-2">
               {list.map((c) => (
                 <Card key={c.id} className="flex items-center gap-4 p-4">
-                  <p className="w-16 shrink-0 text-2xl font-semibold tabular-nums text-white">{time(c.call_at)}</p>
+                  <p className="w-16 shrink-0 text-2xl font-semibold tabular-nums text-zinc-900">{time(c.call_at)}</p>
                   <div className="min-w-0">
-                    <p className="truncate text-base font-semibold text-white">{c.lead_name}</p>
-                    <p className="truncate text-sm text-zinc-400">
+                    <p className="truncate text-base font-semibold text-zinc-900">{c.lead_name}</p>
+                    <p className="truncate text-sm text-zinc-600">
                       {c.closer_id ? `With ${nameOf(staff, c.closer_id)}` : "No closer yet"}
                       {c.setter_id ? ` · set by ${nameOf(staff, c.setter_id)}` : ""}
                     </p>
@@ -120,23 +120,23 @@ export default async function CalendarPage({ searchParams }: { searchParams: { w
           });
           const isToday = start === todayStart;
           return (
-            <Card key={name} className={`min-h-[8rem] p-3 ${isToday ? "border-emerald-400/50" : ""}`}>
-              <p className={`mb-2 text-xs font-semibold uppercase tracking-wider ${isToday ? "text-emerald-400" : "text-zinc-500"}`}>
+            <Card key={name} className={`min-h-[8rem] p-3 ${isToday ? "border-emerald-500" : ""}`}>
+              <p className={`mb-2 text-xs font-semibold uppercase tracking-wider ${isToday ? "text-emerald-700" : "text-zinc-600"}`}>
                 {name} {label(dayStarts[i])}
               </p>
-              {day.length === 0 ? <p className="text-xs text-zinc-600">–</p> : null}
+              {day.length === 0 ? <p className="text-xs text-zinc-500">–</p> : null}
               <div className="space-y-2">
                 {day.map((c) => (
                   <div
                     key={c.id}
                     className={`rounded-lg border p-2 text-xs ${
-                      c.outcome === "cancelled" ? "border-white/5 opacity-50" : "border-white/10 bg-white/5"
+                      c.outcome === "cancelled" ? "border-zinc-200 opacity-50" : "border-zinc-200 bg-zinc-50"
                     }`}
                     title={fmtDateTime(c.call_at)}
                   >
-                    <p className="font-semibold tabular-nums text-white">{time(c.call_at)}</p>
-                    <p className="truncate text-zinc-200">{c.lead_name}</p>
-                    <p className="truncate text-zinc-500">{nameOf(staff, c.closer_id)}</p>
+                    <p className="font-semibold tabular-nums text-zinc-900">{time(c.call_at)}</p>
+                    <p className="truncate text-zinc-800">{c.lead_name}</p>
+                    <p className="truncate text-zinc-600">{nameOf(staff, c.closer_id)}</p>
                     {c.outcome !== "scheduled" ? (
                       <div className="mt-1">
                         <Badge tone={c.outcome === "closed" ? "good" : c.outcome === "no_show" ? "bad" : "default"}>

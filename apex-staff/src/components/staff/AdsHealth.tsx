@@ -14,7 +14,7 @@ function verdict(c: AdsClient): Verdict {
   const red = "bg-rose-500";
   const amber = "bg-amber-400";
   const green = "bg-emerald-400";
-  const grey = "bg-zinc-600";
+  const grey = "bg-zinc-400";
   if (c.state === "ERROR") return { dot: amber, text: "Couldn't read Meta. Check the monitor." };
   if (c.state === "NOT_LIVE") return { dot: grey, text: "Not live yet." };
   const problem = c.flags.find((f) => f.sev === 2) ?? c.flags.find((f) => f.sev === 1);
@@ -54,35 +54,35 @@ export async function AdsHealth({ supabase }: { supabase: SupabaseClient }) {
     : warn
       ? `${warn} to keep an eye on`
       : "All good";
-  const border = bad ? "border-rose-500/40" : warn ? "border-amber-500/40" : "border-emerald-500/30";
+  const border = bad ? "border-rose-300" : warn ? "border-amber-300" : "border-emerald-300";
 
   return (
     <Card className={`mb-6 ${border}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold text-white">
-          Ads health: <span className={bad ? "text-rose-300" : warn ? "text-amber-300" : "text-emerald-300"}>{headline}</span>
+        <h2 className="text-lg font-semibold text-zinc-900">
+          Ads health: <span className={bad ? "text-rose-700" : warn ? "text-amber-700" : "text-emerald-700"}>{headline}</span>
         </h2>
-        <Link href="/ads" className="text-sm text-emerald-400 hover:text-emerald-300">
+        <Link href="/ads" className="text-sm text-emerald-700 hover:text-emerald-800">
           Full ads page →
         </Link>
       </div>
       {hoursOld > 3 ? (
-        <p className="mt-2 text-sm text-amber-300">The ads numbers are {Math.round(hoursOld)} hours old. The monitor may have stopped updating.</p>
+        <p className="mt-2 text-sm text-amber-700">The ads numbers are {Math.round(hoursOld)} hours old. The monitor may have stopped updating.</p>
       ) : null}
-      <ul className="mt-3 divide-y divide-white/5 text-sm">
+      <ul className="mt-3 divide-y divide-zinc-200 text-sm">
         {rows.map(({ c, v }) => (
           <li key={c.name} className="flex gap-3 py-2">
             <span className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${v.dot}`} />
-            <span className="text-zinc-300">
-              <span className="font-medium text-white">{c.name}{c.own ? " (own)" : ""}:</span> {v.text}
+            <span className="text-zinc-700">
+              <span className="font-medium text-zinc-900">{c.name}{c.own ? " (own)" : ""}:</span> {v.text}
             </span>
           </li>
         ))}
       </ul>
       {activity.length > 0 ? (
-        <div className="mt-3 border-t border-white/10 pt-3">
-          <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500">What the ad maker did lately</p>
-          <ul className="mt-1 space-y-1 text-sm text-zinc-400">
+        <div className="mt-3 border-t border-zinc-200 pt-3">
+          <p className="text-xs font-semibold uppercase tracking-wide text-zinc-600">What the ad maker did lately</p>
+          <ul className="mt-1 space-y-1 text-sm text-zinc-600">
             {activity.map((a) => (
               <li key={a.id}>
                 {a.client_name ? `${a.client_name}: ` : ""}
@@ -90,7 +90,7 @@ export async function AdsHealth({ supabase }: { supabase: SupabaseClient }) {
               </li>
             ))}
           </ul>
-          <Link href="/ad-maker/activity" className="mt-1 inline-block text-xs text-emerald-400 hover:text-emerald-300">
+          <Link href="/ad-maker/activity" className="mt-1 inline-block text-xs text-emerald-700 hover:text-emerald-800">
             See everything it has done →
           </Link>
         </div>

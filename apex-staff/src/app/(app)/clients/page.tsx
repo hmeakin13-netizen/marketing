@@ -90,38 +90,38 @@ export default async function ClientsPage({ searchParams }: { searchParams: { ok
       <Card key={p.client_name}>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="flex flex-wrap items-center gap-2 font-semibold text-white">
+            <p className="flex flex-wrap items-center gap-2 font-semibold text-zinc-900">
               {p.client_name}
               <Badge tone={p.status === "live" ? "good" : "info"}>{p.status === "live" ? "live" : "setting up"}</Badge>
               {tier ? <Badge>{tier.name}</Badge> : null}
               {trial ? <Badge tone={trialDone ? "warn" : "info"}>{trial.leads}/{trial.target} qualified</Badge> : null}
               {paused ? <Badge tone="warn">payments paused</Badge> : null}
             </p>
-            <p className="mt-1 text-xs text-zinc-400">
+            <p className="mt-1 text-xs text-zinc-600">
               {p.trade}
               {c?.contact_name ? ` · ${c.contact_name}` : ""}
               {r ? ` · signed ${fmtDate(r.start_date)} · pays on the ${ordinal(r.billing_day)}` : ""}
               {inMinimum ? ` · minimum term until ${fmtDate(termEnd!)}` : ""}
             </p>
           </div>
-          <p className="text-right text-lg font-semibold tabular-nums text-white">
+          <p className="text-right text-lg font-semibold tabular-nums text-zinc-900">
             {r ? money(Number(r.monthly_fee)) : "–"}
-            <span className="text-xs font-normal text-zinc-500"> /mo</span>
+            <span className="text-xs font-normal text-zinc-600"> /mo</span>
           </p>
         </div>
 
         {trial ? (
-          <div className={`mt-3 rounded-xl border p-3 ${trialDone ? "border-amber-500/40 bg-amber-500/10" : "border-white/10 bg-white/5"}`}>
+          <div className={`mt-3 rounded-xl border p-3 ${trialDone ? "border-amber-300 bg-amber-50" : "border-zinc-200 bg-zinc-50"}`}>
             <div className="flex items-baseline justify-between gap-3 text-sm">
-              <span className="font-medium text-white">{trialDone ? "Free trial finished: time to upgrade" : "Free trial"}</span>
-              <span className="tabular-nums text-zinc-300">{trial.leads}/{trial.target} qualified · {trial.all} lead{trial.all === 1 ? "" : "s"} in all</span>
+              <span className="font-medium text-zinc-900">{trialDone ? "Free trial finished: time to upgrade" : "Free trial"}</span>
+              <span className="tabular-nums text-zinc-700">{trial.leads}/{trial.target} qualified · {trial.all} lead{trial.all === 1 ? "" : "s"} in all</span>
             </div>
-            <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/10">
+            <div className="mt-2 h-2 overflow-hidden rounded-full bg-zinc-100">
               <div className={`h-full rounded-full ${trialDone ? "bg-amber-400" : "bg-emerald-500"}`} style={{ width: `${Math.min(100, (trial.leads / trial.target) * 100)}%` }} />
             </div>
             {trialDone ? (
               <div className="mt-3 flex flex-wrap items-center gap-2">
-                <span className="text-xs text-zinc-300">Move them to:</span>
+                <span className="text-xs text-zinc-700">Move them to:</span>
                 {tiers.filter((t) => t.key === "growth" || t.key === "pro").map((t) => (
                   <form key={t.key} action={upgradeFromTrial}>
                     <input type="hidden" name="client_name" value={p.client_name} />
@@ -131,9 +131,9 @@ export default async function ClientsPage({ searchParams }: { searchParams: { ok
                 ))}
               </div>
             ) : !p.meta_ad_account_id ? (
-              <p className="mt-2 text-xs text-zinc-400">Leads start counting once their ad account is added and ads are running.</p>
+              <p className="mt-2 text-xs text-zinc-600">Leads start counting once their ad account is added and ads are running.</p>
             ) : (
-              <p className="mt-2 text-xs text-zinc-400">Only qualified leads count. Set the number on the <Link href="/ads" className="text-emerald-400 hover:text-emerald-300">Ads page</Link>.</p>
+              <p className="mt-2 text-xs text-zinc-600">Only qualified leads count. Set the number on the <Link href="/ads" className="text-emerald-700 hover:text-emerald-800">Ads page</Link>.</p>
             )}
           </div>
         ) : null}
@@ -156,7 +156,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: { ok
             </form>
           ) : null}
           <details className="min-w-0 flex-1 basis-64">
-            <summary className="inline-block cursor-pointer rounded-full border border-white/15 px-4 py-2 text-sm font-medium text-zinc-200 hover:bg-white/5">Edit</summary>
+            <summary className="inline-block cursor-pointer rounded-full border border-zinc-300 px-4 py-2 text-sm font-medium text-zinc-800 hover:bg-zinc-100">Edit</summary>
             <form action={updateClientRecord} className="mt-3 grid gap-3 sm:grid-cols-3">
               <input type="hidden" name="client_name" value={p.client_name} />
               <Field label="Trade">
@@ -202,14 +202,14 @@ export default async function ClientsPage({ searchParams }: { searchParams: { ok
             </form>
           </details>
           <details>
-            <summary className="inline-block cursor-pointer rounded-full border border-rose-500/40 px-4 py-2 text-sm font-medium text-rose-300 hover:bg-rose-500/10">Mark as left</summary>
-            {inMinimum ? <p className="mt-3 text-xs text-amber-300">Still inside the minimum term, which runs until {fmtDate(termEnd!)}.</p> : null}
+            <summary className="inline-block cursor-pointer rounded-full border border-rose-300 px-4 py-2 text-sm font-medium text-rose-700 hover:bg-rose-50">Mark as left</summary>
+            {inMinimum ? <p className="mt-3 text-xs text-amber-700">Still inside the minimum term, which runs until {fmtDate(termEnd!)}.</p> : null}
             <form action={markClientLeft} className="mt-3 flex flex-wrap items-end gap-3">
               <input type="hidden" name="client_name" value={p.client_name} />
               <Field label="Left on">
                 <input name="left_on" type="date" defaultValue={today} className={inputCls} />
               </Field>
-              <button className="rounded-full border border-rose-500/40 px-4 py-2 text-sm font-medium text-rose-300 hover:bg-rose-500/10">Confirm: {p.client_name} has left</button>
+              <button className="rounded-full border border-rose-300 px-4 py-2 text-sm font-medium text-rose-700 hover:bg-rose-50">Confirm: {p.client_name} has left</button>
             </form>
           </details>
         </div>
@@ -238,18 +238,18 @@ export default async function ClientsPage({ searchParams }: { searchParams: { ok
 
       <SectionTitle>Live ({live.length})</SectionTitle>
       <div className="mb-8 space-y-3">
-        {live.length === 0 ? <p className="text-sm text-zinc-500">No live clients yet.</p> : live.map(card)}
+        {live.length === 0 ? <p className="text-sm text-zinc-600">No live clients yet.</p> : live.map(card)}
       </div>
 
       <SectionTitle>Setting up ({setup.length})</SectionTitle>
       <div className="mb-8 space-y-3">
-        {setup.length === 0 ? <p className="text-sm text-zinc-500">Nobody in setup.</p> : setup.map(card)}
+        {setup.length === 0 ? <p className="text-sm text-zinc-600">Nobody in setup.</p> : setup.map(card)}
       </div>
 
       {left.length ? (
         <details className="mb-8">
-          <summary className="cursor-pointer text-sm font-semibold uppercase tracking-wider text-zinc-400">Left ({left.length})</summary>
-          <ul className="mt-3 space-y-1 text-sm text-zinc-500">
+          <summary className="cursor-pointer text-sm font-semibold uppercase tracking-wider text-zinc-600">Left ({left.length})</summary>
+          <ul className="mt-3 space-y-1 text-sm text-zinc-600">
             {left.map((p) => (
               <li key={p.client_name}>
                 {p.client_name} · {p.trade}
@@ -260,7 +260,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: { ok
         </details>
       ) : null}
 
-      <Link href="/clients/billing" className="text-sm font-medium text-emerald-400 hover:text-emerald-300">
+      <Link href="/clients/billing" className="text-sm font-medium text-emerald-700 hover:text-emerald-800">
         Billing details: commission, pauses, payment dates and the territory map →
       </Link>
     </>

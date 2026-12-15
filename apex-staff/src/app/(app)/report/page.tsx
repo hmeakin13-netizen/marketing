@@ -138,17 +138,17 @@ export default async function ReportPage({ searchParams }: { searchParams: { ok?
   const reportCard = (r: (typeof reports)[number]) => (
           <Card key={r.id}>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="font-semibold text-white">
+              <p className="font-semibold text-zinc-900">
                 {nameOf(staff, r.staff_id)} · {fmtDate(r.report_date)}
               </p>
-              <p className="text-xs text-zinc-500">
+              <p className="text-xs text-zinc-600">
                 {r.start_time && r.end_time ? `${r.start_time.slice(0, 5)}–${r.end_time.slice(0, 5)} · ` : ""}
                 {r.dials} dials · {r.conversations} conversations · {r.calls_booked} booked
               </p>
             </div>
-            <p className="mt-2 whitespace-pre-wrap text-sm text-zinc-300">{r.summary}</p>
+            <p className="mt-2 whitespace-pre-wrap text-sm text-zinc-700">{r.summary}</p>
             {r.issues ? (
-              <p className="mt-2 whitespace-pre-wrap text-sm text-amber-300">
+              <p className="mt-2 whitespace-pre-wrap text-sm text-amber-700">
                 <span className="font-medium">Problems:</span> {r.issues}
               </p>
             ) : null}
@@ -209,13 +209,13 @@ export default async function ReportPage({ searchParams }: { searchParams: { ok?
         </Card>
       ) : null}
 
-      <details className="mb-8 rounded-2xl border border-white/10 bg-zinc-900/60 p-4">
-        <summary className="cursor-pointer text-sm font-semibold text-emerald-400">
+      <details className="mb-8 rounded-2xl border border-zinc-200 bg-white p-4">
+        <summary className="cursor-pointer text-sm font-semibold text-emerald-700">
           {me.role === "setter" ? "Your numbers and charts" : `${nameOf(staff, chartId)}'s numbers and charts`}, last 14 days
         </summary>
         {me.role === "admin" ? (
-          <p className="mt-3 text-sm text-zinc-400">
-            The live setter numbers are on <Link href="/setters" className="font-medium text-emerald-400 hover:text-emerald-300">Setter KPIs</Link>.
+          <p className="mt-3 text-sm text-zinc-600">
+            The live setter numbers are on <Link href="/setters" className="font-medium text-emerald-700 hover:text-emerald-800">Setter KPIs</Link>.
           </p>
         ) : null}
         <div className="mt-4">
@@ -224,9 +224,9 @@ export default async function ReportPage({ searchParams }: { searchParams: { ok?
           const diff = d.now - d.before;
           return (
             <Card key={d.label}>
-              <p className="text-xs text-zinc-400">{d.label} — this week</p>
-              <p className="mt-1 text-2xl font-semibold tabular-nums text-white">{d.fmt(d.now)}</p>
-              <p className={`mt-1 text-xs ${diff > 0 ? "text-emerald-400" : diff < 0 ? "text-rose-400" : "text-zinc-500"}`}>
+              <p className="text-xs text-zinc-600">{d.label} — this week</p>
+              <p className="mt-1 text-2xl font-semibold tabular-nums text-zinc-900">{d.fmt(d.now)}</p>
+              <p className={`mt-1 text-xs ${diff > 0 ? "text-emerald-700" : diff < 0 ? "text-rose-600" : "text-zinc-600"}`}>
                 {diff > 0 ? "▲" : diff < 0 ? "▼" : "•"} {diff === 0 ? "same as" : d.fmt(Math.abs(diff)) + (diff > 0 ? " more than" : " fewer than")} last week ({d.fmt(d.before)})
               </p>
             </Card>
@@ -254,9 +254,9 @@ export default async function ReportPage({ searchParams }: { searchParams: { ok?
       <div className="grid gap-4 lg:grid-cols-3">
         <Card>
           <SectionTitle>Streak &amp; personal bests</SectionTitle>
-          <p className="text-3xl font-semibold text-white">🔥 {streak}</p>
-          <p className="mb-3 text-xs text-zinc-500">working days in a row with a report filed</p>
-          <ul className="space-y-1 text-sm text-zinc-300">
+          <p className="text-3xl font-semibold text-zinc-900">🔥 {streak}</p>
+          <p className="mb-3 text-xs text-zinc-600">working days in a row with a report filed</p>
+          <ul className="space-y-1 text-sm text-zinc-700">
             <li>Most booked in a day: <b>{bestBooked ? `${bestBooked.v} (${bestBooked.d.label})` : "–"}</b></li>
             <li>Best show rate: <b>{bestRate ? `${Math.round(bestRate.v)}% (${bestRate.d.label})` : "–"}</b></li>
             <li>Most dials an hour: <b>{bestPerHour ? `${bestPerHour.v.toFixed(1)} (${bestPerHour.d.label})` : "–"}</b></li>
@@ -264,23 +264,23 @@ export default async function ReportPage({ searchParams }: { searchParams: { ok?
         </Card>
         <Card>
           <SectionTitle>What helps them show</SectionTitle>
-          <ul className="space-y-2 text-sm text-zinc-300">
+          <ul className="space-y-2 text-sm text-zinc-700">
             <li>
               Re-confirmed on the day:{" "}
-              <b className="text-emerald-400">{conf.length >= 3 ? `${rate(conf)}% showed` : "need a few more calls"}</b>
-              <span className="text-zinc-500"> ({conf.length} calls)</span>
+              <b className="text-emerald-700">{conf.length >= 3 ? `${rate(conf)}% showed` : "need a few more calls"}</b>
+              <span className="text-zinc-600"> ({conf.length} calls)</span>
             </li>
             <li>
               Not re-confirmed:{" "}
-              <b className="text-rose-400">{unconf.length >= 3 ? `${rate(unconf)}% showed` : "need a few more calls"}</b>
-              <span className="text-zinc-500"> ({unconf.length} calls)</span>
+              <b className="text-rose-600">{unconf.length >= 3 ? `${rate(unconf)}% showed` : "need a few more calls"}</b>
+              <span className="text-zinc-600"> ({unconf.length} calls)</span>
             </li>
-            <li className="text-xs text-zinc-500">Last 30 days. If the first number is bigger, confirming on the day is working.</li>
+            <li className="text-xs text-zinc-600">Last 30 days. If the first number is bigger, confirming on the day is working.</li>
           </ul>
         </Card>
         <Card>
           <SectionTitle>Which leads show up</SectionTitle>
-          <ul className="space-y-1 text-sm text-zinc-300">
+          <ul className="space-y-1 text-sm text-zinc-700">
             {Array.from(bySource.entries())
               .filter(([, v]) => v.length >= 3)
               .sort((a, b) => (rate(b[1]) ?? 0) - (rate(a[1]) ?? 0))
@@ -289,12 +289,12 @@ export default async function ReportPage({ searchParams }: { searchParams: { ok?
                 <li key={k} className="flex justify-between">
                   <span>{k}</span>
                   <span>
-                    <b>{rate(v)}%</b> <span className="text-zinc-500">of {v.length}</span>
+                    <b>{rate(v)}%</b> <span className="text-zinc-600">of {v.length}</span>
                   </span>
                 </li>
               ))}
-            {Array.from(bySource.values()).every((v) => v.length < 3) ? <li className="text-zinc-500">Not enough calls yet.</li> : null}
-            <li className="pt-2 text-xs text-zinc-500">
+            {Array.from(bySource.values()).every((v) => v.length < 3) ? <li className="text-zinc-600">Not enough calls yet.</li> : null}
+            <li className="pt-2 text-xs text-zinc-600">
               Conversations per dial: <b>{convRate.c === null ? "–" : `${convRate.c}%`}</b> · Booked per conversation:{" "}
               <b>{convRate.b === null ? "–" : `${convRate.b}%`}</b>
             </li>
@@ -307,7 +307,7 @@ export default async function ReportPage({ searchParams }: { searchParams: { ok?
 
       <SectionTitle>{manager ? "Reports" : "Your recent reports"}</SectionTitle>
       {manager && setters.length > 0 ? (
-        <p className="mb-3 text-sm text-zinc-400">
+        <p className="mb-3 text-sm text-zinc-600">
           Today:{" "}
           {setters.map((s) => {
             const done = reports.some((r) => r.staff_id === s.id && r.report_date === today);
@@ -320,11 +320,11 @@ export default async function ReportPage({ searchParams }: { searchParams: { ok?
         </p>
       ) : null}
       <div className="space-y-3">
-        {reports.length === 0 ? <p className="text-sm text-zinc-500">No reports yet.</p> : null}
+        {reports.length === 0 ? <p className="text-sm text-zinc-600">No reports yet.</p> : null}
         {reports.slice(0, 3).map(reportCard)}
         {reports.length > 3 ? (
           <details>
-            <summary className="cursor-pointer text-sm font-medium text-emerald-400">See all reports ({Math.min(reports.length, 14)})</summary>
+            <summary className="cursor-pointer text-sm font-medium text-emerald-700">See all reports ({Math.min(reports.length, 14)})</summary>
             <div className="mt-3 space-y-3">{reports.slice(3, 14).map(reportCard)}</div>
           </details>
         ) : null}

@@ -20,10 +20,10 @@ export function SetterNotes({ call, canEdit }: { call: CallRow; canEdit: boolean
   return (
     <div className="mt-2 text-left">
       {filled.length > 0 ? (
-        <dl className="mb-1 space-y-0.5 text-xs text-zinc-400">
+        <dl className="mb-1 space-y-0.5 text-xs text-zinc-600">
           {filled.map((p) => (
             <div key={p.key}>
-              <dt className="inline font-medium text-zinc-300">{p.label} </dt>
+              <dt className="inline font-medium text-zinc-700">{p.label} </dt>
               <dd className="inline">{saved[p.key]}</dd>
             </div>
           ))}
@@ -31,14 +31,14 @@ export function SetterNotes({ call, canEdit }: { call: CallRow; canEdit: boolean
       ) : null}
       {canEdit ? (
         <details className="inline-block">
-          <summary className="cursor-pointer text-xs font-medium text-emerald-400 hover:text-emerald-300">
+          <summary className="cursor-pointer text-xs font-medium text-emerald-700 hover:text-emerald-800">
             {filled.length > 0 ? "Edit setter notes" : "Add setter notes"}
           </summary>
           <form action={saveSetterNotes} className="mt-2 grid max-w-xl gap-2">
             <input type="hidden" name="call_id" value={call.id} />
             {SETTER_NOTE_PROMPTS.map((p) => (
-              <label key={p.key} className="text-xs text-zinc-500">
-                <span className="font-medium text-zinc-300">{p.label}</span> <span>{p.hint}</span>
+              <label key={p.key} className="text-xs text-zinc-600">
+                <span className="font-medium text-zinc-700">{p.label}</span> <span>{p.hint}</span>
                 <textarea
                   name={p.key}
                   rows={2}
