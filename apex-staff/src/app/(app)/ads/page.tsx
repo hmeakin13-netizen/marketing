@@ -198,7 +198,7 @@ export default async function AdsPage({ searchParams }: { searchParams: { ok?: s
           ))}
         </div>
       ) : null}
-      <p className="mt-6 text-xs text-zinc-600">A lead is a Meta lead form sent in. "7 days" is the seven full days ending yesterday, the same on every page.</p>
+      <p className="mt-6 text-xs text-zinc-600">A lead is a Meta lead form sent in. 7 days means the seven full days ending yesterday, the same on every page.</p>
     </>
   );
 }
