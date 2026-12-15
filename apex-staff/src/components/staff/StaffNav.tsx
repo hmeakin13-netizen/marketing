@@ -11,41 +11,27 @@ export interface NavItem {
   icon: string;
   /** Section heading the link sits under. */
   group: string;
-  indent?: boolean;
-  /** Sub-page that only shows while the parent section (this href prefix) is open. */
-  under?: string;
+  /** Only lit on this exact address (for a page that has sub-pages listed beside it). */
+  exact?: boolean;
   /** Small count shown beside the label (e.g. questions waiting). */
   badge?: number;
 }
-
-const STORAGE_KEY = "apex-nav-closed";
 
 export function StaffNav({ items, name, role }: { items: NavItem[]; name: string; role: string }) {
   const pathname = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const [closed, setClosed] = useState<string[]>([]);
 
-  useEffect(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) setClosed(JSON.parse(raw));
-    } catch {
-      // Browser storage can be unavailable; the groups simply all start open.
-    }
-  }, []);
-
-  function toggle(group: string) {
-    setClosed((prev) => {
-      const next = prev.includes(group) ? prev.filter((g) => g !== group) : [...prev, group];
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-      } catch {
-        // ignore
-      }
-      return next;
-    });
-  }
+  const isActive = (i: NavItem) => (i.href === "/" || i.exact ? pathname === i.href : pathname.startsWith(i.href));
+  // Sub-pages that are not in the menu (Ad maker activity, desks) still open their parent's section.
+  const here =
+    items.find(isActive)?.group ??
+    items.filter((i) => i.href !== "/" && pathname.startsWith(i.href)).sort((a, b) => b.href.length - a.href.length)[0]?.group ??
+    items[0]?.group ??
+    "";
+  // One section open at a time: the one you are in, or the one you last tapped.
+  const [shown, setShown] = useState<string | null>(here);
+  useEffect(() => setShown(here), [here]);
 
   async function logout() {
     await createClient().auth.signOut();
@@ -53,29 +39,28 @@ export function StaffNav({ items, name, role }: { items: NavItem[]; name: string
     router.refresh();
   }
 
-  const isActive = (i: NavItem) => (i.href === "/" || i.indent ? pathname === i.href : pathname.startsWith(i.href));
-  const inAds = pathname.startsWith("/ads") || pathname.startsWith("/ad-maker");
   const groups = Array.from(new Set(items.map((i) => i.group)));
 
   const links = (
-    <nav className="flex flex-col gap-4">
+    <nav className="flex flex-col gap-1">
       {groups.map((g) => {
-        const rows = items.filter((i) => i.group === g && (!i.under || (i.under === "/ads" && inAds)));
-        const hasActive = rows.some(isActive);
-        // A group never hides the page you are on.
-        const shut = closed.includes(g) && !hasActive;
+        const rows = items.filter((i) => i.group === g);
+        const isOpen = shown === g;
+        const waiting = rows.reduce((n, i) => n + (i.badge ?? 0), 0);
         return (
           <div key={g}>
             <button
               type="button"
-              onClick={() => toggle(g)}
-              className="flex w-full items-center justify-between px-3 pb-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-zinc-500 hover:text-zinc-300"
+              onClick={() => setShown(isOpen ? null : g)}
+              aria-expanded={isOpen}
+              className={`flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left text-[15px] font-semibold transition hover:bg-white/5 ${g === here ? "text-white" : "text-zinc-300"}`}
             >
               {g}
-              <span className="text-xs">{shut ? "+" : "–"}</span>
+              {waiting && !isOpen ? <span className="rounded-full bg-sky-500/20 px-2 py-0.5 text-xs font-semibold text-sky-300">{waiting}</span> : null}
+              <span className="ml-auto text-xs text-zinc-500">{isOpen ? "▾" : "▸"}</span>
             </button>
-            {shut ? null : (
-              <div className="flex flex-col gap-0.5">
+            {isOpen ? (
+              <div className="mb-2 flex flex-col gap-0.5">
                 {rows.map((i) => {
                   const active = isActive(i);
                   return (
@@ -83,7 +68,7 @@ export function StaffNav({ items, name, role }: { items: NavItem[]; name: string
                       key={i.href}
                       href={i.href}
                       onClick={() => setOpen(false)}
-                      className={`flex items-center gap-3 rounded-xl py-2 text-sm font-medium transition ${i.indent ? "pl-9 pr-3" : "px-3"} ${
+                      className={`flex items-center gap-3 rounded-xl py-2 pl-6 pr-3 text-sm font-medium transition ${
                         active ? "bg-emerald-500/15 text-emerald-300" : "text-zinc-400 hover:bg-white/5 hover:text-white"
                       }`}
                     >
@@ -94,7 +79,7 @@ export function StaffNav({ items, name, role }: { items: NavItem[]; name: string
                   );
                 })}
               </div>
-            )}
+            ) : null}
           </div>
         );
       })}

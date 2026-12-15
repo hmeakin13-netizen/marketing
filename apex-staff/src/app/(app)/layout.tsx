@@ -18,53 +18,48 @@ export default async function StaffLayout({ children }: { children: React.ReactN
   // If the server stops it early, last_sync_at isn't updated and the next page load tries again.
   void syncGhlIfStale(createAdminClient());
 
-  // Three groups so the sidebar reads as "my work", "the AI team" and "admin" rather than one long list.
-  // The ad-maker sub-pages only show while you are inside Ads, which is where they belong.
-  const items: NavItem[] = [
-    { href: "/", label: "Dashboard", icon: "◧", group: "Sales" },
-    { href: "/overview", label: "Sales numbers", icon: "▥", group: "Sales" },
-    { href: "/calls", label: "Calls", icon: "☎", group: "Sales" },
-    { href: "/calendar", label: "Calendar", icon: "▦", group: "Sales" },
-    { href: "/call-grades", label: "Call grades", icon: "★", group: "Sales" },
-  ];
-  if (me.role === "setter" || manager) items.push({ href: "/my-calls", label: "Call tracker", icon: "✆", group: "Sales" });
-  if (me.role === "admin") items.push({ href: "/setters", label: "Setter KPIs", icon: "⇄", group: "Sales" });
-  if (me.role === "setter" || manager) items.push({ href: "/report", label: "End of day report", icon: "✍", group: "Sales" });
-  items.push(
-    { href: "/attention", label: "Needs attention", icon: "⚑", group: "Sales" },
-    { href: "/deals", label: "Deals & cash", icon: "£", group: "Sales" },
-    { href: "/leaderboard", label: "Leaderboard", icon: "🏆", group: "Sales" },
-    { href: "/targets", label: "Targets", icon: "◎", group: "Sales" },
-    { href: "/territories", label: "Territory map", icon: "⌖", group: "Sales" }
-  );
-  if (me.role === "closer") items.push({ href: "/contracts", label: "Contracts", icon: "✒", group: "Sales" });
+  // Five sections, in the order Harry works: today's jobs, clients, sales, the team, admin.
+  // Only the section you are in is open, so the sidebar is five lines instead of twenty-four.
+  const admin = me.role === "admin";
+  const TODAY = "🔴 Today", CLIENTS = "👥 Clients", SALES = "📞 Sales", TEAM = "🧑‍💼 Team", ADMIN = "⚙️ Admin";
+  const items: NavItem[] = [{ href: "/", label: "Dashboard", icon: "◧", group: TODAY }, { href: "/attention", label: "Needs attention", icon: "⚑", group: TODAY }];
+  if (admin) {
+    // Questions for Harry live on their own page; the sidebar shows how many are waiting, open or shut.
+    items.push({ href: "/questions", label: "Questions", icon: "?", group: TODAY, badge: await waitingQuestions() });
+  }
+
+  if (admin) items.push({ href: "/clients", label: "Clients", icon: "★", group: CLIENTS });
   if (manager) {
     items.push(
-      { href: "/ads", label: "Ads", icon: "▤", group: "AI team" },
-      { href: "/ads/tracker", label: "Ad tracker", icon: "📈", group: "AI team", indent: true, under: "/ads" },
-      { href: "/ad-maker", label: "Rules", icon: "⚖", group: "AI team", indent: true, under: "/ads" },
-      { href: "/ad-maker/learnings", label: "Learnings", icon: "✦", group: "AI team", indent: true, under: "/ads" },
-      { href: "/ad-maker/activity", label: "Activity", icon: "≣", group: "AI team", indent: true, under: "/ads" },
-      { href: "/ad-maker/team", label: "Desks", icon: "◎", group: "AI team", indent: true, under: "/ads" },
-      { href: "/care", label: "Client care", icon: "☺", group: "AI team" },
-      { href: "/sales", label: "Sales recovery", icon: "☏", group: "AI team" },
-      { href: "/marketing", label: "Marketing", icon: "✦", group: "AI team" }
+      { href: "/ads", label: "Ads", icon: "▤", group: CLIENTS, exact: true },
+      { href: "/ads/tracker", label: "Ad tracker", icon: "📈", group: CLIENTS },
+      { href: "/care", label: "Client care", icon: "☺", group: CLIENTS },
+      { href: "/ad-maker", label: "Rules", icon: "⚖", group: CLIENTS, exact: true },
+      { href: "/ad-maker/learnings", label: "Learnings", icon: "✦", group: CLIENTS }
     );
   }
-  if (me.role === "admin") {
-    // Questions for Harry live on their own page; the sidebar only shows how many are waiting.
-    const waiting = await waitingQuestions();
-    items.push(
-      { href: "/questions", label: "Questions", icon: "?", group: "Admin", badge: waiting },
-      { href: "/team", label: "Team", icon: "☺", group: "Admin" },
-      { href: "/clients", label: "Clients", icon: "★", group: "Admin" },
-      { href: "/contracts", label: "Contracts", icon: "✒", group: "Admin" },
-      { href: "/pay", label: "Pay & commission", icon: "◈", group: "Admin" },
-      { href: "/invoices", label: "Invoices", icon: "🧾", group: "Admin" },
-      { href: "/settings", label: "Settings", icon: "⚙", group: "Admin" }
-    );
+
+  items.push(
+    { href: "/overview", label: "Sales numbers", icon: "▥", group: SALES },
+    { href: "/calls", label: "Calls", icon: "☎", group: SALES },
+    { href: "/calendar", label: "Calendar", icon: "▦", group: SALES },
+    { href: "/deals", label: "Deals and cash", icon: "£", group: SALES },
+    { href: "/call-grades", label: "Call grades", icon: "★", group: SALES }
+  );
+  if (me.role === "setter" || manager) {
+    items.push({ href: "/my-calls", label: "Call tracker", icon: "✆", group: SALES }, { href: "/report", label: "End of day report", icon: "✍", group: SALES });
   }
-  if (manager) items.push({ href: "/audit", label: "Audit trail", icon: "✎", group: "Admin" });
+  if (manager) items.push({ href: "/sales", label: "Sales recovery", icon: "☏", group: SALES });
+
+  if (admin) items.push({ href: "/setters", label: "Setter KPIs", icon: "⇄", group: TEAM });
+  items.push({ href: "/leaderboard", label: "Leaderboard", icon: "🏆", group: TEAM }, { href: "/targets", label: "Targets", icon: "◎", group: TEAM });
+  if (admin) items.push({ href: "/team", label: "Team", icon: "☺", group: TEAM }, { href: "/pay", label: "Pay and commission", icon: "◈", group: TEAM });
+
+  if (admin || me.role === "closer") items.push({ href: "/contracts", label: "Contracts", icon: "✒", group: ADMIN });
+  if (admin) items.push({ href: "/invoices", label: "Invoices", icon: "🧾", group: ADMIN }, { href: "/settings", label: "Settings", icon: "⚙", group: ADMIN });
+  if (manager) items.push({ href: "/audit", label: "Audit trail", icon: "✎", group: ADMIN });
+  items.push({ href: "/territories", label: "Territory map", icon: "⌖", group: ADMIN });
+  if (manager) items.push({ href: "/marketing", label: "Marketing", icon: "✦", group: ADMIN });
 
   return (
     <div className="min-h-screen bg-zinc-950 text-zinc-100">
