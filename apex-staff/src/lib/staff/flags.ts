@@ -273,3 +273,30 @@ export function missingReportFlags(staff: StaffRow[], reports: DailyReport[], no
   }
   return flags;
 }
+
+/** How many flags may be "high priority" at once. High has to be rare or it means nothing. */
+export const HIGH_PRIORITY_LIMIT = 5;
+/** What matters most when rationing: money owed first, then calls about to be lost, then tidying up. */
+const KIND_WEIGHT: Record<FlagKind, number> = {
+  overdue_payment: 0,
+  unconfirmed_call: 1,
+  no_show_unchased: 2,
+  missing_outcome: 3,
+  unchased_balance: 4,
+  follow_up_stale: 5,
+  contract_unsigned: 6,
+  missing_report: 7,
+  missing_recording: 8,
+  missing_notes: 9,
+  no_due_date: 10,
+};
+
+/** Only the top few stay high priority; the rest of the would-be highs drop to medium. Sorted worst first. */
+export function rationPriority(flags: Flag[]): Flag[] {
+  const highs = flags.filter((f) => f.severity === "high").sort((a, b) => KIND_WEIGHT[a.kind] - KIND_WEIGHT[b.kind] || b.daysLate - a.daysLate);
+  const keep = new Set(highs.slice(0, HIGH_PRIORITY_LIMIT).map((f) => f.id));
+  const rank = { high: 0, medium: 1, low: 2 } as const;
+  return flags
+    .map((f) => (f.severity === "high" && !keep.has(f.id) ? { ...f, severity: "medium" as const } : f))
+    .sort((a, b) => rank[a.severity] - rank[b.severity] || KIND_WEIGHT[a.kind] - KIND_WEIGHT[b.kind] || b.daysLate - a.daysLate);
+}

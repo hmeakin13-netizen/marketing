@@ -1,6 +1,6 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { computeFlags, missingReportFlags } from "./flags";
+import { computeFlags, missingReportFlags, rationPriority } from "./flags";
 import type { CallRow, CloseRow, ChaseRow, DailyReport, StaffRow, TargetRow } from "./types";
 
 /** Everything the dashboards need. Volumes are small, so we fetch and aggregate in TS. */
@@ -60,9 +60,6 @@ export async function loadFlags(supabase: SupabaseClient) {
     (chases.data ?? []) as ChaseRow[],
     s
   );
-  const rank = { high: 0, medium: 1, low: 2 } as const;
-  const flags = [...baseFlags, ...missingReportFlags(s, (reports.data ?? []) as DailyReport[])].sort(
-    (a, b) => rank[a.severity] - rank[b.severity] || b.daysLate - a.daysLate
-  );
+  const flags = rationPriority([...baseFlags, ...missingReportFlags(s, (reports.data ?? []) as DailyReport[])]);
   return { staff: s, flags, chases: (chases.data ?? []) as ChaseRow[] };
 }
