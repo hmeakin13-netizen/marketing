@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { Card, SectionTitle, btnGhost, btnPrimary, inputCls } from "@/components/staff/ui";
+import { Card, LoadMore, SectionTitle, btnGhost, btnPrimary, inputCls } from "@/components/staff/ui";
 import { answerQuestion, markQuestionDone } from "@/app/(app)/questions/actions";
 
 type Q = { kind: "queue" | "activity" | "order"; id: number; text: string; why: string | null; from: string; at: string };
@@ -33,7 +33,7 @@ export async function loadQuestions(supabase: SupabaseClient): Promise<Q[]> {
   return out.sort((a, b) => b.at.localeCompare(a.at));
 }
 
-export async function HarryQuestions({ supabase }: { supabase: SupabaseClient }) {
+export async function HarryQuestions({ supabase, show = 20 }: { supabase: SupabaseClient; show?: number }) {
   const qs = await loadQuestions(supabase);
   return (
     <Card className={`mb-6 ${qs.length ? "border-sky-500/40" : "border-emerald-500/30"}`}>
@@ -42,7 +42,7 @@ export async function HarryQuestions({ supabase }: { supabase: SupabaseClient })
         <p className="text-sm text-zinc-400">Nothing waiting on you. When a desk needs a decision only you can make, it lands here.</p>
       ) : (
         <ul className="divide-y divide-white/5">
-          {qs.map((q) => (
+          {qs.slice(0, show).map((q) => (
             <li key={`${q.kind}-${q.id}`} className="py-3">
               <p className="text-sm text-zinc-100">{q.text}</p>
               <p className="mt-1 text-xs text-zinc-500">
@@ -78,6 +78,7 @@ export async function HarryQuestions({ supabase }: { supabase: SupabaseClient })
           ))}
         </ul>
       )}
+      <LoadMore href={(n) => `/questions?show=${n}`} shown={Math.min(show, qs.length)} total={qs.length} />
     </Card>
   );
 }

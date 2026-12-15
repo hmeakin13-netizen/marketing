@@ -1,7 +1,8 @@
 import { requireRole } from "@/lib/staff/auth";
 import { fmtDateTime } from "@/lib/staff/dates";
 import type { AuditRow } from "@/lib/staff/types";
-import { Badge, Card, PageHeader } from "@/components/staff/ui";
+import Link from "next/link";
+import { Badge, Card, LoadMore, PageHeader, pageOf } from "@/components/staff/ui";
 
 export const metadata = { title: "Audit trail | Apex Team" };
 
@@ -25,14 +26,25 @@ function summarise(r: AuditRow): string {
   return keys.filter((k) => k in d).map((k) => `${k}: ${show(d[k])}`).join(" · ");
 }
 
-export default async function AuditPage() {
+export default async function AuditPage({ searchParams }: { searchParams: { show?: string; all?: string } }) {
   const { supabase } = await requireRole("admin", "manager");
-  const { data } = await supabase.from("audit_log").select("*").order("at", { ascending: false }).limit(200);
-  const rows = (data ?? []) as AuditRow[];
+  const { data } = await supabase.from("audit_log").select("*").order("at", { ascending: false }).limit(400);
+  const everything = (data ?? []) as AuditRow[];
+  // The calendar sync re-saves calls without changing anything you can see: hidden unless asked for.
+  const showAll = searchParams.all === "1";
+  const real = everything.filter((r) => showAll || !/^No visible change/i.test(summarise(r)));
+  const hidden = everything.length - real.length;
+  const rows = real.slice(0, pageOf(searchParams.show, 40));
 
   return (
     <>
-      <PageHeader title="Audit trail" subtitle="Every change to calls, deals and payments — who, when, and what changed. Last 200 entries." />
+      <PageHeader title="Audit trail" subtitle="Every change to calls, deals and payments: who, when, and what changed." />
+      {hidden > 0 || showAll ? (
+        <p className="mb-3 text-sm text-zinc-400">
+          {showAll ? "Showing every entry. " : `${hidden} entries with no visible change are hidden. `}
+          <Link href={showAll ? "/audit" : "/audit?all=1"} className="font-medium text-emerald-400 hover:text-emerald-300">{showAll ? "Hide the no-change ones" : "Show them"}</Link>
+        </p>
+      ) : null}
       <Card className="overflow-x-auto p-0">
         <table className="w-full min-w-[720px] text-sm">
           <thead className="text-left text-xs text-zinc-500">
@@ -62,6 +74,7 @@ export default async function AuditPage() {
           </tbody>
         </table>
       </Card>
+      <LoadMore href={(n) => `/audit?${showAll ? "all=1&" : ""}show=${n}`} shown={rows.length} total={real.length} step={40} />
     </>
   );
 }

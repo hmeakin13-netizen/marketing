@@ -8,7 +8,7 @@ import { assignCall, bookCall, setCallSetter, setConfirmation } from "../../acti
 import { OutcomeForm } from "@/components/staff/OutcomeForm";
 import { SetterNotes } from "@/components/staff/SetterNotes";
 import { SubmitButton } from "@/components/staff/SubmitButton";
-import { Badge, Card, Field, Notice, PageHeader, SectionTitle, inputCls } from "@/components/staff/ui";
+import { Badge, Card, Field, Notice, PageHeader, SectionTitle, inputCls, LoadMore, pageOf } from "@/components/staff/ui";
 
 export const metadata = { title: "Calls | Apex Team" };
 
@@ -22,7 +22,6 @@ const RESULT_FILTERS: { key: string; label: string; match: (o: CallOutcome) => b
   { key: "cancelled", label: "Cancelled", match: (o) => o === "cancelled" },
   { key: "all", label: "All", match: () => true },
 ];
-const RESULT_PAGE = 40;
 
 const toneOf = (o: CallOutcome) =>
   o === "closed" ? "good" : o === "no_show" ? "bad" : o === "follow_up" ? "info" : o === "scheduled" ? "warn" : "default";
@@ -30,7 +29,7 @@ const toneOf = (o: CallOutcome) =>
 export default async function CallsPage({
   searchParams,
 }: {
-  searchParams: { ok?: string; error?: string; result?: string; all?: string };
+  searchParams: { ok?: string; error?: string; result?: string; all?: string; show?: string };
 }) {
   const { supabase, me } = await requireStaff();
   const since = new Date(Date.now() - 45 * 86400000).toISOString();
@@ -62,8 +61,8 @@ export default async function CallsPage({
   const doneAll = calls.filter((c) => c.outcome !== "scheduled");
   const filter = RESULT_FILTERS.find((f) => f.key === searchParams.result) ?? RESULT_FILTERS[0];
   const filtered = doneAll.filter((c) => filter.match(c.outcome));
-  const showAll = searchParams.all === "1";
-  const done = showAll ? filtered : filtered.slice(0, RESULT_PAGE);
+  const shown = searchParams.all === "1" ? filtered.length : pageOf(searchParams.show);
+  const done = filtered.slice(0, shown);
   const stillOpenElsewhere = calls.filter(
     (c) => c.outcome === "scheduled" && new Date(c.call_at).getTime() < now && !canEdit(c)
   ).length;
@@ -186,11 +185,7 @@ export default async function CallsPage({
         })}
       </div>
       <CallList calls={done} staff={staff} empty={`No ${filter.label.toLowerCase()} calls yet.`} showOutcome admin={mayAssign} canEditSetter={me.role !== "closer"} canNote={canNote} />
-      {!showAll && filtered.length > RESULT_PAGE ? (
-        <Link href={`/calls?result=${filter.key}&all=1`} className="mt-3 inline-block text-sm font-medium text-emerald-400 hover:text-emerald-300">
-          Show all {filtered.length} →
-        </Link>
-      ) : null}
+      <LoadMore href={(n) => `/calls?result=${filter.key}&show=${n}`} shown={done.length} total={filtered.length} />
     </>
   );
 }

@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireRole } from "@/lib/staff/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -47,6 +47,7 @@ export async function answerQuestion(formData: FormData) {
       .update({ said: `${question}\n\nHarry's answer: ${answer}`, status: "open", routed_to: null, result: null })
       .eq("id", id);
     if (error) back("error", error.message);
+    revalidateTag("questions");
     revalidatePath("/");
     back("ok", "Answer saved. The Task Setter picks the order up again on its next run.");
   }
@@ -56,6 +57,7 @@ export async function answerQuestion(formData: FormData) {
     status: "open",
   });
   if (error) back("error", error.message);
+  revalidateTag("questions");
   revalidatePath("/");
   back("ok", "Answer saved. The team reads it on their next run.");
 }
@@ -75,6 +77,7 @@ export async function markQuestionDone(formData: FormData) {
         ? await db.from("ad_activity").update({ harry_reply: "Done", handled_at: now }).eq("id", id)
         : await db.from("harry_orders").update({ status: "done", done_at: now, result: "Done (Harry)" }).eq("id", id);
   if (r.error) back("error", r.error.message);
+  revalidateTag("questions");
   revalidatePath("/");
   back("ok", "Marked done.");
 }

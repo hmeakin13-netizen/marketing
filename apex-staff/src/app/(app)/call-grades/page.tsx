@@ -1,7 +1,7 @@
 import { requireStaff, isManager } from "@/lib/staff/auth";
 import { fmtDateTime } from "@/lib/staff/dates";
 import { RUBRIC_CLOSER, RUBRIC_SETTER, WIN_OUTCOMES, loadGrades, loadWeekly, rubricFor, scoreTone, weakestItem, weekStartOf, type GradeRow, type WeeklyRow } from "@/lib/staff/grades";
-import { Badge, Card, PageHeader, SectionTitle, Stat } from "@/components/staff/ui";
+import { Badge, Card, LoadMore, PageHeader, SectionTitle, Stat, pageOf } from "@/components/staff/ui";
 
 export const metadata = { title: "Call grades | Apex Team" };
 export const dynamic = "force-dynamic";
@@ -10,7 +10,7 @@ const mins = (s: number | null) => (s == null ? "" : `${Math.max(1, Math.round(s
 const fmt1 = (n: number | null | undefined) => (n == null ? "–" : Number(n).toFixed(1));
 const lines = (t: string | null) => (t ?? "").split(/\n+/).map((l) => l.replace(/^[-•\d.)\s]+/, "").trim()).filter(Boolean);
 
-export default async function CallGradesPage() {
+export default async function CallGradesPage({ searchParams }: { searchParams: { show?: string } }) {
   const { supabase, me } = await requireStaff();
   const manager = isManager(me.role);
   const mine = manager ? undefined : me.id;
@@ -35,25 +35,6 @@ export default async function CallGradesPage() {
         title={manager ? "Call grades" : "My call grades"}
         subtitle="Every recorded sales call is marked out of 10 on the same five things, with tips. Closers' calls come from Fathom, setters' calls from GoHighLevel. Graded three times a day (07:13, 13:13 and 18:13)."
       />
-
-      {(manager ? (["setter", "closer"] as const) : ([me.role === "closer" ? "closer" : "setter"] as const)).map((r) => (
-        <Card key={r}>
-          <SectionTitle>How a {r === "setter" ? "setter" : "closer"} call is marked</SectionTitle>
-          <p className="-mt-2 mb-3 text-xs text-zinc-500">
-            {r === "setter"
-              ? "A setter's job is to qualify and book the call with the closer. The price is for the closer's call, so holding it back scores well here."
-              : "A closer's job is discovery first, then the pitch and the price once, clearly, then the close."}
-          </p>
-          <ul className="grid gap-2 text-sm text-zinc-300 sm:grid-cols-2 lg:grid-cols-5">
-            {(r === "setter" ? RUBRIC_SETTER : RUBRIC_CLOSER).map((it) => (
-              <li key={it.key} className="rounded-lg bg-white/5 p-3">
-                <p className="font-semibold text-white">{it.label} <span className="text-xs font-normal text-zinc-500">0 to 2</span></p>
-                <p className="mt-1 text-xs text-zinc-400">{it.what}</p>
-              </li>
-            ))}
-          </ul>
-        </Card>
-      ))}
 
       {grades.length === 0 ? (
         <Card>
@@ -98,12 +79,33 @@ export default async function CallGradesPage() {
         <section>
           <SectionTitle>Recent calls ({grades.length})</SectionTitle>
           <div className="grid gap-3">
-            {grades.slice(0, 60).map((g) => (
+            {grades.slice(0, pageOf(searchParams.show)).map((g) => (
               <GradeCard key={g.id} g={g} showName={manager} />
             ))}
           </div>
+          <LoadMore href={(n) => `/call-grades?show=${n}`} shown={Math.min(pageOf(searchParams.show), grades.length)} total={grades.length} />
         </section>
       ) : null}
+
+      {(manager ? (["setter", "closer"] as const) : ([me.role === "closer" ? "closer" : "setter"] as const)).map((r) => (
+        <details key={r} className="rounded-2xl border border-white/10 bg-zinc-900/60 p-5">
+          <summary className="cursor-pointer text-sm font-semibold uppercase tracking-wider text-zinc-400">How a {r === "setter" ? "setter" : "closer"} call is marked</summary>
+          <p className="mb-3 mt-3 text-xs text-zinc-500">
+            {r === "setter"
+              ? "A setter's job is to qualify and book the call with the closer. The price is for the closer's call, so holding it back scores well here."
+              : "A closer's job is discovery first, then the pitch and the price once, clearly, then the close."}
+          </p>
+          <ul className="grid gap-2 text-sm text-zinc-300 sm:grid-cols-2 lg:grid-cols-5">
+            {(r === "setter" ? RUBRIC_SETTER : RUBRIC_CLOSER).map((it) => (
+              <li key={it.key} className="rounded-lg bg-white/5 p-3">
+                <p className="font-semibold text-white">{it.label} <span className="text-xs font-normal text-zinc-500">0 to 2</span></p>
+                <p className="mt-1 text-xs text-zinc-400">{it.what}</p>
+              </li>
+            ))}
+          </ul>
+        </details>
+      ))}
+
     </div>
   );
 }

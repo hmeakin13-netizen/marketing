@@ -162,3 +162,20 @@ export function Field({
     </label>
   );
 }
+
+/** Long lists show 20 at a time. `?show=40` in the address asks for more. */
+export const PAGE_STEP = 20;
+export const pageOf = (value: string | undefined, step = PAGE_STEP) => Math.max(step, Math.min(1000, Math.floor(Number(value)) || step));
+
+/** "Load more" under a long list: a plain link, so the page only ever sends what is on show. */
+export function LoadMore({ href, shown, total, step = PAGE_STEP }: { href: (show: number) => string; shown: number; total: number; step?: number }) {
+  if (total <= shown) return null;
+  return (
+    <p className="mt-3 text-sm">
+      <Link href={href(shown + step)} scroll={false} className="font-medium text-emerald-400 hover:text-emerald-300">
+        Load {Math.min(step, total - shown)} more
+      </Link>
+      <span className="text-zinc-500"> · showing {shown} of {total}</span>
+    </p>
+  );
+}

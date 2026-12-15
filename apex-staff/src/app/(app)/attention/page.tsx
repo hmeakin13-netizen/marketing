@@ -5,7 +5,7 @@ import { FLAG_LABEL, RULES, type Flag } from "@/lib/staff/flags";
 import { nameOf } from "@/lib/staff/metrics";
 import { addRecording, addCallNotes, logChase, markFollowUpLost } from "../../actions";
 import { SubmitButton } from "@/components/staff/SubmitButton";
-import { Badge, Card, Field, Notice, PageHeader, SectionTitle, Stat, inputCls } from "@/components/staff/ui";
+import { Badge, Card, Field, Notice, PageHeader, SectionTitle, Stat, inputCls, LoadMore, pageOf } from "@/components/staff/ui";
 
 export const metadata = { title: "Needs attention | Apex Team" };
 
@@ -14,7 +14,7 @@ const tone = { high: "bad", medium: "warn", low: "default" } as const;
 export default async function AttentionPage({
   searchParams,
 }: {
-  searchParams: { ok?: string; error?: string; who?: string };
+  searchParams: { ok?: string; error?: string; who?: string; show?: string };
 }) {
   const { supabase, me } = await requireStaff();
   const { staff, flags } = await loadFlags(supabase);
@@ -78,9 +78,10 @@ export default async function AttentionPage({
         </Card>
       ) : (
         <div className="space-y-3">
-          {visible.map((f) => (
+          {visible.slice(0, pageOf(searchParams.show)).map((f) => (
             <FlagCard key={f.id} f={f} owner={nameOf(staff, f.ownerId)} showOwner={manager && selected === "all"} />
           ))}
+          <LoadMore href={(n) => `/attention?${selected !== "all" && manager ? `who=${selected}&` : ""}show=${n}`} shown={Math.min(pageOf(searchParams.show), visible.length)} total={visible.length} />
         </div>
       )}
 

@@ -1,3 +1,4 @@
+import { unstable_cache } from "next/cache";
 import { requireStaff, isManager } from "@/lib/staff/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { syncGhlIfStale } from "@/lib/ghl";
@@ -6,8 +7,11 @@ import { loadQuestions } from "@/components/staff/HarryQuestions";
 
 export const dynamic = "force-dynamic";
 
+// The sidebar badge. Counted at most once a minute instead of on every page load (it is four queries).
+const waitingQuestions = unstable_cache(async () => (await loadQuestions(createAdminClient())).length, ["waiting-questions"], { revalidate: 60, tags: ["questions"] });
+
 export default async function StaffLayout({ children }: { children: React.ReactNode }) {
-  const { me, supabase } = await requireStaff();
+  const { me } = await requireStaff();
   const manager = isManager(me.role);
   // Keeps cancellations and reschedules fresh even if a GoHighLevel webhook is missed.
   // Not awaited: a full calendar sync made every page wait several seconds once every 5 minutes.
@@ -49,7 +53,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
   }
   if (me.role === "admin") {
     // Questions for Harry live on their own page; the sidebar only shows how many are waiting.
-    const waiting = (await loadQuestions(supabase)).length;
+    const waiting = await waitingQuestions();
     items.push(
       { href: "/questions", label: "Questions", icon: "?", group: "Admin", badge: waiting },
       { href: "/team", label: "Team", icon: "☺", group: "Admin" },
