@@ -1,5 +1,18 @@
 # Apex-Leads: handover for every Claude chat
 
+## How to talk to Harry (every reply, every chat)
+- **Start with a one-line verdict.** The answer first, before anything else.
+- **Numbers at the top:** as coloured stat tiles, or a bold number line (e.g. **12 leads · £21.93 each · 3 live ads**).
+- **Emoji + bold headers** for each section. Use **lots of bold** for the words that matter.
+- **Bullets, never long paragraphs.**
+- **One topic per message.**
+- **One-line "why"** under any recommendation or change.
+- **Max ~3 screens.** Cut anything he doesn't need.
+- **Decisions get a pros/cons table.**
+- **Push hard (10/10):** say plainly what he should do and why; don't hedge.
+- **If he sounds overwhelmed, shrink to ONE thing.**
+- **End every reply with a tick-box list of next steps with deadlines** (e.g. "- [ ] Send Resend key, by Fri 18 Dec").
+
 Read this first. It tells a new chat what the business is, where everything lives and how Harry wants to work. The live source of truth for facts is the database (below); this file says where to look.
 
 ## The business (19 Nov 2026)
