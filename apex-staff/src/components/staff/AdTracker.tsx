@@ -288,7 +288,8 @@ export function AdTracker({
           wLeads += t.leads;
         }
       }
-      return { day: d, spend: today.spend, leads: today.leads, cpl: wLeads > 0 ? wSpend / wLeads : null };
+      // No lead in the 7 days but money spent: plot the 7 days' spend (the cost if a lead came now), marked as "no lead yet".
+      return { day: d, spend: today.spend, leads: today.leads, cpl: wLeads > 0 ? wSpend / wLeads : wSpend > 0 ? wSpend : null, noLead: wLeads === 0 && wSpend > 0 };
     });
   }, [rows, dates]);
 
@@ -538,7 +539,7 @@ export function AdTracker({
 
         <section className="rounded-2xl border border-zinc-200 p-4 shadow-sm">
           <h2 className="mb-1 font-semibold">Whole account, last {days} days</h2>
-          <p className="mb-3 text-xs text-zinc-500">Every ad added together. Bars are leads each day. Orange is cost per lead over the last 7 days: above the dotted target line is bad, below is good.</p>
+          <p className="mb-3 text-xs text-zinc-500">Every ad added together. Bars are leads each day. Orange is cost per lead over the last 7 days: above the dotted target line is bad, below is good. A hollow orange dot means no lead in those 7 days.</p>
           <AccountChart rows={accountDays} target={limits.targetCpl ?? limits.maxCpl} />
         </section>
 
@@ -1040,7 +1041,7 @@ function LineChart({
 }
 
 /** Whole-account graph: leads per day as bars (left axis); 7-day cost per lead against the target, and spend per day faintly (right axis, £). */
-function AccountChart({ rows, target }: { rows: { day: string; spend: number; leads: number; cpl: number | null }[]; target: number | null }) {
+function AccountChart({ rows, target }: { rows: { day: string; spend: number; leads: number; cpl: number | null; noLead: boolean }[]; target: number | null }) {
   const [hover, setHover] = useState<number | null>(null);
   const W = 900;
   const H = 280;
@@ -1104,6 +1105,7 @@ function AccountChart({ rows, target }: { rows: { day: string; spend: number; le
           </g>
         ) : null}
         <path d={line(rows.map((r) => r.cpl))} fill="none" stroke={CPL} strokeWidth={3} strokeLinejoin="round" />
+        {rows.map((r, i) => (r.noLead && r.cpl != null ? <circle key={`n-${r.day}`} cx={x(i)} cy={yM(r.cpl)} r={4} fill="white" stroke={CPL} strokeWidth={2} /> : null))}
         {rows.map((r, i) =>
           r.leads > 0 ? <circle key={r.day} cx={x(i)} cy={yL(r.leads) - 8} r={hover === i ? 5.5 : 4.5} fill={DOT} stroke="white" strokeWidth={1.5} /> : null,
         )}
@@ -1115,6 +1117,7 @@ function AccountChart({ rows, target }: { rows: { day: string; spend: number; le
         <span className="flex items-center gap-1.5"><span className="h-3 w-3 rounded-sm" style={{ background: LEADS }} />Leads per day</span>
         <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full" style={{ background: DOT }} />Day with a lead</span>
         <span className="flex items-center gap-1.5"><span className="h-1 w-5 rounded-full" style={{ background: CPL }} />Cost per lead, last 7 days</span>
+        <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full border-2 bg-white" style={{ borderColor: CPL }} />No lead in 7 days (shows what was spent)</span>
         {target != null ? <span className="flex items-center gap-1.5"><span className="w-5 border-t-2 border-dotted" style={{ borderColor: TARGET }} />Target cost per lead</span> : null}
         <span className="flex items-center gap-1.5"><span className="h-0.5 w-5" style={{ background: SPEND }} />Spend per day</span>
       </div>
@@ -1123,7 +1126,7 @@ function AccountChart({ rows, target }: { rows: { day: string; spend: number; le
           <div className="mb-1 font-semibold">{shortDay(h.day)}</div>
           <div className="flex justify-between gap-4"><span>Leads</span><b className="tabular-nums">{h.leads}</b></div>
           <div className="flex justify-between gap-4"><span>Spend</span><b className="tabular-nums">{money(h.spend)}</b></div>
-          <div className="flex justify-between gap-4"><span>Cost per lead, last 7 days</span><b className="tabular-nums">{h.cpl == null ? "–" : money(h.cpl)}</b></div>
+          <div className="flex justify-between gap-4"><span>{h.noLead ? "No lead in 7 days, spent" : "Cost per lead, last 7 days"}</span><b className="tabular-nums">{h.cpl == null ? "–" : money(h.cpl)}</b></div>
         </div>
       ) : null}
     </div>
