@@ -7,7 +7,7 @@ import { parseUkLocal } from "@/lib/staff/dates";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getGhlConfig } from "@/lib/ghl";
 import { bookCallback, getSetterConfig, moveWhatsAppLead, runSetterSync, type WaStage } from "@/lib/setterSync";
-import { OBJECTIONS, OFFERS, OUTCOMES, RESERVE_AMOUNT, TRADES, type SetterCall } from "@/lib/staff/setterCalls";
+import { CALLBACK_BY, OBJECTIONS, OFFERS, OUTCOMES, RESERVE_AMOUNT, TRADES, type SetterCall } from "@/lib/staff/setterCalls";
 
 const back = (kind: "ok" | "error", message: string): never => redirect(`/my-calls?${kind}=${encodeURIComponent(message)}`);
 const oneOf = <T extends readonly { key: string }[]>(list: T, v: string) => (list.some((x) => x.key === v) ? v : null);
@@ -24,13 +24,24 @@ export async function logSetterCall(formData: FormData) {
   const c = row!;
   if (me.role === "setter" && c.staff_id !== me.id) back("error", "That isn't your call.");
 
+  // Messaged first, no reply yet: not a no-show. Saved with showed left empty, so the show rate ignores it.
+  if (str("showed") === "dm") {
+    const { error: dmError } = await db
+      .from("setter_calls")
+      .update({ dm_sent_at: c.dm_sent_at ?? new Date().toISOString(), notes: str("notes").slice(0, 600) || c.notes, updated_at: new Date().toISOString() })
+      .eq("id", c.id);
+    if (dmError) back("error", dmError.message);
+    revalidatePath("/my-calls");
+    back("ok", `${c.lead_name}: saved as messaged, waiting for a reply. Not counted as a no-show.`);
+  }
   const showed = str("showed") === "yes" ? true : str("showed") === "no" ? false : null;
   if (showed === null) back("error", "Tick whether they showed.");
   const outcome = showed ? oneOf(OUTCOMES, str("outcome")) : null;
   if (showed && !outcome) back("error", "Pick the outcome.");
   const offer = showed ? oneOf(OFFERS, str("offer")) : null;
-  const callbackAt = outcome === "callback" ? parseUkLocal(str("callback_at")) : null;
-  if (outcome === "callback" && !callbackAt) back("error", "Add the date and time they said they'd call back.");
+  const callbackBy = outcome === "callback" ? ((oneOf(CALLBACK_BY, str("callback_by")) ?? "us") as "us" | "them") : null;
+  const callbackAt = outcome === "callback" && str("callback_at") ? parseUkLocal(str("callback_at")) : null;
+  if (callbackBy === "us" && !callbackAt) back("error", "Add the date and time you'll ring them back.");
   if (callbackAt && callbackAt.getTime() < Date.now() - 5 * 60000) back("error", "The callback time is in the past.");
 
   const patch = {
@@ -40,6 +51,7 @@ export async function logSetterCall(formData: FormData) {
     offer_other: offer === "other" ? str("offer_other").slice(0, 80) || null : null,
     reserve_paid: outcome === "reserve" ? str("reserve_paid") === "yes" : null,
     callback_at: callbackAt?.toISOString() ?? null,
+    callback_by: callbackBy,
     objection: showed ? oneOf(OBJECTIONS, str("objection")) : null,
     trade: oneOf(TRADES, str("trade")),
     notes: str("notes").slice(0, 600) || null,
@@ -53,17 +65,21 @@ export async function logSetterCall(formData: FormData) {
   const notes: string[] = [];
 
   // Callback: block the slot in his GoHighLevel calendar and put it on the follow-ups list.
-  const movedCallback = c.callback_at !== patch.callback_at;
-  if (callbackAt && movedCallback) {
+  const movedCallback = c.callback_at !== patch.callback_at || c.callback_by !== callbackBy || c.outcome !== outcome;
+  if (outcome === "callback" && movedCallback) {
     const { data: existing } = await db.from("setter_calls").select("id").eq("parent_id", c.id).is("showed", null).maybeSingle();
     if (existing) await db.from("setter_calls").update({ cancelled: true }).eq("id", existing.id);
-    const followUp = { staff_id: c.staff_id, ghl_contact_id: c.ghl_contact_id, lead_name: c.lead_name, lead_phone: c.lead_phone, call_at: callbackAt.toISOString(), is_callback: true, parent_id: c.id, booked_by: "portal_callback", trade: patch.trade };
+    // "They ring us" with no time given: chase on day 3 if they have not rung by then.
+    const when = callbackAt ?? new Date(Date.now() + 3 * 86400000);
+    const followUp = { staff_id: c.staff_id, ghl_contact_id: c.ghl_contact_id, lead_name: c.lead_name, lead_phone: c.lead_phone, call_at: when.toISOString(), is_callback: true, callback_by: callbackBy, parent_id: c.id, booked_by: "portal_callback", trade: patch.trade };
     let eventId: string | null = null;
-    try {
+    // Only "we ring them" blocks a slot in the calendar; "they ring us" just sits on the Callbacks list.
+    if (callbackBy === "them") notes.push(callbackAt ? "On your Callbacks list under They ring us." : "On your Callbacks list under They ring us. If they haven't rung in 3 days it moves to your follow-ups.");
+    else try {
       const [config, setter, { data: owner }] = await Promise.all([getGhlConfig(db), getSetterConfig(db), db.from("staff").select("ghl_user_id").eq("id", c.staff_id).maybeSingle()]);
       if (!config) throw new Error("GoHighLevel is not connected");
       if (!c.ghl_contact_id) throw new Error("this call has no GoHighLevel contact");
-      eventId = await bookCallback(config, setter, { ghl_contact_id: c.ghl_contact_id, lead_name: c.lead_name }, callbackAt, owner?.ghl_user_id ?? null);
+      eventId = await bookCallback(config, setter, { ghl_contact_id: c.ghl_contact_id, lead_name: c.lead_name }, when, owner?.ghl_user_id ?? null);
       notes.push("Callback booked in your calendar.");
     } catch (e) {
       notes.push(`The callback is on your follow-ups list, but it did NOT book into GoHighLevel (${e instanceof Error ? e.message : "failed"}). Block the slot by hand.`);

@@ -162,7 +162,7 @@ export async function raiseMissedCallbacks(admin: SupabaseClient, config: GhlCon
   const floor = new Date(Date.now() - 3 * 86400000).toISOString(); // never dig up old ones after an outage
   const { data } = await admin
     .from("setter_calls")
-    .select("id, ghl_contact_id, lead_name, staff_id")
+    .select("id, ghl_contact_id, lead_name, staff_id, callback_by")
     .eq("is_callback", true)
     .eq("cancelled", false)
     .is("showed", null)
@@ -178,7 +178,7 @@ export async function raiseMissedCallbacks(admin: SupabaseClient, config: GhlCon
     if (!c.ghl_contact_id) continue;
     await call(config.token, `/contacts/${encodeURIComponent(c.ghl_contact_id)}/tasks`, "POST", {
       title: `Ring ${c.lead_name}, callback missed`,
-      body: "They did not call back at the time agreed. Logged from the portal call tracker.",
+      body: c.callback_by === "them" ? "They said they would ring us and have not. Logged from the portal call tracker." : "The callback time has passed and nothing is logged. Logged from the portal call tracker.",
       dueDate: new Date().toISOString(),
       completed: false,
       ...(ghlUser.get(c.staff_id) ? { assignedTo: ghlUser.get(c.staff_id) } : {}),

@@ -24,6 +24,11 @@ export const TRADES = [
   { key: "landscaper", label: "Landscaper" },
 ] as const;
 export const RESERVE_AMOUNT = 100;
+/** Who rings whom on a callback. Some people insist on being the ones to ring back. */
+export const CALLBACK_BY = [
+  { key: "us", label: "We ring them" },
+  { key: "them", label: "They ring us" },
+] as const;
 
 export type Outcome = (typeof OUTCOMES)[number]["key"];
 export const label = (list: readonly { key: string; label: string }[], key: string | null | undefined) => list.find((x) => x.key === key)?.label ?? "";
@@ -47,6 +52,9 @@ export interface SetterCall {
   offer_other: string | null;
   reserve_paid: boolean | null;
   callback_at: string | null;
+  callback_by: "us" | "them" | null;
+  /** Messaged first and waiting for a reply: not a no-show, so it stays out of the show rate. */
+  dm_sent_at: string | null;
   objection: string | null;
   trade: string | null;
   notes: string | null;
@@ -101,7 +109,13 @@ export function weekStats(calls: SetterCall[], from: Date, to: Date): WeekStats 
  * (their slot was on an earlier day, or more than 15 minutes ago today).
  */
 export function followUps(calls: SetterCall[], now: Date, todayUk: string, ukDay: (iso: string) => string) {
-  const open = calls.filter((c) => c.is_callback && !c.cancelled && c.showed === null && c.outcome === null);
+  const open = calls.filter((c) => c.is_callback && !c.cancelled && c.showed === null && c.outcome === null && !c.dm_sent_at);
   const due = open.filter((c) => ukDay(c.call_at) <= todayUk).sort((a, b) => a.call_at.localeCompare(b.call_at));
   return due.map((c) => ({ call: c, overdue: new Date(c.call_at).getTime() + 15 * 60000 < now.getTime() }));
+}
+
+/** Every open callback, split by who is meant to ring. */
+export function openCallbacks(calls: SetterCall[]) {
+  const open = calls.filter((c) => c.is_callback && !c.cancelled && c.showed === null && c.outcome === null).sort((a, b) => a.call_at.localeCompare(b.call_at));
+  return { us: open.filter((c) => c.callback_by !== "them"), them: open.filter((c) => c.callback_by === "them") };
 }

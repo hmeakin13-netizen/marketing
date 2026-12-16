@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { OBJECTIONS, OFFERS, OUTCOMES, TRADES, type SetterCall } from "@/lib/staff/setterCalls";
+import { CALLBACK_BY, OBJECTIONS, OFFERS, OUTCOMES, TRADES, type SetterCall } from "@/lib/staff/setterCalls";
 import { logSetterCall } from "@/app/(app)/my-calls/actions";
 import { SubmitButton } from "./SubmitButton";
 import { inputCls, labelCls } from "./ui";
@@ -24,9 +24,12 @@ const YES_NO = [
   { key: "yes", label: "Yes" },
   { key: "no", label: "No" },
 ] as const;
+/** "Messaged, no reply yet" keeps the call out of the show rate until they answer. */
+const SHOWED = [...YES_NO, { key: "dm", label: "Messaged, no reply yet" }] as const;
 
 export function CallLogForm({ call, defaultCallback }: { call: SetterCall; defaultCallback: string }) {
-  const [showed, setShowed] = useState(call.showed === null ? "" : call.showed ? "yes" : "no");
+  const [showed, setShowed] = useState(call.showed === null ? (call.dm_sent_at ? "dm" : "") : call.showed ? "yes" : "no");
+  const [by, setBy] = useState<string>(call.callback_by ?? "us");
   const [outcome, setOutcome] = useState<string>(call.outcome ?? "");
   const [offer, setOffer] = useState<string>(call.offer ?? "");
   const [paid, setPaid] = useState(call.reserve_paid === null ? "" : call.reserve_paid ? "yes" : "no");
@@ -39,7 +42,7 @@ export function CallLogForm({ call, defaultCallback }: { call: SetterCall; defau
       <input type="hidden" name="id" value={call.id} />
       <div className={row}>
         <span className={labelCls}>Showed</span>
-        <Pills name="showed" value={showed} onChange={setShowed} options={YES_NO} required />
+        <Pills name="showed" value={showed} onChange={setShowed} options={SHOWED} required />
       </div>
       {showed === "yes" ? (
         <>
@@ -61,10 +64,16 @@ export function CallLogForm({ call, defaultCallback }: { call: SetterCall; defau
             </div>
           ) : null}
           {outcome === "callback" ? (
-            <div className={row}>
-              <span className={labelCls}>Callback</span>
-              <input name="callback_at" type="datetime-local" required defaultValue={defaultCallback} className={`${inputCls} !w-auto`} />
-            </div>
+            <>
+              <div className={row}>
+                <span className={labelCls}>Who rings back</span>
+                <Pills name="callback_by" value={by} onChange={setBy} options={CALLBACK_BY} required />
+              </div>
+              <div className={row}>
+                <span className={labelCls}>{by === "them" ? "When they said (optional)" : "Callback"}</span>
+                <input name="callback_at" type="datetime-local" required={by !== "them"} defaultValue={by === "them" ? "" : defaultCallback} className={`${inputCls} !w-auto`} />
+              </div>
+            </>
           ) : null}
           <div className={row}>
             <span className={labelCls}>Main objection</span>
@@ -72,7 +81,18 @@ export function CallLogForm({ call, defaultCallback }: { call: SetterCall; defau
           </div>
         </>
       ) : null}
-      {showed ? (
+      {showed === "dm" ? (
+        <>
+          <p className="text-xs text-zinc-600 sm:pl-36">Not counted as a no-show. It waits under &quot;Messaged, waiting&quot; until you log what happened.</p>
+          <div className={row}>
+            <span className={labelCls}>Notes (optional)</span>
+            <textarea name="notes" rows={2} maxLength={600} defaultValue={call.notes ?? ""} className={inputCls} />
+          </div>
+          <div className="sm:pl-36">
+            <SubmitButton>Save</SubmitButton>
+          </div>
+        </>
+      ) : showed ? (
         <>
           <div className={row}>
             <span className={labelCls}>Trade</span>
