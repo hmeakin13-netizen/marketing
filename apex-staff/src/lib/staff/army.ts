@@ -63,14 +63,20 @@ export interface Standing {
   rank: number;
 }
 
-/** Monday 00:00 London of the current week, as an ISO string (close enough: London is UTC or UTC+1). */
+/**
+ * The points week runs Friday 4pm to Friday 4pm (London), so it resets right after the Friday scoring.
+ * Weekly points decide the rank, Captain and retrain; the all-time total is kept for history.
+ */
 function weekStart(): Date {
   const now = new Date();
-  const d = new Date(now.toLocaleString("en-US", { timeZone: "Europe/London" }));
-  const day = (d.getDay() + 6) % 7; // Monday = 0
-  const start = new Date(now.getTime() - day * 86400000);
-  start.setUTCHours(0, 0, 0, 0);
-  return start;
+  const london = new Date(now.toLocaleString("en-US", { timeZone: "Europe/London" }));
+  const offsetMs = london.getTime() - now.getTime(); // London minus UTC (0 or 1 hour)
+  const start = new Date(london);
+  const back = (london.getDay() - 5 + 7) % 7; // days since Friday
+  start.setDate(london.getDate() - back);
+  start.setHours(16, 0, 0, 0);
+  if (start.getTime() > london.getTime()) start.setDate(start.getDate() - 7); // Friday before 4pm: last week's
+  return new Date(start.getTime() - offsetMs);
 }
 
 export async function loadArmy(db: SupabaseClient) {
@@ -97,7 +103,7 @@ export async function loadArmy(db: SupabaseClient) {
         rank: 0,
       };
     })
-    .sort((a, b) => b.total - a.total || a.agent.sort - b.agent.sort)
+    .sort((a, b) => b.week - a.week || b.total - a.total || a.agent.sort - b.agent.sort)
     .map((s, i) => ({ ...s, rank: i + 1 }));
 
   const settings = Object.fromEntries(((settingsRes.data ?? []) as { key: string; value: string }[]).map((r) => [r.key, r.value]));

@@ -25,7 +25,7 @@ const STATUS: Record<ArmyCard["status"], { label: string; tone: "default" | "goo
 };
 
 function AgentTile({ s, leader, last }: { s: Standing; leader: boolean; last: boolean }) {
-  const ring = leader ? "border-emerald-400 ring-2 ring-emerald-100" : last && s.total < 0 ? "border-rose-300" : "border-zinc-200";
+  const ring = leader ? "border-emerald-400 ring-2 ring-emerald-100" : last && s.week < 0 ? "border-rose-300" : "border-zinc-200";
   return (
     <div className={`rounded-2xl border bg-white p-4 shadow-sm ${ring}`}>
       <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
@@ -38,9 +38,9 @@ function AgentTile({ s, leader, last }: { s: Standing; leader: boolean; last: bo
       <p className="mt-3 text-center text-base font-bold uppercase tracking-wide text-zinc-900">{s.agent.name}</p>
       <p className="text-center text-xs text-zinc-600">{s.agent.question}</p>
       <div className="mt-3 flex items-end justify-between border-t border-zinc-100 pt-2">
-        <span className="text-xs text-zinc-500">This week {pts(s.week)}</span>
-        <span className={`text-2xl font-bold tabular-nums ${s.total < 0 ? "text-rose-600" : "text-zinc-900"}`}>
-          {s.total} <span className="text-xs font-semibold text-zinc-500">pts</span>
+        <span className="text-xs text-zinc-500">All-time {s.total}</span>
+        <span className={`text-2xl font-bold tabular-nums ${s.week < 0 ? "text-rose-600" : "text-zinc-900"}`}>
+          {s.week} <span className="text-xs font-semibold text-zinc-500">pts</span>
         </span>
       </div>
     </div>
@@ -139,7 +139,7 @@ export default async function AdTeamPage({ searchParams }: { searchParams: { ok?
         </div>
         <div className="rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm">
           <p className="text-xs font-semibold uppercase tracking-wider text-zinc-500">Leader</p>
-          <p className="mt-1 truncate text-2xl font-bold text-emerald-700">{leader && leader.total !== 0 ? `${leader.agent.icon} ${leader.agent.name}` : "No points yet"}</p>
+          <p className="mt-1 truncate text-2xl font-bold text-emerald-700">{leader && leader.week !== 0 ? `${leader.agent.icon} ${leader.agent.name}` : "No points yet"}</p>
         </div>
         <div className="rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm">
           <p className="text-xs font-semibold uppercase tracking-wider text-zinc-500">Last run</p>
@@ -153,7 +153,7 @@ export default async function AdTeamPage({ searchParams }: { searchParams: { ok?
         {army.agents
           .map((a) => army.standings.find((s) => s.agent.key === a.key)!)
           .map((s) => (
-            <AgentTile key={s.agent.key} s={s} leader={s.rank === 1 && s.total > 0} last={s.agent.key === bottom?.agent.key} />
+            <AgentTile key={s.agent.key} s={s} leader={s.rank === 1 && s.week > 0} last={s.agent.key === bottom?.agent.key} />
           ))}
       </div>
 
@@ -221,14 +221,15 @@ export default async function AdTeamPage({ searchParams }: { searchParams: { ok?
         {/* Leaderboard + results */}
         <div className="space-y-4">
           <Card>
-            <h2 className="mb-3 text-sm font-semibold uppercase tracking-wider text-zinc-600">Leaderboard</h2>
+            <h2 className="text-sm font-semibold uppercase tracking-wider text-zinc-600">Leaderboard</h2>
+            <p className="mb-3 text-xs text-zinc-500">This week&apos;s points. Resets every Friday at 4pm after scoring.</p>
             <ol className="space-y-2">
               {army.standings.map((s, i) => {
-                const lowest = i === army.standings.length - 1 && army.standings.some((x) => x.total !== 0);
+                const lowest = i === army.standings.length - 1 && army.standings.some((x) => x.week !== 0);
                 return (
                   <li
                     key={s.agent.key}
-                    className={`flex items-center gap-3 rounded-xl border p-2.5 ${lowest ? "border-dashed border-rose-300 bg-rose-50" : i === 0 && s.total > 0 ? "border-emerald-200 bg-emerald-50" : "border-zinc-200"}`}
+                    className={`flex items-center gap-3 rounded-xl border p-2.5 ${lowest ? "border-dashed border-rose-300 bg-rose-50" : i === 0 && s.week > 0 ? "border-emerald-200 bg-emerald-50" : "border-zinc-200"}`}
                   >
                     <span className="w-5 text-center font-bold text-zinc-900">{s.rank}</span>
                     <span className="text-xl">{s.agent.icon}</span>
@@ -237,8 +238,8 @@ export default async function AdTeamPage({ searchParams }: { searchParams: { ok?
                       {lowest ? <p className="text-[11px] font-medium text-rose-600">Lowest score: retraining next</p> : null}
                     </div>
                     <div className="text-right">
-                      <p className="font-bold tabular-nums text-zinc-900">{s.total}</p>
-                      <p className={`text-[11px] tabular-nums ${s.week < 0 ? "text-rose-600" : "text-emerald-700"}`}>{pts(s.week)} wk</p>
+                      <p className={`font-bold tabular-nums ${s.week < 0 ? "text-rose-600" : "text-zinc-900"}`}>{s.week}</p>
+                      <p className="text-[11px] tabular-nums text-zinc-500">{s.total} all-time</p>
                     </div>
                   </li>
                 );
@@ -273,7 +274,7 @@ export default async function AdTeamPage({ searchParams }: { searchParams: { ok?
         {[
           { label: "Rulebook", value: army.settings.rulebook_version ?? "v1" },
           { label: "Your next feedback review", value: army.settings.next_review ?? "Friday 4pm" },
-          { label: "Next deep research pass", value: bottom && army.standings.some((x) => x.total !== 0) ? `${bottom.agent.name}, the lowest scorer` : (army.settings.next_retrain ?? "Picked by Friday's scores") },
+          { label: "Next deep research pass", value: bottom && army.standings.some((x) => x.week !== 0) ? `${bottom.agent.name}, the lowest scorer` : (army.settings.next_retrain ?? "Picked by Friday's scores") },
         ].map((x) => (
           <div key={x.label} className="flex items-center gap-3 rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm">
             <span className="h-2.5 w-2.5 rounded-full bg-zinc-900" />
