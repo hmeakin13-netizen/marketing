@@ -33,7 +33,7 @@ export default async function HomePage({ searchParams }: { searchParams: { ok?: 
 
   const count = (table: string, status: string) => supabase.from(table).select("id", { count: "exact", head: true }).eq("status", status);
   // Everything is asked for at once: the page waits for the slowest answer, not the sum of them.
-  const [core, questions, trials, appts, overview, latest, health, care, recovery, proposals, posts, profiles] = await Promise.all([
+  const [core, questions, trials, appts, overview, latest, health, care, recovery, proposals, posts, profiles, autoPaused] = await Promise.all([
     loadCore(supabase, callsFrom),
     admin ? loadQuestions(supabase) : Promise.resolve([]),
     manager ? loadTrials(supabase) : Promise.resolve([]),
@@ -46,6 +46,10 @@ export default async function HomePage({ searchParams }: { searchParams: { ok?: 
     manager ? count("ad_proposals", "proposed") : Promise.resolve({ count: 0 }),
     manager ? count("marketing_posts", "drafted") : Promise.resolve({ count: 0 }),
     manager ? supabase.from("ad_client_profiles").select("client_name, status, trade").in("status", ["live", "onboarding"]).neq("trade", "agency") : Promise.resolve({ data: [] }),
+    // Ads the desks switched off under the £40-with-no-lead rule in the last two days (Harry wants these on the portal, not by text).
+    manager
+      ? supabase.from("ad_activity").select("client_name, summary, created_at").eq("kind", "auto_pause").gte("created_at", new Date(Date.now() - 48 * 3600000).toISOString()).order("created_at", { ascending: false })
+      : Promise.resolve({ data: [] }),
   ]);
   const { staff, calls, closes } = core;
   const sales = computeStats(calls, closes, week.from, week.to);
@@ -82,6 +86,18 @@ export default async function HomePage({ searchParams }: { searchParams: { ok?: 
     [proposals.count ?? 0, "ad proposal", "/ad-maker", "New ads can't launch until you say yes."],
     [posts.count ?? 0, "marketing post", "/marketing", "Drafted and ready to go out."],
   ];
+  const paused = (autoPaused.data ?? []) as { client_name: string | null; summary: string }[];
+  if (paused.length) {
+    const who = Array.from(new Set(paused.map((p) => firstName(p.client_name ?? "Apex"))));
+    items.push({
+      key: `auto-pause-${paused.length}-${today}`,
+      tag: "Today",
+      text: `Check ${paused.length} ad${paused.length === 1 ? "" : "s"} paused at £40 with no lead`,
+      why: oneLine(`${who.join(", ")}: ${paused[0].summary}`),
+      href: `/ads/tracker?client=${encodeURIComponent(paused[0].client_name ?? "")}`,
+      button: "See what was paused",
+    });
+  }
   for (const [n, label, href, why] of approvals) if (n > 0) items.push({ key: href, tag: "Today", text: `Approve ${n} ${label}${n === 1 ? "" : "s"}`, why, href, button: `Approve ${n}` });
 
   const now = Date.now();
