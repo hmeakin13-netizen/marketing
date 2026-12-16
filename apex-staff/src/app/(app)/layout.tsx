@@ -53,6 +53,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
 
   if (admin) items.push({ href: "/setters", label: "Setter KPIs", icon: "⇄", group: TEAM });
   items.push({ href: "/leaderboard", label: "Leaderboard", icon: "🏆", group: TEAM }, { href: "/targets", label: "Targets", icon: "◎", group: TEAM });
+  if (manager) items.push({ href: "/ad-team", label: "AI Ad Team", icon: "🤖", group: TEAM });
   if (admin) items.push({ href: "/team", label: "Team", icon: "☺", group: TEAM }, { href: "/pay", label: "Pay and commission", icon: "◈", group: TEAM });
 
   if (admin || me.role === "closer") items.push({ href: "/contracts", label: "Contracts", icon: "✒", group: ADMIN });
