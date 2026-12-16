@@ -292,7 +292,9 @@ export default async function AdTeamPage({ searchParams }: { searchParams: { ok?
           <li>+10 when you approve, −10 when you reject (−15 if you asked why and it didn&apos;t hold up).</li>
           <li>+25 bonus for beating the target by 25%. +30 for spotting a problem first. +5 for an honest &ldquo;no action&rdquo; day.</li>
           <li>−40 for a missed problem in its own lane (whoever spots it steals +30), −5 a day late, −50 wrong numbers or a broken rule, −20 soft targets, −10 padding.</li>
-          <li>Friday: top agent&apos;s moves go into the rulebook; bottom agent is retrained and on LOW stakes for a week; bottom two weeks running gets rewritten.</li>
+          <li>Covered for you: if another agent has to do a job in your lane, you lose 20 and it gains 20.</li>
+          <li>Friday: the top agent becomes Captain for a week. It wins ties, goes first in the queue, can double down (+75/−75) once, picks its own research, and its winning move becomes a rule.</li>
+          <li>The bottom agent gets a deep research retrain on Saturday morning and LOW stakes only for a week. Bottom two weeks running: rewritten from scratch.</li>
         </ul>
       </details>
     </>
