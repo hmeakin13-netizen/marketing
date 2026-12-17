@@ -28,6 +28,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
     items.push({ href: "/questions", label: "Questions", icon: "?", group: TODAY, badge: await waitingQuestions() });
   }
 
+  if (manager) items.push({ href: "/scoreboard", label: "Scoreboard", icon: "▦", group: CLIENTS });
   if (admin) items.push({ href: "/clients", label: "Clients", icon: "★", group: CLIENTS });
   if (manager) {
     items.push(
