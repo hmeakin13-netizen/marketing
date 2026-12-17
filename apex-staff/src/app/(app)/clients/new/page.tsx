@@ -46,6 +46,8 @@ export default async function NewClientPage({ searchParams }: { searchParams: { 
                 <option value="Tree surgeon" />
                 <option value="Roofing" />
                 <option value="Landscaping" />
+                <option value="Windows & doors" />
+                <option value="Driveways & patios" />
               </datalist>
             </Field>
             <Field label="Area they cover (towns to include and to leave out)" className="sm:col-span-2">

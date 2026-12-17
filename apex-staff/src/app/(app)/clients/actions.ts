@@ -5,6 +5,10 @@ import { redirect } from "next/navigation";
 import { requireRole } from "@/lib/staff/auth";
 import { geocodePostcode } from "@/lib/staff/geo";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { normaliseTrade } from "@/lib/staff/territories";
+
+/** Window and door clients: cost-per-lead target (Harry, 17 Dec 2026). Other trades keep their own. */
+const WINDOWS_TARGET_CPL = 30;
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const money = (f: FormData, k: string) => str(f, k).replace(/[£,\s]/g, "");
@@ -118,7 +122,7 @@ export async function updateClientRecord(formData: FormData) {
   const trade = str(formData, "trade");
   if (!trade) back("/clients", "error", "The trade can't be blank.");
   const account = str(formData, "meta_ad_account_id").replace(/\D/g, "") || null;
-  const { data: current } = await db.from("ad_client_profiles").select("monitor").eq("client_name", name).maybeSingle();
+  const { data: current } = await db.from("ad_client_profiles").select("monitor, trade").eq("client_name", name).maybeSingle();
   if (!current) back("/clients", "error", `No client called ${name}.`);
   const tierKey = str(formData, "tier");
   const { data: tier } = tierKey ? await db.from("offer_tiers").select("key, min_daily_ad_spend, guarantee_leads, guarantee_days").eq("key", tierKey).maybeSingle() : { data: null };
@@ -136,7 +140,7 @@ export async function updateClientRecord(formData: FormData) {
       meta_form_id: str(formData, "meta_form_id") || null,
       ...(tier ? { tier: tier.key } : {}),
       // The first time an ad account is added, switch the ads monitor on with the tier's guarantee and ad spend.
-      ...(account && !current!.monitor ? { monitor: { guarantee: tier ? guarantee : "30_in_60", go_live: "auto", daily_budget: Number(tier?.min_daily_ad_spend ?? 20) } } : {}),
+      ...(account && !current!.monitor ? { monitor: { guarantee: tier ? guarantee : "30_in_60", go_live: "auto", daily_budget: Number(tier?.min_daily_ad_spend ?? 20), ...(normaliseTrade(trade) === "windows_doors" ? { target_cpl: WINDOWS_TARGET_CPL } : {}) } } : {}),
       updated_at: new Date().toISOString(),
     })
     .eq("client_name", name);

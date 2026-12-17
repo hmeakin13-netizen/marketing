@@ -22,6 +22,8 @@ export const TRADES = [
   { key: "tree_surgeon", label: "Tree surgeon" },
   { key: "roofer", label: "Roofer" },
   { key: "landscaper", label: "Landscaper" },
+  { key: "windows_doors", label: "Windows & doors" },
+  { key: "driveways_patios", label: "Driveways & patios" },
 ] as const;
 export const RESERVE_AMOUNT = 100;
 /** Who rings whom on a callback. Some people insist on being the ones to ring back. */

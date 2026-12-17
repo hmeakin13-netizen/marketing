@@ -6,17 +6,31 @@ export const TRADES = [
   { key: "tree_surgery", label: "Tree surgery" },
   { key: "roofing", label: "Roofing" },
   { key: "landscaping", label: "Landscaping" },
+  { key: "windows_doors", label: "Windows & doors" },
+  { key: "driveways_patios", label: "Driveways & patios" },
   { key: "other", label: "Other" },
 ] as const;
 export type TradeKey = (typeof TRADES)[number]["key"];
 export const tradeLabel = (k: string) => TRADES.find((t) => t.key === k)?.label ?? k;
 
-/** Client profiles hold the trade as free text ("Landscaper (driveways, patios)"); the map needs one of four. */
+/**
+ * Trades that count as the same patch on the map: a driveway firm and a landscaper both sell patios, so one
+ * blocks the other both ways (Harry, 17 Dec 2026). Every other trade only clashes with itself.
+ */
+export const CLASH_GROUPS: TradeKey[][] = [["landscaping", "driveways_patios"]];
+export function tradesClash(a: string, b: string): boolean {
+  return a === b || CLASH_GROUPS.some((g) => g.includes(a as TradeKey) && g.includes(b as TradeKey));
+}
+
+/** Client profiles hold the trade as free text ("Landscaper (driveways, patios)"); the map needs one key. */
 export function normaliseTrade(text: string | null | undefined): TradeKey {
   const t = (text ?? "").toLowerCase();
   if (/roof/.test(t)) return "roofing";
   if (/tree|arbor|arb\b|hedge|stump/.test(t)) return "tree_surgery";
-  if (/landscap|garden|drive|patio|paving|groundwork|fenc|turf/.test(t)) return "landscaping";
+  if (/window|door|glaz|conservator|bifold|bi-fold/.test(t)) return "windows_doors";
+  // A landscaper who also lays patios stays a landscaper; a firm that only does drives and patios is its own trade.
+  if (/landscap|garden|groundwork|fenc|turf/.test(t)) return "landscaping";
+  if (/drive|patio|paving|resin|tarmac|block pav/.test(t)) return "driveways_patios";
   return "other";
 }
 
@@ -112,12 +126,13 @@ export interface Clash {
 
 /**
  * Every saved area these shapes cut into. One firm per trade per area: only the same trade
- * clashes (pass trade null to check against every trade). Lapsed reservations do not count.
+ * clashes, plus trades in the same clash group (pass trade null to check against every trade). Lapsed reservations
+ * do not count.
  */
 export function findClashes(shapes: Shapes, trade: TradeKey | null, areas: TerritoryArea[], today: string, ignoreId?: string | null): Clash[] {
   const rank: Record<AreaStatus, number> = { active: 0, reserved: 1, proposed: 2 };
   return areas
-    .filter((area) => area.id !== ignoreId && !isLapsed(area, today) && (!trade || area.trade === trade) && shapesOverlap(shapes, area))
+    .filter((area) => area.id !== ignoreId && !isLapsed(area, today) && (!trade || tradesClash(area.trade, trade)) && shapesOverlap(shapes, area))
     .map((area) => ({ area }))
     .sort((x, y) => rank[x.area.status] - rank[y.area.status]);
 }

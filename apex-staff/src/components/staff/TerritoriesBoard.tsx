@@ -14,6 +14,7 @@ import {
   decodePopulation,
   edgePoint,
   findClashes,
+  tradesClash,
   isLapsed,
   people,
   populationOf,
@@ -167,7 +168,8 @@ export function TerritoriesBoard({
     };
   }, []);
 
-  const shown = useMemo(() => areas.filter((a) => filter === "all" || a.trade === filter), [areas, filter]);
+  // A trade's tab also shows the areas of trades it clashes with (landscaping and driveways & patios).
+  const shown = useMemo(() => areas.filter((a) => filter === "all" || tradesClash(a.trade, filter)), [areas, filter]);
   const counted = useMemo(() => {
     const m = new Map<string, ReturnType<typeof populationOf>>();
     if (index) for (const a of areas) m.set(a.id, populationOf(index, a.circles, a.polygons));
@@ -546,8 +548,8 @@ export function TerritoriesBoard({
       <Card className="!p-3 sm:!p-5">
         {/* One trade at a time, so the map only shows the firms that matter for this call. */}
         <div className="mb-3 flex gap-1.5 overflow-x-auto pb-1" role="tablist" aria-label="Trade">
-          {([["roofing", "Roofing"], ["landscaping", "Landscaping"], ["tree_surgery", "Tree surgery"], ["all", "All trades"]] as const).map(([key, label]) => {
-            const n = key === "all" ? areas.length : areas.filter((a) => a.trade === key).length;
+          {[...TRADES.filter((t) => t.key !== "other").map((t) => [t.key, t.label] as const), ["all", "All trades"] as const].map(([key, label]) => {
+            const n = key === "all" ? areas.length : areas.filter((a) => tradesClash(a.trade, key)).length;
             const on = filter === key;
             return (
               <button
