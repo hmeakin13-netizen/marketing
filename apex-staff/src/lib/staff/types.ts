@@ -233,6 +233,8 @@ export interface DailyReport {
   staff_id: string;
   report_date: string; // YYYY-MM-DD (UK day)
   dials: number;
+  /** Rough count of DMs (WhatsApp, Instagram, Facebook) sent that day. */
+  dms: number;
   conversations: number;
   calls_booked: number;
   summary: string;

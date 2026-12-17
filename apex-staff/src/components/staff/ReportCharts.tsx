@@ -6,6 +6,7 @@ export interface DayPoint {
   date: string; // YYYY-MM-DD
   label: string; // "Thu 16"
   dials: number | null;
+  dms?: number | null;
   conversations: number | null;
   booked: number | null;
   calls: number;

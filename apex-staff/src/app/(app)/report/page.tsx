@@ -70,6 +70,7 @@ export default async function ReportPage({ searchParams }: { searchParams: { ok?
       date: iso,
       label: dt.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", timeZone: "UTC" }),
       dials: rep ? rep.dials : null,
+      dms: rep ? rep.dms ?? 0 : null,
       conversations: rep ? rep.conversations : null,
       booked: rep ? rep.calls_booked : null,
       calls: dayCalls.length,
@@ -89,6 +90,7 @@ export default async function ReportPage({ searchParams }: { searchParams: { ok?
   };
   const deltas = [
     { label: "Dials", now: sum(thisWk.map((d) => d.dials)), before: sum(lastWk.map((d) => d.dials)), fmt: (n: number) => String(n) },
+    { label: "DMs", now: sum(thisWk.map((d) => d.dms ?? null)), before: sum(lastWk.map((d) => d.dms ?? null)), fmt: (n: number) => String(n) },
     { label: "Conversations", now: sum(thisWk.map((d) => d.conversations)), before: sum(lastWk.map((d) => d.conversations)), fmt: (n: number) => String(n) },
     { label: "Calls booked", now: sum(thisWk.map((d) => d.booked)), before: sum(lastWk.map((d) => d.booked)), fmt: (n: number) => String(n) },
     { label: "Show rate", now: rateOf(thisWk) ?? 0, before: rateOf(lastWk) ?? 0, fmt: (n: number) => `${n}%` },
@@ -143,7 +145,7 @@ export default async function ReportPage({ searchParams }: { searchParams: { ok?
               </p>
               <p className="text-xs text-zinc-600">
                 {r.start_time && r.end_time ? `${r.start_time.slice(0, 5)}–${r.end_time.slice(0, 5)} · ` : ""}
-                {r.dials} dials · {r.conversations} conversations · {r.calls_booked} booked
+                {r.dials} dials · {r.dms ?? 0} DMs · {r.conversations} conversations · {r.calls_booked} booked
               </p>
             </div>
             <p className="mt-2 whitespace-pre-wrap text-sm text-zinc-700">{r.summary}</p>
@@ -179,9 +181,11 @@ export default async function ReportPage({ searchParams }: { searchParams: { ok?
             <Field label="Finished at *">
               <input name="end_time" type="time" required defaultValue={mine?.end_time?.slice(0, 5) ?? ""} className={inputCls} />
             </Field>
-            <div />
             <Field label="Dials made *">
               <input name="dials" inputMode="numeric" required defaultValue={mine?.dials ?? ""} className={inputCls} placeholder="0" />
+            </Field>
+            <Field label="DMs sent (roughly) *">
+              <input name="dms" inputMode="numeric" required defaultValue={mine?.dms ?? ""} className={inputCls} placeholder="WhatsApp, Instagram, Facebook" />
             </Field>
             <Field label="Conversations *">
               <input name="conversations" inputMode="numeric" required defaultValue={mine?.conversations ?? ""} className={inputCls} placeholder="0" />
@@ -219,7 +223,7 @@ export default async function ReportPage({ searchParams }: { searchParams: { ok?
           </p>
         ) : null}
         <div className="mt-4">
-      <div className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-5">
         {deltas.map((d) => {
           const diff = d.now - d.before;
           return (
