@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wisdom playbook (live)</title>
+<meta name="claude:search" content="A live sales playbook for an appointment setter at a UK lead generation agency, built during a screen-share call. It covers the offers, who qualifies, how to handle someone who doesn't qualify or wants to think it over, how to check an area on the territory map, the free-leads call flow with objections and a no-show routine, which pre-call WhatsApp messages run automatically, and how to DM leads on WhatsApp with templates for a free trial, the daily routine, the phone call flow with a role play, pre-call WhatsApp messages and payment links. Sections sit in grouped tabs with Next and Back buttons, one section on screen at a time, like a printed briefing sheet.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: plain briefing sheet read aloud on a screen-share, short lines.
+   IDEA: a printed call sheet pinned beside the phone.
+   PICTURE: the call flow as one big numbered track.
+   COLOUR and TYPE: white, ink, deep teal accent; Caslon titles, Inter body.
+   LAYOUT: one column, section links on top, big readable type. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1416);--ink:light-dark(#14161a,#e8ecee);--mute:light-dark(#5b6168,#9aa6ab);--rule:light-dark(#dfe3e6,#24302f);--teal:light-dark(#0b5d63,#5cc2c9);--soft:light-dark(#eef5f5,#13201f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:19px/1.65 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Libre Caslon Text",Georgia,serif;font-weight:400;line-height:1.08;text-wrap:balance;margin:0 0 .4em}
+h1{font-size:clamp(32px,5vw,50px)}h2{font-size:clamp(26px,3.4vw,36px)}h3{font-size:19px;margin:1.2em 0 .3em}
+.wrap{max-width:1000px;margin:0 auto;padding:0 max(4vw,16px)}
+section{padding:40px 0 8px}
+ul{padding-left:1.3em;margin:.5em 0}li{margin:.6em 0}
+p{margin:.6em 0}
+.tabs{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--rule);padding:12px 0 14px}
+.tabs .row{display:flex;flex-wrap:wrap;gap:14px 28px}
+.grp{display:flex;flex-direction:column;gap:6px}
+.grp small{font-size:13px;color:var(--mute)}
+.grp div{display:flex;flex-wrap:wrap;gap:8px}
+.tabs button,.pager button{font:600 16px Inter,system-ui,sans-serif;min-height:44px;padding:0 18px;border-radius:22px;border:1px solid var(--rule);background:transparent;color:var(--ink);cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--teal);border-color:var(--teal);color:var(--bg)}
+button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+main section{display:none}main section.on{display:block;animation:in .25s ease}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+.pager{display:flex;justify-content:space-between;gap:12px;padding:28px 0;margin-top:28px;border-top:1px solid var(--rule)}
+.pager button{min-height:54px;font-size:17px;border:0;background:var(--soft)}
+.pager .next{background:var(--teal);color:var(--bg);margin-left:auto}
+.pager button[hidden]{display:none}
+.note{color:var(--mute);font-size:15px}
+.scroll{display:flex;gap:18px;overflow-x:auto;padding:12px 0;font-size:15px;white-space:nowrap}
+.scroll a{color:var(--teal);text-decoration:none;flex:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="wrap" style="padding-top:36px">
+<p class="note">Apex Leads · Wisdom's playbook · built live on the call, 9 Dec 2026 · updated 17 Dec 2026 · not live for closers</p>
+<h1>How the new model works, and how you run every call</h1>
+<p>Ads send trades to a landing page. They fill in a short form and book a 20-minute slot in your calendar. You research them, ring them and close on that one call.</p>
+</header>
+<div class="wrap"><div class="say" style="margin:0 0 18px"><small>New from 17 Dec</small>No call ends on "I'll ring you back". Read the <b>Close it</b> tab first: it's the 7 steps for every call.</div><div class="say" style="margin:0 0 18px"><small>From 11 Dec</small>Free-leads people are WhatsApp DMs now. No chasing calls. See the WhatsApp DMs tab.</div></div>
+<nav class="tabs" aria-label="Playbook sections"><div class="wrap row">
+<div class="grp"><small>Start here</small><div><button type="button" data-t="close">Close it</button><button type="button" data-t="scripts">Script notes</button></div></div>
+<div class="grp"><small>Know the offer</small><div><button type="button" data-t="offers">Offers</button><button type="button" data-t="qualify">Who qualifies</button></div></div>
+<div class="grp"><small>Before the call</small><div><button type="button" data-t="auto">What runs itself</button><button type="button" data-t="day">Your day</button><button type="button" data-t="whatsapp">WhatsApp</button></div></div>
+<div class="grp"><small>Calls and DMs</small><div><button type="button" data-t="dms">WhatsApp DMs</button><button type="button" data-t="free">Free-leads calls</button><button type="button" data-t="call">Call steps</button><button type="button" data-t="map">Territory map</button><button type="button" data-t="noqual">Doesn't qualify</button><button type="button" data-t="think">Think it over</button><button type="button" data-t="roleplay">Role play</button><button type="button" data-t="links">Links</button></div></div>
+<div class="grp"><small>With Harry</small><div><button type="button" data-t="tonight">Agreed tonight</button></div></div>
+</div></nav>
+<main>
+
+<section id="close" class="wrap">
+<h2>Close it: the 7 steps on every call</h2>
+<p class="note">From Harry, 17 Dec. Built from all 18 of your calls (9 to 17 Dec).</p>
+<div class="say"><small>Your numbers</small>18 calls held · 6 people said they wanted to start · money asked on 1 call out of 18 · 1 paid (Michael, Prestige). Your discovery is strong and people like you. The leak is the last 3 minutes.</div>
+<div class="say"><small>Your win: do this every time</small>"I could get you something now if you want." / "Yeah. Please, sir." Link sent while he was on the phone. Paid. That's the whole job.</div>
+<ol class="track">
+<li><div><b>Show their area</b><ul><li>Territory map, drop the circle on their town, send the "Save picture" on WhatsApp <b>while you're talking</b></li><li>"We only take one [trade] per area, and this one's yours if you want it."</li></ul></div></li>
+<li><div><b>Price: appointments first</b><ul><li>First ask: "What's one average job worth to you?"</li><li>"Booked appointments is £1,000 a month: we fill your diary with quote visits. If you'd rather ring them yourself, leads is £497 a month. Ad spend goes to Meta on your own card, about £20 a day, and you control it."</li><li>Get a number wrong? Correct it straight away: "Just so it's clear, it's four hundred and ninety-seven pounds."</li></ul></div></li>
+<li><div><b>They say yes: send the link NOW</b><ul><li>The moment you hear "start", "go ahead" or "sounds good", send the Stripe link (Links tab) on WhatsApp <b>while they're still on</b></li><li>Stay on the line until it's paid</li></ul></div></li>
+<li><div><b>Not ready: push back ONCE</b><ul><li>"Totally fair. What's actually stopping you: the money, the timing, or whether it'll work?"</li><li>Then answer that one thing (Think it over tab)</li></ul></div></li>
+<li><div><b>Still not ready: the reserve</b><div class="say"><small>Say it like this</small>"Put £100 down and the area's yours. Once you reserve, we can't take on any other [trade] in [area], so if one of your competitors comes to us, we turn them away. It comes off your first month."</div><ul><li>Reserve link on the Links tab. Non-refundable, comes off the first month.</li></ul></div></li>
+<li><div><b>Only then: a real slot, booked by you</b><ul><li>Book them into <b>your own 20-minute calendar</b> there and then: a real day and time</li><li>Never "I'll ring you back" or "whenever you're ready"</li></ul></div></li>
+<li><div><b>Within 5 minutes: 2-line recap</b><div class="wa"><div>Great chatting {name} 👍 Here's what we agreed: {plan / reserve / call on day at time}. Your area 👇 {map picture} Link: {link}</div></div></div></li>
+</ol>
+<h3>What we lost by not doing this</h3>
+<ul><li><b>Leonard:</b> "I would be honestly happy to go ahead with it... today." The call ended on checking videos. → Step 3: link now.</li><li><b>Richard:</b> "I'll get it all set up, signed up and paid... on Thursday." → Step 5: "Let's hold Bristol today with the £100 reserve."</li><li><b>Alexander:</b> "I'll be expecting a call at seven." He never rang. → Step 6: you book the slot.</li><li><b>Michael Smith:</b> "We need 50 plus reviews... so you wouldn't be able to qualify." / "Cheers, bye-bye." → Never say the criteria. Go straight to "leads or booked appointments?"</li><li><b>Bill Temple:</b> "That'd be £1,500 a month plus the ad spend?" Nobody corrected him. → Step 2: it's one plan, not both.</li><li><b>James Livesley:</b> "Please hold." The line dropped. → Never put someone on hold mid-close.</li></ul>
+<h3>4 answers to know by heart (never "I'll ask Harry")</h3>
+<ul><li><b>Cost per lead:</b> "Our clients have been paying about £20 a lead in ad spend."</li><li><b>First lead:</b> "Usually within a few days. One client had one the day after going live."</li><li><b>Billing:</b> "Ad spend goes to Meta on your own card. You set it and can pause it."</li><li><b>Contract:</b> "Rolling monthly, 7 days' notice."</li></ul>
+<h3>Doesn't qualify for the free leads?</h3>
+<ul><li>Don't announce it. Go straight to "leads or booked appointments?"</li><li>The fallback is the <b>£497 a month leads plan</b>. The £300 trial was a one-off for Prestige: don't offer it.</li></ul>
+</section>
+
+<section id="scripts" class="wrap">
+<h2>Script notes</h2>
+<p class="note">Harry's extra lines go here, so you never need a separate notebook.</p>
+<div class="say"><small>Opening</small>"Hi [name], it's Wisdom from Apex Leads, your 20-minute call. Still a good time? Great. I'll ask a few quick questions, check your area's free, and if it's a fit we can get you live this week. Sound fair?"</div>
+<p class="note">More from Harry coming soon.</p>
+</section>
+
+<style>.offer{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:22px}.card{border:1px solid var(--rule);border-radius:12px;padding:24px}.card b{font-size:22px;display:block}.card .p{font-size:30px;color:var(--teal);font-weight:700;display:block;margin:4px 0 8px}</style>
+<section id="offers" class="wrap">
+<h2>The offers</h2>
+<div class="offer">
+<div class="card"><b>10 free leads</b><span class="p">£0</span><ul><li>Only for businesses that pass the criteria below</li><li>They pay their own ad spend to Meta</li><li>No contract, no guarantee, no exclusive area</li><li>At lead 10, they're offered £497 or £1,000</li></ul></div>
+<div class="card"><b>Leads</b><span class="p">£497/mo</span><ul><li>We run the ads, they get the enquiries</li><li>Plus ad spend, from £10 a day, recommend £20 to £30</li><li>Rolling monthly</li></ul></div>
+<div class="card"><b>Booked appointments</b><span class="p">£1,000/mo</span><ul><li>We message every enquiry within a minute, day or night, and book the quote visit straight into their diary</li><li>Plus ad spend, at least £20 a day, recommend £20 to £30</li></ul></div>
+</div>
+<h3>Rules on every call</h3>
+<ul><li>No guarantees. The line is: "we book appointments in your calendar".</li><li>Reserve for January starters: £100 a month, holds their area, comes off the first month. Call it a reserve, not a deposit. If they ask: it's not refundable.</li><li>Free leads only for people who came from the free-leads ads or messaged our WhatsApp. Don't offer it to anyone else.</li><li>No Klarna, no payment plans, no discounts.</li><li>Doesn't qualify for the free leads? The fallback is the £497 leads plan. (The £300 trial was a one-off for Prestige.)</li><li>Lead with booked appointments (£1,000) first, then leads (£497) as the cheaper option.</li><li>Real numbers only: Efficient Roofing, 38 enquiries in a month and a half. JRP, first enquiry the day after going live. Push them to the testimonials on the website.</li></ul>
+</section>
+
+<style>.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:24px}.yes li::marker{content:"✓  ";color:var(--teal)}.no li::marker{content:"✕  ";color:#b3261e}</style>
+<section id="qualify" class="wrap">
+<h2>Who gets the 10 free leads</h2>
+<p>Strict on purpose. About 95% won't pass, and that's fine: they go onto £497 or £1,000. Quickest no: a one-man band or one van.</p><p class="note">Before the call you can only check the website and Google reviews. Vans and area you find out on the call.</p>
+<div class="two">
+<div><h3>Must have all of these</h3><ul class="yes"><li>2 or more vans on the road</li><li>15+ Google reviews, rated 4.5 or more</li><li>A proper website</li><li>One of our trades, and the area is free</li><li>The owner is on the call</li><li>Answers leads the same day</li><li>Pays their own ad spend, about £20 a day</li><li>Gives us access within 48 hours</li><li>Can start within 7 days</li></ul></div>
+<div><h3>Straight no</h3><ul class="no"><li>One-man band or one van</li><li>Under 15 reviews, or under 4.5</li><li>No website</li><li>Mostly jobs under £500</li><li>Tied in with another agency</li><li>Can't start within 7 days</li></ul>
+<p class="note">Doesn't qualify? Don't announce it. See the "Doesn't qualify" tab.</p></div>
+</div>
+</section>
+
+<section id="auto" class="wrap">
+<h2>What runs itself</h2>
+<h3>You don't contact anyone before their call</h3>
+<ul><li>The WhatsApp AI does all the messaging before the call. You don't message or ring free-leads people before their booked time, unless the system texts you (see "When you step in" below).</li><li>Everything goes out from the Apex Leads WhatsApp, 07424 637918. Never from your own phone.</li></ul>
+<h3>What happens on its own</h3>
+<ul><li>Fills in the form: WhatsApp intro within a minute.</li><li>WhatsApp blocked: they get a text with a link to message us on WhatsApp.</li><li>Messages our WhatsApp first: the AI replies straight away.</li><li>The AI asks the qualifying questions and books them into your calendar. They get a booking confirmation on WhatsApp.</li><li>Not booked: 2 nudges, then it stops.</li><li>Morning of the call, 6am: "still good?" with Yes or Change time. Change time cancels the old slot and the AI rebooks them.</li><li>No reply to the 6am message: a warning 2 hours before. Still nothing: tagged call-unconfirmed. The call is never cancelled.</li><li>15 minutes before: a heads-up on WhatsApp.</li><li>Their answers to the AI are on the contact in GHL.</li></ul>
+<h3>When you step in</h3>
+<p>Everything before the call is automated. You don't message or ring anyone unless the system texts you. There are two texts:</p>
+<ol class="moves">
+<li><b>"Ring [name] now... haven't booked through WhatsApp"</b>They asked for free leads but didn't book. Don't ring. Message them on WhatsApp the same day (apex_free_book_nudge if it's past 24 hours). See the WhatsApp DMs tab.</li>
+<li><b>"Hasn't confirmed today's call"</b>They didn't reply to the check before the call. Don't ring early: the 2 hour warning goes out on its own. Ring at the booked time. Never cancel the call.</li>
+</ol>
+<ul><li>Log the outcome after every chat</li><li>No text comes in? Do nothing. Just turn up to your booked calls.</li><li>Never reply to their WhatsApp chats with the AI yourself. If you spot the AI getting something wrong, tell Harry.</li></ul>
+</section>
+
+<style>.day{display:grid;grid-template-columns:130px 1fr;gap:22px 22px}.day dt{font-weight:700;color:var(--teal);white-space:nowrap}.day dd{margin:0}@media(max-width:600px){.day{grid-template-columns:1fr;gap:4px}.day dd{margin-bottom:16px}}</style>
+<section id="day" class="wrap">
+<h2>Your day</h2>
+<dl class="day">
+<dt>09:30</dt><dd>Research everyone booked today: website and Google reviews (count and rating). Mark anyone who could get the trial. Vans and area you check on the call. Check your texts for any "Ring [name] now" (DM them, don't ring) or "Hasn't confirmed today's call" messages.</dd>
+<dt>10:00–17:00</dt><dd>20-minute calls from your calendar. You ring them on their mobile.</dd>
+<dt>Between calls</dt><dd>Follow up anyone thinking it over by message only: next day, then a week later, then stop. No calls before or after the booked call. Free-leads people are WhatsApp DMs from GHL (see WhatsApp DMs). Everything else is WhatsApp.</dd><dt>All day</dt><dd>Your normal setting carries on exactly as now for everyone else. Only free-leads bookings use this playbook and WhatsApp.</dd>
+<dt>Every call</dt><dd>Checked the Territory map before offering any area.</dd>
+<dt>End of day</dt><dd>Every call logged in GHL with the outcome, the same day. Your notebook is fine for the call, but the notes go in GHL. 0 overdue tasks.</dd>
+</dl>
+<p class="note">Your booking link: api.leadconnectorhq.com/widget/bookings/area-check-20 · Check your Google Calendar is connected so nothing double-books.</p>
+</section>
+
+<style>.track{list-style:none;padding:0;counter-reset:s}.track li{counter-increment:s;display:grid;grid-template-columns:52px 1fr;gap:14px;padding:22px 0;border-bottom:1px solid var(--rule)}.track li::before{content:counter(s);font:700 26px/1 Inter;color:#fff;background:var(--teal);border-radius:50%;width:44px;height:44px;display:grid;place-items:center}.track b{display:block;font-size:21px;margin-bottom:4px}.track ul{margin:.2em 0 0}.track li li{display:list-item;padding:0;border:0;margin:.45em 0;counter-increment:none}.track li li::before{content:none}.track li li b{display:inline;font-size:inherit}</style>
+<style>.tpls{width:100%}.tpls td:first-child{font-weight:600;white-space:nowrap}.steps li{margin:.7em 0}</style>
+<section id="dms" class="wrap">
+<h2>WhatsApp DMs (from 11 Dec)</h2>
+<div class="say"><small>The big change</small>Free-leads people are WhatsApp only. You don't ring them to chase. You DM them from the Apex Leads WhatsApp, inside GHL.</div>
+
+<h3>The rules</h3>
+<ul><li>Only DM from GHL, from the Apex Leads WhatsApp (+44 7424 637918). Never your own phone.</li><li>The AI messages them first. Don't type in a chat the AI is still running.</li><li>You pick a chat up when the system texts you about that person</li><li>A text saying "Ring [name] now": message them on WhatsApp instead. Don't ring.</li><li>Booked calls still happen. Their WhatsApp said "Wisdom will ring you", so ring at the booked time.</li><li>"Hasn't confirmed today's call": don't ring early. The 2 hour warning goes out on its own. Ring at the booked time.</li><li>Your normal leads for Dan and Kayaan: nothing changes</li></ul>
+
+<h3>The 24 hour rule</h3>
+<ul><li>You can only type a normal message if they've messaged us in the last 24 hours</li><li>Older than that, GHL says "no message initiated from user in past 24hrs" and shows "Select a Template"</li><li>That's WhatsApp's rule, not a fault. Send a template.</li><li>As soon as they reply or tap the button, the chat opens again for 24 hours and you can type normally</li></ul>
+
+<h3>How to send one in GHL</h3>
+<ol class="steps"><li>Open the contact, then their conversation</li><li>In the reply box pick <b>WhatsApp</b>. From should be +44 7424 637918.</li><li>Inside 24 hours: just type and send</li><li>Outside 24 hours: <b>Select a Template</b>, pick one from the list below, check the preview on the right, press <b>Send</b></li><li>Won't send on WhatsApp at all? Switch the channel to SMS. 160 characters max, no emojis.</li></ol>
+
+<h3>Which template</h3>
+<table class="stack tpls"><thead><tr><th>Template</th><th>Use it when</th></tr></thead><tbody>
+<tr><td>apex_free_book_nudge</td><td>They asked for free leads but never booked. Has a "Book my call" button to your calendar. You'll use this most.</td></tr>
+<tr><td>apex_free_intro</td><td>They never got our first message</td></tr>
+<tr><td>apex_free_booked_confirm_v2</td><td>Goes out on its own when they book. Don't send by hand.</td></tr>
+<tr><td>apex_free_call_today</td><td>Goes out on its own at 6am on the day. Don't send by hand.</td></tr>
+<tr><td>apex_free_call_15min</td><td>Goes out on its own 15 minutes before. Don't send by hand.</td></tr>
+</tbody></table>
+<ul class="no"><li>ylq_ anything: that's Your Local Quote, a different business</li><li>apex_free_booked_confirm (no _v2): old version, wrong button</li></ul>
+
+<h3>The DM flow</h3>
+<ol class="track">
+<li><div><b>Read first</b><ul><li>The whole chat and their answers to the AI</li><li>Their website and Google reviews</li><li>Never ask something they've already told us</li></ul></div></li>
+<li><div><b>Pick it up</b><div class="wa"><div>Hi {name}, Wisdom here from Apex Leads 👋 Saw you're doing {trade} round {area}. Couple of quick questions so I can check your area, that alright?</div></div></div></li>
+<li><div><b>Fill the gaps</b><ul><li>One question per message</li><li>Vans, reviews, website, how busy they are</li></ul></div></li>
+<li><div><b>Their area</b><ul><li>Territory map, Save picture, send it in the chat</li></ul><div class="wa"><div>Good news, {area} is free for {trade}. This is the area you'd get 👇</div></div></div></li>
+<li><div><b>What we do</b><div class="wa"><div>Basically we put your company in front of people round you who want your work. Video ads on Facebook and Instagram, they fill in a quick form, and the details come straight to your phone.</div></div></div></li>
+<li><div><b>Qualifies: 10 free leads</b><div class="wa"><div>You tick the boxes for the 10 free leads 👍 You just cover the ad spend, about £20 a day straight to Facebook. No contract. Want me to get you set up?</div></div></div></li>
+<li><div><b>Doesn't qualify: ask, then price</b><ul><li>Why they don't qualify: use the line in the Doesn't qualify tab</li></ul><div class="wa"><div>Would you rather have the enquiries sent to you so you ring them, or us book the quote visits straight into your diary?</div><div>Leads is £497 a month, booked appointments is £1,000. Ad spend on top, about £20 to £30 a day, paid straight to Facebook. Rolling monthly, 7 days' notice.</div></div></div></li>
+<li><div><b>They say yes</b><ul><li>Stripe link from the Links tab</li><li>Tell Harry they're in</li></ul><div class="wa"><div>Sound, here's the link 👍 {link} Harry will message you within the hour to get you set up.</div></div></div></li>
+<li><div><b>Not ready yet</b><div class="wa"><div>No worries. If you want to hold {area} till you're ready, it's £100 a month and it comes off your first month: {link}</div><div>Want to grab 20 mins with me to finish it off? Here's my calendar: {link}</div></div></div></li>
+<li><div><b>Gone quiet</b><ul><li>Next day: one message (a template if it's past 24 hours)</li><li>A week later: one more</li><li>Then stop</li></ul></div></li>
+</ol>
+
+<h3>How to write</h3>
+<ul><li>Casual and short, like texting a mate who runs a business</li><li>One question per message</li><li>No guarantees, no made-up numbers. Real results only (Offers tab).</li><li>No "Reply STOP" lines</li><li>Log every chat in GHL the same as a call: outcome, stage, note, next step with a date</li></ul>
+</section>
+
+<section id="free" class="wrap">
+<h2>Free-leads calls (from 10 Dec 2026)</h2>
+<h3>Who they are</h3>
+<ul><li>Roofers, tree surgeons and landscapers who filled in the /free-leads form or messaged our WhatsApp. The offer: your first 10 leads free, no contract, you only pay Facebook for the ads.</li><li>They booked a 20-minute phone call with you. You ring them at the booked time.</li><li>Slots every 30 minutes, 10am to 5pm, weekdays: 20-minute call plus 10 minutes' prep</li><li>Our WhatsApp AI has already asked: trade, area, how far they travel, roughly how many Google reviews, how busy they are, what a good job is worth. It's on the contact in GHL.</li><li>They got a booking confirmation on WhatsApp, a 6am 'still good?' message on the day and a heads-up 15 minutes before. Tagged call-unconfirmed means they didn't reply.</li><li>You haven't messaged them yourself. Your call is the first time they hear from you.</li></ul>
+<h3>What the call is for</h3>
+<ul><li>Check their area is free and they're a real, established trade</li><li>Get them set up on the 10 free leads</li><li>Make it clear what happens after the 10. No hard sell.</li></ul>
+
+<h3>The call flow</h3>
+<ol class="track">
+<li><div><b>Before you dial (10 min)</b><ul><li>Read their WhatsApp answers in GHL</li><li>Check their website and Google reviews (count and rating)</li><li>Territory map: their trade tab, drop a circle on their town. Free, taken or too small?</li><li>Quietly mark them: passes the criteria or not</li></ul></div></li>
+<li><div><b>0–2 min · Open</b><ul><li>"Hi {name}, it's Wisdom from Apex Leads. You booked in about the 10 free leads. Still a good time?"</li><li>"I've had a look at what you told us on WhatsApp, just want to check a few bits."</li></ul></div></li>
+<li><div><b>2–7 min · Real and established?</b><ul><li>Confirm what the AI got. Don't ask it all again.</li><li>Trade, area, how far they travel</li><li>Owner? How many lads, how many vans?</li><li>Reviews and website</li><li>How busy right now? What's a good job worth?</li></ul></div></li>
+<li><div><b>7–9 min · Their area</b><ul><li>Territory map: size the circle to just over 250,000</li><li>"Free": tell them. "Taken": don't offer it, move the circle or say it's gone.</li><li>Save picture, send it on WhatsApp</li></ul></div></li>
+<li><div><b>9–12 min · How it works</b><ul><li>"We put your company in front of people in your area who want your work."</li><li>Video ads on Facebook and Instagram: your work, your team, your van, your reviews</li><li>Quick form: what job, how soon, name and number</li><li>Details land on your phone. You ring, you quote.</li></ul></div></li>
+<li><div><b>12–15 min · The 10 free leads</b><ul><li>They connect their Facebook page and their card for the ad spend</li><li>Ad spend goes straight to Facebook, about £20 a day</li><li>We run the ads. The first 10 leads cost nothing from us.</li><li>No contract</li><li>Doesn't pass the criteria? Don't announce it. Go to the Doesn't qualify tab.</li></ul></div></li>
+<li><div><b>15–17 min · After the 10</b><ul><li>Say it plainly, once: "After your 10th lead, if you're happy, you move onto a plan. Leads at £497 a month, or booked appointments at £1,000 a month. If not, you stop."</li><li>"Which sounds more like you?" Note the answer.</li><li>No push. Just make it clear.</li></ul></div></li>
+<li><div><b>17–20 min · Set them up</b><ul><li>Get the yes</li><li>Access within 48 hours, start within 7 days</li><li>"Harry will message you within the hour with 2 short setup videos."</li><li>"Start getting every photo and video of your work together. Not just the best ones, everything."</li><li>Tell Harry they're in, then log it (below)</li><li>Not sure? Go to the Think it over tab.</li></ul></div></li>
+</ol>
+
+<h3>The 5 objections you'll hear most</h3>
+<div class="reasons">
+<div><b>"What's the catch?"</b><ul><li>"No catch. You pay Facebook for the ads, straight from your card. We run them, and the first 10 leads cost you nothing from us."</li><li>"After that, if you're happy you go on a plan. If not, you stop. No contract."</li></ul></div>
+<div><b>"How much is the ad spend?"</b><ul><li>"Your choice. About £20 a day is where most start."</li><li>"It goes straight to Facebook on your own card. We never hold it."</li><li>Less spend means fewer enquiries. Say it straight.</li></ul></div>
+<div><b>"How many leads will I get?"</b><ul><li>"I can't promise a number. It depends on your area and your ad spend."</li><li>Real results only: Efficient Roofing, 38 enquiries in a month and a half. JRP, first enquiry the day after going live.</li></ul></div>
+<div><b>"What happens after the 10? Am I tied in?"</b><ul><li>"No contract on the 10. After that it's leads at £497 a month or booked appointments at £1,000. You decide then."</li></ul></div>
+<div><b>"I don't want to give you my Facebook or my card"</b><ul><li>"Your card goes on your own ad account with Facebook. We never see it."</li><li>"We get access to run the ads. You own the page, the ad account and the data, and keep it all if you stop."</li></ul></div>
+</div>
+
+<h3>Ready to pay, but can't right now</h3>
+<ul><li>Card blocked, not at a computer, needs to move money: don't end on "let me know"</li><li>Agree an exact time: "So you'll pay at 10 tomorrow, yeah?"</li><li>Send the link in WhatsApp there and then</li><li>Can they do the £100 reserve now? "Once you reserve, we can't take on any other [trade] in [area]." It comes off the first month.</li><li>Tell Harry straight away: who, which plan, when they'll pay</li><li>Not paid by that time? Message them within the hour</li></ul>
+
+<h3>No-show routine</h3>
+<ol class="track">
+<li><div><b>At the booked time</b>Ring. No answer? Ring again 2 minutes later.</div></li>
+<li><div><b>Still nothing after 5 minutes</b>Send one message with your booking link, from the contact's conversation in GHL, not your own phone. WhatsApp first. If GHL won't send it on WhatsApp, send it as SMS.<div class="wa" style="margin-top:8px"><div><small>No-show</small>Hi {name}, we had a call booked in just now. No worries if something came up, grab another time here and I'll ring you then 👍 {booking link}</div></div></div></li>
+<li><div><b>Then stop</b>No more calls. Mark the appointment No-show in GHL. If they rebook, start again from the top.</div></li>
+</ol>
+
+<h3>What you log in GHL after every call</h3>
+<ul class="yes"><li>Outcome: trial signed, plan signed (£497 or £1,000), reserve, booked with Harry, thinking it over, doesn't qualify, or no-show</li><li>Stage moved to match. Doesn't qualify always has the reason.</li><li>A note: trade, area and the map result, vans, reviews (count and rating), website, job value, how busy, which plan they leaned to, any objections</li><li>The next step with a date, and a task for it</li><li>Signed or booked with Harry? Tell Harry straight away.</li></ul>
+<p class="note">No guaranteed numbers, no made-up results. Only what's on this page.</p>
+</section>
+
+<section id="call" class="wrap">
+<h2>The call, step by step</h2>
+<p class="note">Built from Harry's mystery-shop call to Hazelbridge, using our offer and our real numbers.</p>
+<ol class="track">
+<li><div><b>Open (30 seconds)</b><ul><li>"Hi {name}, it's Wisdom from Apex Leads. You booked in to check your area."</li><li>"Before I go through anything, give me a rundown of the business."</li></ul></div></li>
+<li><div><b>Get the picture</b><ul><li>Where they're based, what area they cover</li><li>How long they've been going</li><li>Owner? How many lads, how many vans?</li><li>How's work this time of year?</li><li>What have they tried? (Checkatrade, Bark…) How did it go?</li><li>Reviews and website: you already checked at 09:30. Quietly mark trial or plan.</li></ul></div></li>
+<li><div><b>Explain what we do</b><ul><li>"We put your company in front of people in your area who want your work."</li><li>Video ads on Facebook and Instagram: your work, your team, your van, your reviews</li><li>We test new ads all the time and copy what's working for other firms in your trade</li><li>They tap the ad and fill in a quick form: what job, how soon, name and number. The form weeds out time-wasters.</li><li>Details land on your phone. You ring, you quote.</li><li>No "20% off" ads. They bring in time-wasters.</li></ul></div></li>
+<li><div><b>Their area</b><ul><li>One firm per trade per area. About 250,000 people, not bigger. Never promise a huge area.</li><li>Check the Territory map before you offer anything (see the Territory map tab)</li><li>"Are you happy to travel?"</li></ul></div></li>
+<li><div><b>Proof</b><ul><li>Real results only, closest trade you've got</li><li>Efficient Roofing: 38 enquiries in a month and a half, about £1,045 of ad spend. 11 in 5 days at about £9 each.</li><li>JRP: first enquiry the day after going live</li><li>Send them to the testimonials on the website. Offer James's video once it's in.</li><li>Never promise them a number of leads</li></ul></div></li>
+<li><div><b>The offer: appointments first</b><ul><li>Ask: "Do you want the enquiries sent straight to you so you ring them, or do you want us to ring them and book the quote visits into your diary?"</li><li><b>Leads, £497 a month:</b> "The details land on your phone, you ring them the same day."</li><li><b>Booked appointments, £1,000 a month:</b> "We message every enquiry within a minute, even at midnight, get the job, the address and a time, and put it in your Google Calendar. You just turn up and quote."</li><li>Sell from their answer, using what they told you earlier. Too busy to chase? Booked appointments. Likes ringing them himself? Leads.</li><li>Lean towards booked appointments. Too expensive? Leads is half the price.</li><li>Price has 2 parts: ad spend straight to Facebook (booked appointments at least £20 a day, leads from £10, recommend £20 to £30), plus the plan they picked</li><li>Less ad spend means fewer enquiries. Say it straight.</li><li>Let them add it up. Confirm the total plainly, once.</li><li><b>Qualifies:</b> 10 free leads first, they pay their own ad spend. Still ask the question: it's their plan after lead 10.</li><li><b>Doesn't qualify:</b> don't announce it. See the next tab if they ask about the trial.</li></ul></div></li>
+<li><div><b>Close on the call</b><ul><li>Send the link while you're still on the phone. Stay on until it's paid.</li><li>Tell them to expect a message from Harry within the hour</li><li>Tell Harry they're in. Harry does the setup call and the setup videos.</li></ul></div></li>
+<li><div><b>"I'll think about it"</b><ul><li>Don't hang up on it. Go to the "Think it over" tab.</li><li>Find the real reason, answer it once, book the next step before you hang up</li></ul></div></li>
+</ol>
+</section>
+
+<style>.say{background:var(--soft);border-left:4px solid var(--teal);border-radius:10px;padding:16px 20px;margin:12px 0;font-size:20px}.say small{display:block;color:var(--mute);font-size:13px;margin-bottom:4px}.moves li{margin:.9em 0}.moves b{display:block;font-size:20px}</style>
+<section id="map" class="wrap">
+<h2>Territory map</h2>
+<p class="note">Live from 9 Dec. Team portal, Sales menu, "Territory map". Works on your phone.</p>
+<div class="say"><small>The rule</small>One firm per trade per area. A territory is about 250,000 people, not bigger. Never promise a prospect a huge area.</div>
+<h3>On every call, before you talk about their area</h3>
+<ol class="moves">
+<li><b>Pick their trade</b>Open the Territory map and tap their trade tab: Roofing, Landscaping or Tree surgery. The map then only shows firms in that trade.</li>
+<li><b>Drop a circle</b>Type their town or postcode and tap "Drop circle".</li>
+<li><b>Read the result</b><ul><li>"Free": no other firm in that trade has it.</li><li>"Taken" (red): another firm in the same trade already has it. Don't offer it. Move or shrink the circle, or tell them that area has gone.</li><li>"Under 250,000" (amber): too small. Widen the circle until it just passes 250,000.</li></ul></li>
+<li><b>Size it</b>Drag the white square on the circle's edge until the population is just over 250,000. Use the smallest circle that gets there. Odd shape? Tap "Draw a shape" and tap the corners instead.</li>
+<li><b>Send it</b>Tap "Save picture" and send it to them on WhatsApp so they can see their area.</li>
+<li><b>Hold it</b>Interested? Fill in "Reserve this area" with their firm name and tap "Reserve area". It holds the area for 7 days (14 at most). In the notes: who you spoke to and when they'll decide.</li>
+</ol>
+<h3>Only Harry can</h3>
+<ul class="no"><li>Mark an area as taken</li><li>Change or remove an area</li><li>Save over a taken area</li></ul>
+<p>Prospect wants an area that's taken, or needs more than 14 days? Ask Harry.</p>
+<p>Different trades can share an area: a roofer and a landscaper in the same town is fine.</p>
+<p>A county isn't an area. Always drop the circle on their actual town. Kent isn't all free: Sovereign Roofing has Medway.</p>
+<h3>Taken right now</h3>
+<table class="stack"><thead><tr><th>Firm</th><th>Trade</th><th>Area</th></tr></thead><tbody>
+<tr><td>Sovereign Roofing</td><td>Roofing</td><td>Medway ME3, 10 km</td></tr>
+<tr><td>JRP</td><td>Tree surgery</td><td>Newbury RG14, 15 km</td></tr>
+<tr><td>Eco Ground</td><td>Landscaping</td><td>Gloucester, 12 km</td></tr>
+</tbody></table>
+<p class="note">The map is the source of truth, so check it every time.</p>
+</section>
+
+<section id="noqual" class="wrap">
+<h2>When they don't qualify</h2>
+<p>On the Hazelbridge call, Harry didn't meet the trial criteria. They never said "you don't qualify". Harry asked why and still walked away saying "that makes sense". Here's how.</p>
+<h3>The 5 moves</h3>
+<ol class="moves">
+<li><b>Don't bring the trial up yourself</b>Sell the system and the area first. If they never ask, it never comes up.</li>
+<li><b>When they ask: it's the rule for everyone</b>Tick off what they've got first, then the one they're short on. Facts, not a verdict.</li>
+<li><b>"Why?" Talk about the trial, not about them</b>The reason is how the trial works, never what's wrong with their business.</li>
+<li><b>Get a nod, then move on</b>"Makes sense?" Then straight to the plan. One answer, no defending.</li>
+<li><b>Same voice, same pace</b>No "unfortunately", no "sorry", no pause. It's normal, so say it like it's normal.</li>
+</ol>
+<h3>Say it like this</h3>
+<div class="say"><small>They ask about the 10 free leads</small>"So the 10 free leads is for teams with a couple of vans out and 15-plus Google reviews. You've got the website, which is good. Reviews is the one, you're on about {number}."</div>
+<div class="say"><small>They ask why</small>"It's nothing personal, honestly. We've had a few bad experiences in the past, so the trial is only for businesses that meet a few set criteria. Makes sense?"</div>
+<div class="say"><small>Short of one thing</small>"If you want the free leads, come back to us when you've got {it}. For now, here's what we can do."</div>
+<div class="say"><small>Straight after the nod</small>"So for you it's one of the plans. Do you want the enquiries sent to you, or us booking the quote visits into your diary?"</div>
+<div class="say"><small>They push: "but we're a good firm"</small>"I'm sure you are. It's not about how good you are, it's just how the trial's set up."</div>
+<h3>Two more</h3>
+<ul><li>Never let the call end on the criteria. Go straight to "leads or booked appointments?" in the same breath. If you stop there, they hang up.</li><li>Close to qualifying (say 12 reviews)? Put a GHL task in for the date they gave you, with a note of what they're short on</li></ul>
+<h3>Never</h3>
+<ul class="no"><li>"You don't qualify" or "unfortunately"</li><li>Argue the criteria or make an exception</li><li>Promise the trial will still be there later</li><li>Make up a reason or a lead number</li></ul>
+</section>
+
+<style>.reasons{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin-top:10px}.reasons div{border:1px solid var(--rule);border-radius:12px;padding:20px 22px}.reasons b{display:block;font-size:20px;margin-bottom:4px}</style>
+<section id="think" class="wrap">
+<h2>When they say "I'll think about it"</h2>
+<p>Don't take it and hang up. Find out what they're really thinking about, answer it once, then book the next step before the call ends.</p>
+<h3>1. Agree, then ask</h3>
+<div class="say"><small>Say it calmly, then stop talking and wait</small>"Course, it's a big decision. Just so I can help, what's the main thing you'd want to think over? The money, the timing, or whether it'll work for you?"</div>
+<h3>2. Answer the real reason, once</h3>
+<p class="note">Push once, then leave it. Better they go now than waste your time.</p>
+<div class="reasons">
+<div><b>Money</b><ul><li>"Fair enough. Is it the plan or the ad spend?"</li><li>Ad spend is their choice. Leads can start from £10 a day.</li><li>Leads at £497 if £1,000 feels like too much</li><li>Starting in January? £100 holds their area and comes off the first month</li><li>No Klarna, no discounts, no payment plans</li></ul></div>
+<div><b>Someone else decides</b><ul><li>"Makes sense. Who else is in on it?"</li><li>"What info would they want to see? I'll send it over so you can share it with them."</li><li>Send exactly what they ask for: proof, prices, how it works</li><li>Then book them in with Harry once they've had a look (step 3)</li></ul></div>
+<div><b>Not sure it'll work / been burned before</b><ul><li>"What happened last time?" Let them talk.</li><li>Real proof only: Efficient Roofing 38 enquiries in a month and a half. JRP, first enquiry the day after going live.</li><li>Send them to the testimonials on the website, plus James's video once it's in</li><li>They own their Facebook page, ad account and data. Keep it all if they leave.</li><li>£497 is rolling monthly</li><li>Never promise a number of leads</li></ul></div>
+<div><b>Timing / quiet till January</b><ul><li>"That's why people reserve now."</li><li>£100 holds their area and comes off the first month</li><li>One trade per area. If another firm in their trade takes it first, it's gone.</li><li>Send them the "Save picture" of their area from the Territory map</li></ul></div>
+</div>
+<h3>3. Still thinking? Offer the reserve, then book YOUR follow-up</h3>
+<div class="say"><small>First, the reserve</small>"Put £100 down and the area's yours. Once you reserve, we can't take on any other [trade] in [area]. It comes off your first month."</div>
+<div class="say"><small>Only if they still say no</small>"No worries. Let's book 20 minutes to finish this off. Does {day} at {time} work?" Book it in your own 20-minute calendar while you're on the phone. Harry's call only if they ask for the founder.</div>
+<ul><li>Book the follow-up in your own calendar while you're still on the phone. Never "I'll ring you back".</li><li>Harry's call only if they ask for the founder</li><li>Harry's booking link: <a href="https://api.leadconnectorhq.com/widget/bookings/harry-20-min" style="color:var(--teal);overflow-wrap:anywhere">api.leadconnectorhq.com/widget/bookings/harry-20-min</a></li><li>Straight after the call, send the follow-up message below with the website, testimonials and calculator</li><li>Message Harry before the call: who they are, which plan, what's holding them back</li><li>Missed Harry's call? Message next day, then a week later, then stop</li></ul>
+<div class="wa" style="margin-top:12px"><div><small>Follow-up message, within 5 minutes</small>Hi {name}, Wisdom here 👍 Here's the stuff I mentioned: {links}. Your area 👇 {map picture}. Speak {day} at {time}.</div></div>
+<h3>Never</h3>
+<ul class="no"><li>Make up a deadline or say the price goes up</li><li>Go round the same reason twice</li><li>Hang up without a time booked</li><li>Skip the one pushback, or skip offering the reserve</li><li>Offer a discount or payment plan</li></ul>
+</section>
+
+<style>.rp p{margin:.9em 0}.rp .w{color:var(--teal);font-weight:600}.rp .t{color:var(--mute)}</style>
+<section id="roleplay" class="wrap rp">
+<h2>Role play: Harry plays the roofer</h2>
+<p class="note">Run it 4 times tonight: one who qualifies, one who doesn't and never asks, one who doesn't and asks why, one who says "I'll think about it".</p>
+<p><span class="w">Wisdom:</span> Hi Dave, it's Wisdom from Apex Leads, you booked in to check your area. Still OK to chat?</p>
+<p><span class="t">Dave:</span> Yeah, go on.</p>
+<p><span class="w">Wisdom:</span> Perfect. So you're roofing round Chertsey and Woking. What sort of jobs do you want more of?</p>
+<p><span class="t">Dave:</span> Repairs mainly. Full re-roofs are a waste of time half the time.</p>
+<p><span class="w">Wisdom:</span> Makes sense. How many vans have you got out at the minute, and roughly how many Google reviews?</p>
+<p><span class="t">Dave:</span> Two vans, about 60 reviews.</p>
+<p><span class="w">Wisdom:</span> Good. And if an enquiry comes in, how quickly do you get back to them?</p>
+<p><span class="t">Dave:</span> Same day usually.</p>
+<p><span class="w">Wisdom:</span> Right, you tick the boxes for our 10 free leads. You cover the ad spend, about £20 a day straight to Facebook. We build and run everything, and the leads come straight to your phone. After 10, if you're happy, we move you onto a plan. Sound fair?</p>
+<p class="note">Harry adds the objections here live.</p>
+</section>
+
+<style>.wa{display:grid;gap:16px}.wa div{background:var(--soft);border-radius:14px;padding:16px 20px}.wa small{display:block;color:var(--mute);font-size:13px}</style>
+<section id="whatsapp" class="wrap">
+<h2>Pre-call WhatsApp (automatic, from the Apex Leads number)</h2>
+<p class="note">These go out on their own from 07424 637918. You don't send any of them.</p>
+<div class="wa">
+<div><small>Booking confirmation</small>Hi {name}, your 20 minute phone call with Apex Leads is booked for {date} at {time}. Wisdom will ring you on this number.</div>
+<div><small>6am on the day · buttons: Yes, still good / Change time</small>Morning {name}, I've got {time} booked out for you today for your Apex Leads phone call. Still good for that?</div>
+<div><small>2 hours before, only if they didn't reply</small>Hi {name}, just checking you're still good for your call with Wisdom at {time} today. Tap Yes to confirm, or Change time if you'd rather rebook.</div>
+<div><small>15 minutes before</small>Hi {name}, speaking in 15 mins at {time} 👍 Keep your phone handy.</div>
+</div>
+</section>
+
+<style>table{border-collapse:collapse;width:100%}td a{color:var(--teal);overflow-wrap:anywhere}td,th{border-bottom:1px solid var(--rule);padding:16px 10px;text-align:left}</style>
+<section id="links" class="wrap">
+<h2>Links</h2>
+<h3>Payment links</h3>
+<p class="note">Send only after the prospect says yes on the call.</p>
+<table class="stack"><thead><tr><th>Plan</th><th>Stripe link</th></tr></thead><tbody>
+<tr><td>Growth, £497 a month (leads)</td><td><a href="https://buy.stripe.com/cNi5kFehi7M48UZ2Rl9EI0i">buy.stripe.com/cNi5kFehi7M48UZ2Rl9EI0i</a></td></tr>
+<tr><td>Pro, £1,000 a month (booked appointments)</td><td><a href="https://buy.stripe.com/4gMdRb2yAaYg4EJ1Nh9EI0j">buy.stripe.com/4gMdRb2yAaYg4EJ1Nh9EI0j</a></td></tr>
+<tr><td>£100 reserve (holds their area if they're not ready to start today)</td><td><a href="https://buy.stripe.com/eVqdRb3CE8Q8efjgIb9EI05">buy.stripe.com/eVqdRb3CE8Q8efjgIb9EI05</a></td></tr>
+</tbody></table>
+<h3>Booking links</h3>
+<table class="stack"><thead><tr><th>Call</th><th>Booking link</th></tr></thead><tbody>
+<tr><td>Your 20 min area check (free leads call)</td><td><a href="https://api.leadconnectorhq.com/widget/bookings/area-check-20">api.leadconnectorhq.com/widget/bookings/area-check-20</a></td></tr>
+<tr><td>Harry's 20 min call</td><td><a href="https://api.leadconnectorhq.com/widget/bookings/harry-20-min">api.leadconnectorhq.com/widget/bookings/harry-20-min</a></td></tr>
+</tbody></table>
+</section>
+
+<section id="tonight" class="wrap">
+<h2>Agreed with Harry, 9 Dec</h2>
+<h3>Going live</h3>
+<ul><li>Live Friday 11 Dec</li><li>Thursday: block your calendar so nobody books in. Harry shows you WhatsApp on a call.</li><li>Before Friday: read this playbook, listen to the Hazelbridge memo again, role-play with your mentor</li></ul>
+<h3>Reviews</h3>
+<ul><li>Friday afternoon or evening</li><li>Then every day next week, Monday to Friday</li><li>Then Monday, Wednesday, Friday for a couple of weeks</li></ul>
+<h3>Getting better every day</h3>
+<ul><li>Listen back to your calls</li><li>Keep your end-of-day journal: what went well, what didn't, what to change</li><li>Get your mentor to listen to your calls, read this playbook and role-play with you</li><li>Tone: you can sound flat at the start of calls. Keep your energy up while you're asking questions.</li></ul>
+<h3>Sorted</h3>
+<ul class="yes"><li>Google Calendar connected as a conflict calendar. Block time with a Busy event.</li><li>Happy saying the price on the call</li><li>Proof and testimonials: on the website</li><li>WhatsApp before the call is all automatic from the Apex Leads number. See What runs itself.</li><li>Stripe and booking links: on the Links tab</li></ul>
+</section>
+</main>
+<div class="wrap pager"><button type="button" id="prev"></button><button type="button" class="next" id="next"></button></div>
+<footer class="wrap note" style="padding:30px 0 60px">Apex Leads · internal · keep away from closers</footer>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<script>{
+const btns=[...document.querySelectorAll('.tabs button')];
+const order=btns.map(b=>b.dataset.t);
+const label=id=>btns.find(b=>b.dataset.t===id).textContent;
+const prev=document.getElementById('prev'),next=document.getElementById('next');
+function show(id){
+ let i=order.indexOf(id);if(i<0)i=0;const cur=order[i];
+ document.querySelectorAll('main section').forEach(s=>s.classList.toggle('on',s.id===cur));
+ btns.forEach(b=>b.setAttribute('aria-selected',String(b.dataset.t===cur)));
+ prev.hidden=i===0;next.hidden=i===order.length-1;
+ if(i>0)prev.textContent='\u2190 '+label(order[i-1]);
+ if(i<order.length-1)next.textContent=label(order[i+1])+' \u2192';
+ prev.onclick=()=>go(order[i-1]);next.onclick=()=>go(order[i+1]);
+ window.scrollTo(0,0);
+}
+function go(id){if(location.hash==='#'+id)show(id);else location.hash=id}
+btns.forEach(b=>b.addEventListener('click',()=>go(b.dataset.t)));
+addEventListener('hashchange',()=>show(location.hash.slice(1)));
+addEventListener('keydown',e=>{if(e.target.closest('input,textarea'))return;const i=order.indexOf(document.querySelector('main section.on')?.id);if(e.key==='ArrowRight'&&i<order.length-1)go(order[i+1]);if(e.key==='ArrowLeft'&&i>0)go(order[i-1])});
+show(location.hash.slice(1));
+}</script>
+</body>
+</html>
