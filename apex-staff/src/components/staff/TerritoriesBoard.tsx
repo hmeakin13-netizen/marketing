@@ -456,9 +456,21 @@ export function TerritoriesBoard({
   async function savePicture() {
     const m = map.current;
     if (!m) return;
+    // The picture goes to prospects: every other firm's area is a plain grey "taken" patch, so no client can be
+    // picked out (no colours by status, no names). Only the area being offered keeps its colour.
+    const grey = "#9ca3af";
+    const swaps: [string, string, unknown][] = [
+      ["areas-fill", "fill-color", grey],
+      ["areas-fill", "fill-opacity", 0.35],
+      ["areas-line", "line-color", grey],
+      ["areas-dash", "line-color", grey],
+    ];
+    const before = swaps.map(([layer, prop]) => (m.getLayer(layer) ? m.getPaintProperty(layer, prop) : undefined));
+    swaps.forEach(([layer, prop, value]) => m.getLayer(layer) && m.setPaintProperty(layer, prop, value));
     m.triggerRepaint();
     await new Promise((r) => m.once("render", r));
     const src = m.getCanvas();
+    const restore = () => swaps.forEach(([layer, prop], i) => m.getLayer(layer) && m.setPaintProperty(layer, prop, before[i]));
     const scale = src.width / src.clientWidth;
     const narrow = src.clientWidth < 520;
     const strip = Math.round((narrow ? 150 : 132) * scale);
@@ -466,10 +478,11 @@ export function TerritoriesBoard({
     out.width = src.width;
     out.height = src.height + strip;
     const g = out.getContext("2d");
-    if (!g) return;
+    if (!g) return restore();
     g.fillStyle = "#fff";
     g.fillRect(0, 0, out.width, out.height);
     g.drawImage(src, 0, 0);
+    restore();
     const px = (n: number) => Math.round(n * scale);
     const font = (size: number, bold = false) => `${bold ? "700" : "400"} ${px(size)}px system-ui, -apple-system, "Segoe UI", Arial, sans-serif`;
     const line = (text: string, y: number, size: number, colour: string, bold = false) => {
@@ -488,7 +501,7 @@ export function TerritoriesBoard({
     let x = px(16);
     const y = src.height + px(108);
     g.font = font(12);
-    const key: [string, string][] = [[STATUS_COLOUR.active, "Taken"], [STATUS_COLOUR.reserved, "Reserved"], [STATUS_COLOUR.proposed, "Proposed"]];
+    const key: [string, string][] = [[grey, "Already taken"]];
     if (hasDraft) key.push([taken.length ? DRAFT_CLASH : DRAFT_OK, "This area"]);
     for (const [colour, label] of key) {
       g.fillStyle = colour;
