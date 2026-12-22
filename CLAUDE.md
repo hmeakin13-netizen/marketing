@@ -1,47 +1,40 @@
-# Apex-Leads: handover for every Claude chat
+# Apex-Leads
 
-## How to talk to Harry (every reply, every chat)
-- **Start with a one-line verdict.** The answer first, before anything else.
-- **Numbers at the top:** as coloured stat tiles, or a bold number line (e.g. **12 leads · £21.93 each · 3 live ads**).
-- **Emoji + bold headers** for each section. Use **lots of bold** for the words that matter.
-- **Bullets, never long paragraphs.**
-- **One topic per message.**
-- **One-line "why"** under any recommendation or change.
-- **Max ~3 screens.** Cut anything he doesn't need.
-- **Decisions get a pros/cons table.**
-- **Push hard (10/10):** say plainly what he should do and why; don't hedge.
-- **If he sounds overwhelmed, shrink to ONE thing.**
-- **End every reply with a tick-box list of next steps with deadlines** (e.g. "- [ ] Send Resend key, by Fri 18 Dec").
+UK lead generation for outdoor and home-improvement trades, run by Harry (Apex Leadgen Ltd). We run Facebook and Instagram ads for trades firms and send the enquiries to their phone, or book the quote visits for them.
 
-Read this first. It tells a new chat what the business is, where everything lives and how Harry wants to work. The live source of truth for facts is the database (below); this file says where to look.
+## Read these first
+This file holds no prices, client names or IDs, because they change weekly and copies here went out of date. The live versions are in Supabase project `dwzjonbidydufmeymhri`:
+- `team_playbooks`, key `standing_rules`: what we may and may not do. The newest line wins.
+- `team_playbooks`, key `business_facts`: offer, clients, team, IDs, links, dates.
+- `ad_client_profiles` (status live or onboarding) and `care_contacts`: the current clients.
+- `harry_orders`: Harry's orders and unfinished jobs.
 
-## The business (19 Nov 2026)
-- Apex-Leads (Apex Leadgen Ltd): UK lead generation for outdoor trades (tree surgeons first, then roofers and landscapers). Owner: Harry. US (Florida) launch planned.
-- Offer (25 Nov 2026): three plans, no setup fee. Growth £497/month (no guarantee), Pro £1,000/month (30 qualified leads in 60 days), Executive £1,500/month (45 in 60 days). Client pays their own ad spend (from £10, £20 or £30 a day by plan) direct to Meta and owns the Page, ad account and data. Free work until a guarantee is met. Rolling monthly, 7 days' notice. One client per trade per 10 to 15 km area.
-- Live clients (16 Dec 2026): Sovereign Roofing and Building (Kent; Rob and Bobby Friend; this month free, next payment 30 Dec), Efficient Roofing (North London; James O'Leary; Growth £497/month; appointments client), Eco Ground Solutions (West Midlands landscaper; Jim Parry and Serron Harewood), JRP Landscape and Gardening (Jamie; tree surgeon), Titan Roofing (Shaun; free trial, 10 qualified leads). Gone: Nathan Hughes, Kian Fouche, Mateusz Brudecki (all 16 Dec), Dreamy Landscapes, Elite Roofing (Sam Mccan), FG Landscaping (Florin), Michael Bond.
-- Team (commission, 16 Dec 2026): Wisdom Tambula is the only setter (Saagar and Kyle have left) and closes free-leads prospects himself on the 20 minute call; closer Dan Ries; Harry closes too.
-- Full facts: Supabase table `team_playbooks`, key `business_facts`. Current rules and orders: key `standing_rules` (newest lines win).
+If this file and the database disagree, the database is right. Tell Harry so this file gets fixed.
 
-## Where everything lives
-- **Supabase** project `dwzjonbidydufmeymhri`: clients (`ad_client_profiles`, `retainer_clients`, `care_contacts`), ads (`ad_proposals`, `ad_tests`, `ad_daily`, `ad_activity`), desks (`ad_agents`, `ad_agent_events`, `ad_research_queue`), Harry's orders and answers (`harry_orders`), client care (`care_drafts`, `client_health`, `client_outcomes`), sales (`calls`, `sales_drafts`, `sales_moves`, `setter_daily`), staff (`staff`).
-- **Team portal**: `apex-staff/` (Next.js on Vercel project `marketing-apex-staff`). Pages read the tables above. Questions for Harry show on the portal home.
-- **Meta ads monitor**: `meta-ads-monitor/` (hourly GitHub Action). Client list in `meta-ads-monitor/config/clients.json`.
-- **AI desks**: about 26 scheduled tasks (claude-code-remote triggers) running about 58 roles. Each prompt starts with a CURRENT CLIENTS paragraph that makes it read clients from the database. The Ops Auditor and Portal Checker runs at 06:25 and 13:25 London and flags drift.
-- **GoHighLevel** location `f9Ds82Vhe1EWVVl65VOk`; Marketing Pipeline `W2ilSmqPa9y2flbkz6B0`. Client lead alerts are GHL workflows Harry builds.
-- **Meta ad accounts**: Sovereign 2051994528838795, Efficient 1726310475597012, Eco Ground 2545632992580003, Apex own 27050808927935172, ParCases (Harry's old account) 4568991166708743.
-- **Production branch**: `claude/init-marketing-repo-wEaa9` (default). Push there only with Harry's yes.
+## Replying to Harry
+He dictates by voice, is busy, and skims. Lead with a one-line verdict, then key numbers (stat tiles or a bold line), then short bullets under emoji + bold headers. Keep to one topic and about 3 screens at most. Give a one-line why, use a pros and cons table for decisions, and end with tick-box next steps with deadlines. Be blunt and push him. If he sounds overwhelmed, give him one thing. Plain UK English.
 
-## How Harry works
-- He voice-dictates, is busy and direct. Reply short, plain UK English, lead with the answer, no waffle. Act on clear instructions instead of asking again.
-- Never message clients or prospects without his approval. Never remove the SMS or email opt-out (legal requirement).
-- Client ads (changed 12 Dec 2026, locked: only Harry can change): AI presenters and AI video are allowed; seasonal and winter offers allowed (e.g. "winter prices are lower than spring"). Still no prices, no invented reviews, ratings or qualifications, no fake was/now discounts, no absolute words (never, every, all, nobody). Full rule: standing_rules.
-- When he gives facts or decisions, write them into the database (business_facts or standing_rules) so the desks pick them up. Do not leave them only in chat.
+## Working
+- Act on clear instructions. Do what was asked; list other problems you notice at the end and leave them alone.
+- Only say something is done after reading it back live, because false "done" messages have cost real money. If you could not check it, say so.
+- Check ad numbers against `ad_daily` and GHL before sending them, and do not contradict earlier advice without saying what changed.
+- When Harry gives a fact or decision, write it to the database, because the scheduled desks and other chats cannot see this conversation.
+- When a connector cannot do something in GHL or Meta, do it in Chrome rather than writing click-by-click steps for him.
 
-## Which chat does what
-- **Apex HQ** (Claude Code): day-to-day running, the AI desks, data fixes, Harry's questions.
-- **Apex Clients & Onboarding** (Claude Code): adding, setting up and removing clients (profiles, contacts, ad accounts, GHL alerts, money list).
-- **Apex Ads** (Claude Code): writing, launching and testing ads for every client and Apex.
-- **Apex Portal dev** (Claude Code, Fable): building portal features (Add client form, simpler dashboard).
-- When a chat gets long, start a fresh one with the same name: memory lives in this file and the database, not in the chat.
-- claude.ai Projects for thinking and writing: Business plan and money, Sales and hiring, Ad copy and creative.
-- Supabase and Meta ads tools are pre-approved in .claude/settings.json; pick Auto mode in the chat's mode dropdown for fewer prompts.
+## Needs Harry's yes first
+- Any message to a client, lead or prospect: he approves the exact text.
+- Pushing to `claude/init-marketing-repo-wEaa9` (the production branch), or publishing the website or a draft GHL workflow.
+- Spending above a client's daily cap, or any new paid tool.
+- Deleting data.
+
+Opt-out wording on texts is covered in `standing_rules` section 7. Never put keys or tokens in chat, prompts or this repo.
+
+## Things you can't see from the code
+- `apex-staff/` is the team portal, on Vercel project `marketing-apex-staff`. A push does not always deploy, so check that the deployment went live.
+- `meta-ads-monitor/` runs hourly as a GitHub Action. Its client list is `meta-ads-monitor/config/clients.json` and is updated by hand.
+- About 26 scheduled tasks run the AI desks. They read the database, so a rule changed there reaches them on their next run.
+- Clone with `GIT_LFS_SKIP_SMUDGE=1` unless you need the media files.
+
+## Chats
+- Apex HQ: day-to-day running, desks and data fixes. Apex Clients & Onboarding: adding, setting up and removing clients. Apex Ads: writing, launching and testing ads. Apex Portal dev: the portal.
+- Keep chats short. Before closing one, save its facts and decisions to the database and its unfinished jobs to `harry_orders` (status `routed`, routed_to `Apex HQ`), then start a fresh one with the same name.
