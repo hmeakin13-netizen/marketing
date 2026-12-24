@@ -1,6 +1,6 @@
 import { requireStaff, isManager } from "@/lib/staff/auth";
 import { fmtDateTime } from "@/lib/staff/dates";
-import { RUBRIC_CLOSER, RUBRIC_SETTER, WIN_OUTCOMES, loadGrades, loadWeekly, rubricFor, scoreTone, weakestItem, weekStartOf, type GradeRow, type WeeklyRow } from "@/lib/staff/grades";
+import { RUBRIC_CLOSER, WIN_OUTCOMES, loadGrades, loadWeekly, rubricFor, scoreTone, weakestItem, weekStartOf, type GradeRow, type WeeklyRow } from "@/lib/staff/grades";
 import { Badge, Card, LoadMore, PageHeader, SectionTitle, Stat, pageOf } from "@/components/staff/ui";
 
 export const metadata = { title: "Call grades | Apex Team" };
@@ -87,24 +87,18 @@ export default async function CallGradesPage({ searchParams }: { searchParams: {
         </section>
       ) : null}
 
-      {(manager ? (["setter", "closer"] as const) : ([me.role === "closer" ? "closer" : "setter"] as const)).map((r) => (
-        <details key={r} className="rounded-2xl border border-zinc-200 bg-white p-5">
-          <summary className="cursor-pointer text-sm font-semibold uppercase tracking-wider text-zinc-600">How a {r === "setter" ? "setter" : "closer"} call is marked</summary>
-          <p className="mb-3 mt-3 text-xs text-zinc-600">
-            {r === "setter"
-              ? "A setter's job is to qualify and book the call with the closer. The price is for the closer's call, so holding it back scores well here."
-              : "A closer's job is discovery first, then the pitch and the price once, clearly, then the close."}
-          </p>
-          <ul className="grid gap-2 text-sm text-zinc-700 sm:grid-cols-2 lg:grid-cols-5">
-            {(r === "setter" ? RUBRIC_SETTER : RUBRIC_CLOSER).map((it) => (
-              <li key={it.key} className="rounded-lg bg-zinc-50 p-3">
-                <p className="font-semibold text-zinc-900">{it.label} <span className="text-xs font-normal text-zinc-600">0 to 2</span></p>
-                <p className="mt-1 text-xs text-zinc-600">{it.what}</p>
-              </li>
-            ))}
-          </ul>
-        </details>
-      ))}
+      <details className="rounded-2xl border border-zinc-200 bg-white p-5">
+        <summary className="cursor-pointer text-sm font-semibold uppercase tracking-wider text-zinc-600">How a sales call is marked</summary>
+        <p className="mb-3 mt-3 text-xs text-zinc-600">Discovery first, then the pitch and the price once, clearly, then ask for the sale. Never give them a way out as you say the price.</p>
+        <ul className="grid gap-2 text-sm text-zinc-700 sm:grid-cols-2 lg:grid-cols-5">
+          {RUBRIC_CLOSER.map((it) => (
+            <li key={it.key} className="rounded-lg bg-zinc-50 p-3">
+              <p className="font-semibold text-zinc-900">{it.label} <span className="text-xs font-normal text-zinc-600">0 to 2</span></p>
+              <p className="mt-1 text-xs text-zinc-600">{it.what}</p>
+            </li>
+          ))}
+        </ul>
+      </details>
 
     </div>
   );

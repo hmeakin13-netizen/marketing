@@ -44,18 +44,9 @@ export type RubricKey = "opening" | "discovery" | "objections" | "next_step" | "
 export type RubricItem = { key: RubricKey; label: string; what: string };
 
 /**
- * The five things every call is marked on, 0 to 2 each, 10 in total. The same five columns mean
- * slightly different things for a setter (qualify and book the call with the closer; the price is
- * for the closer's call) and a closer (discovery, then pitch and price once, then close).
+ * The five things every call is marked on, 0 to 2 each, 10 in total. Setters now sell on their own
+ * 20 minute call, so everyone is marked the same way: discovery, then pitch and price once, then close.
  */
-export const RUBRIC_SETTER: RubricItem[] = [
-  { key: "opening", label: "Opening", what: "Named yourself and Apex, said why you were calling (we texted earlier), asked if now is a good time." },
-  { key: "discovery", label: "Qualifying", what: "Asked what they do, how busy they are, where work comes from, who decides, and whether the investment is realistic for them." },
-  { key: "objections", label: "Holding the line", what: "Kept the price and the detail for the closer's call without bluffing, and answered 'just send info' or 'not now' with a question." },
-  { key: "next_step", label: "Booking", what: "Booked a real slot from the calendar (never a time you had not checked), agreed with the prospect." },
-  { key: "confirmation", label: "Confirmation", what: "Said it is a Google Meet video call with the closer by name, how long, that the link comes by text, and got a yes back." },
-];
-
 export const RUBRIC_CLOSER: RubricItem[] = [
   { key: "opening", label: "Opening", what: "Agenda set, permission asked, a little rapport, apologies where owed." },
   { key: "discovery", label: "Discovery", what: "Drew out their numbers, lead flow, goals, team and how they decide, before pitching anything." },
@@ -68,12 +59,12 @@ export const RUBRIC_CLOSER: RubricItem[] = [
 export const RUBRIC: RubricItem[] = [
   { key: "opening", label: "Opening", what: "Named yourself and Apex, said why you were calling, set the agenda." },
   { key: "discovery", label: "Discovery", what: "Asked real questions about their business, their lead flow and what they want." },
-  { key: "objections", label: "Objections", what: "Setter: held the price for the closer's call. Closer: pitched after the value and gave the price once, clearly." },
+  { key: "objections", label: "Objections", what: "Pitched after the value, gave the price once, clearly, and did not offer them a way out." },
   { key: "next_step", label: "Next step", what: "A real booking from the calendar, a decision, a deposit or a dated follow-up." },
   { key: "confirmation", label: "Confirmation", what: "Recapped and confirmed: who does what by when, how the link or details arrive, a yes back." },
 ];
 
-export const rubricFor = (role: string): RubricItem[] => (role === "setter" ? RUBRIC_SETTER : role === "closer" ? RUBRIC_CLOSER : RUBRIC);
+export const rubricFor = (role: string): RubricItem[] => (role === "setter" || role === "closer" ? RUBRIC_CLOSER : RUBRIC);
 
 export const WIN_OUTCOMES = ["booked", "rebooked", "closed"];
 
