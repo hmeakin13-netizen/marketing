@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requireRole } from "@/lib/staff/auth";
 import { fmtDate, todayIso } from "@/lib/staff/dates";
-import { statusTone, tierSummary, type ContractRow, type OfferTier } from "@/lib/staff/contracts";
+import { currentTiers, statusTone, tierSummary, type ContractRow, type OfferTier } from "@/lib/staff/contracts";
 import { SubmitButton } from "@/components/staff/SubmitButton";
 import { Badge, Card, Field, Notice, PageHeader, SectionTitle, inputCls } from "@/components/staff/ui";
 import { createContract, saveTemplate } from "./actions";
@@ -30,6 +30,7 @@ export default async function ContractsPage({ searchParams }: { searchParams: { 
     );
   }
   const tiers = (tiersRes.data ?? []) as OfferTier[];
+  const onSale = currentTiers(tiers);
   const tierName = new Map(tiers.map((t) => [t.key, t.name]));
   const latest = new Map<string, Template>();
   for (const t of (templatesRes.data ?? []) as Template[]) if (!latest.has(t.tier)) latest.set(t.tier, t);
@@ -66,8 +67,11 @@ export default async function ContractsPage({ searchParams }: { searchParams: { 
               </select>
             </Field>
             <Field label="Tier *" className="sm:col-span-2">
-              <select name="tier" required className={inputCls} defaultValue="pro">
-                {tiers.map((t) => (
+              <select name="tier" required className={inputCls} defaultValue="">
+                <option value="" disabled>
+                  — pick —
+                </option>
+                {onSale.map((t) => (
                   <option key={t.key} value={t.key}>
                     {t.name}: {tierSummary(t)}
                   </option>
@@ -118,13 +122,13 @@ export default async function ContractsPage({ searchParams }: { searchParams: { 
       </div>
 
       <details>
-      <summary className="mb-3 cursor-pointer text-sm font-semibold text-emerald-700">Templates ({tiers.length})</summary>
+      <summary className="mb-3 cursor-pointer text-sm font-semibold text-emerald-700">Templates ({onSale.length})</summary>
       <p className="mb-3 text-xs text-zinc-600">
         Words in double curly brackets, like {"{{business_name}}"} or {"{{guarantee}}"}, are filled in for each client from their details and the tier&apos;s terms.
         {admin ? " Saving makes a new version; contracts already created keep their wording." : ""}
       </p>
       <div className="space-y-3">
-        {tiers.map((t) => {
+        {onSale.map((t) => {
           const tpl = latest.get(t.key);
           return (
             <details key={t.key} className="rounded-2xl border border-zinc-200 bg-white p-5">

@@ -8,7 +8,15 @@ const gbp = (n: number | null) => (n == null ? "–" : `£${n.toLocaleString("en
 const CONF = { low: "warn", medium: "info", high: "good" } as const;
 const VERDICT = { keep: "good", kill: "bad", testing: "info", no_verdict: "default" } as const;
 const VERDICT_LABEL = { keep: "Keep", kill: "Kill", testing: "Testing", no_verdict: "No verdict" } as const;
-const TRADE_LABEL: Record<string, string> = { agency: "Apex-Leads (own agency)", roofing: "Roofing", landscaping: "Landscaping" };
+const TRADE_LABEL: Record<string, string> = {
+  agency: "Apex-Leads (own agency)",
+  roofing: "Roofing",
+  landscaping: "Landscaping",
+  tree_surgery: "Tree surgery",
+  windows_doors: "Windows & doors",
+  driveways_patios: "Driveways & patios",
+  fencing: "Fencing",
+};
 
 function LessonCard({ l }: { l: Learning }) {
   return (

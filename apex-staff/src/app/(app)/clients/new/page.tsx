@@ -2,7 +2,7 @@ import Link from "next/link";
 import { requireRole } from "@/lib/staff/auth";
 import { todayIso } from "@/lib/staff/dates";
 import type { StaffRow } from "@/lib/staff/types";
-import { tierSummary, type OfferTier } from "@/lib/staff/contracts";
+import { currentTiers, tierSummary, type OfferTier } from "@/lib/staff/contracts";
 import { SubmitButton } from "@/components/staff/SubmitButton";
 import { Card, Field, Notice, PageHeader, SectionTitle, inputCls } from "@/components/staff/ui";
 import { addClientEverywhere } from "../actions";
@@ -15,7 +15,7 @@ export default async function NewClientPage({ searchParams }: { searchParams: { 
     supabase.from("staff").select("*").eq("active", true).order("full_name"),
     supabase.from("offer_tiers").select("*").order("sort"),
   ]);
-  const tiers = (tierData ?? []) as OfferTier[];
+  const tiers = currentTiers((tierData ?? []) as OfferTier[]);
   const staff = (data ?? []) as StaffRow[];
   const closers = staff.filter((s) => s.role !== "setter");
   const setters = staff.filter((s) => s.role === "setter" || s.role === "manager");
@@ -46,6 +46,9 @@ export default async function NewClientPage({ searchParams }: { searchParams: { 
                 <option value="Tree surgeon" />
                 <option value="Roofing" />
                 <option value="Landscaping" />
+                <option value="Fencing" />
+                <option value="Windows & doors" />
+                <option value="Driveways & patios" />
               </datalist>
             </Field>
             <Field label="Area they cover (towns to include and to leave out)" className="sm:col-span-2">
@@ -81,7 +84,7 @@ export default async function NewClientPage({ searchParams }: { searchParams: { 
           <div className="mb-4 space-y-2">
             {tiers.map((t) => (
               <label key={t.key} className="flex cursor-pointer items-start gap-3 rounded-xl border border-zinc-200 p-3 hover:border-zinc-400">
-                <input type="radio" name="tier" value={t.key} defaultChecked={t.key === "pro"} required className="mt-1 accent-emerald-500" />
+                <input type="radio" name="tier" value={t.key} required className="mt-1 accent-emerald-500" />
                 <span>
                   <span className="block text-sm font-semibold text-zinc-900">{t.name}</span>
                   <span className="block text-xs text-zinc-600">{tierSummary(t)}{t.extras ? ` · ${t.extras}` : ""}</span>

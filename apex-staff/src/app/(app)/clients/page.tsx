@@ -4,7 +4,7 @@ import { fmtDate, todayIso } from "@/lib/staff/dates";
 import { money } from "@/lib/staff/metrics";
 import { isPaused } from "@/lib/staff/pay";
 import type { RetainerClient } from "@/lib/staff/types";
-import { minimumTermEnd, type OfferTier } from "@/lib/staff/contracts";
+import { currentTiers, minimumTermEnd, type OfferTier } from "@/lib/staff/contracts";
 import { SubmitButton } from "@/components/staff/SubmitButton";
 import { Badge, Card, Field, Notice, PageHeader, SectionTitle, Stat, btnPrimary, inputCls } from "@/components/staff/ui";
 import { markClientLeft, setClientLive, updateClientRecord, upgradeFromTrial } from "./actions";
@@ -166,7 +166,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: { ok
                 <Field label="Tier (does not change their fee)" className="sm:col-span-2">
                   <select name="tier" defaultValue={p.tier ?? ""} className={inputCls}>
                     <option value="">— not set —</option>
-                    {tiers.map((t) => (
+                    {tiers.filter((t) => t.key === p.tier || currentTiers([t]).length).map((t) => (
                       <option key={t.key} value={t.key}>{t.name}</option>
                     ))}
                   </select>

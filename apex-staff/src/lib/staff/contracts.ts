@@ -45,6 +45,10 @@ export interface ContractRow {
 
 export const statusTone = (s: ContractRow["status"]) => (s === "signed" ? "good" : s === "sent" ? "info" : s === "ended" ? "default" : "warn");
 
+/** Plans no longer sold. Kept in the database so older clients and contracts still show their name. */
+const RETIRED_TIERS = ["executive", "pro_december"];
+export const currentTiers = (tiers: OfferTier[]) => tiers.filter((t) => !RETIRED_TIERS.includes(t.key));
+
 const gbp = (n: number) => `£${Number(n).toLocaleString("en-GB", { maximumFractionDigits: 2 })}`;
 const longDate = (iso: string) =>
   new Date(`${iso.slice(0, 10)}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });

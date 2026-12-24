@@ -5,6 +5,10 @@ import { redirect } from "next/navigation";
 import { requireRole } from "@/lib/staff/auth";
 import { geocodePostcode } from "@/lib/staff/geo";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { normaliseTrade } from "@/lib/staff/territories";
+
+/** Window and door clients: cost-per-lead target (Harry, 17 Dec 2026). Other trades keep their own. */
+const WINDOWS_TARGET_CPL = 30;
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const money = (f: FormData, k: string) => str(f, k).replace(/[£,\s]/g, "");
@@ -24,7 +28,7 @@ export async function addClientEverywhere(formData: FormData) {
 
   const fee = money(formData, "monthly_fee");
   if (fee && !(Number(fee) >= 0)) back(path, "error", "The monthly fee has to be a number.");
-  const tierKey = str(formData, "tier") || "pro";
+  const tierKey = str(formData, "tier");
   const { data: tier } = await supabase.from("offer_tiers").select("exclusive_radius_km").eq("key", tierKey).maybeSingle();
   if (!tier) back(path, "error", "Pick a tier.");
   const billingDay = str(formData, "billing_day");
@@ -136,7 +140,7 @@ export async function updateClientRecord(formData: FormData) {
       meta_form_id: str(formData, "meta_form_id") || null,
       ...(tier ? { tier: tier.key } : {}),
       // The first time an ad account is added, switch the ads monitor on with the tier's guarantee and ad spend.
-      ...(account && !current!.monitor ? { monitor: { guarantee: tier ? guarantee : "30_in_60", go_live: "auto", daily_budget: Number(tier?.min_daily_ad_spend ?? 20) } } : {}),
+      ...(account && !current!.monitor ? { monitor: { guarantee, go_live: "auto", daily_budget: Number(tier?.min_daily_ad_spend ?? 20), ...(normaliseTrade(trade) === "windows_doors" ? { target_cpl: WINDOWS_TARGET_CPL } : {}) } } : {}),
       updated_at: new Date().toISOString(),
     })
     .eq("client_name", name);

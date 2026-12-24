@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireRole } from "@/lib/staff/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { fillTemplate, type ContractDetails, type OfferTier } from "@/lib/staff/contracts";
+import { currentTiers, fillTemplate, type ContractDetails, type OfferTier } from "@/lib/staff/contracts";
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const back = (path: string, kind: "ok" | "error", message: string): never => redirect(`${path}?${kind}=${encodeURIComponent(message)}`);
@@ -39,6 +39,7 @@ export async function createContract(formData: FormData) {
     db.from("contract_templates").select("id, body").eq("tier", tierKey).order("version", { ascending: false }).limit(1).maybeSingle(),
   ]);
   if (!profile) back("/contracts", "error", "Pick a client.");
+  if (tier && !currentTiers([tier]).length) back("/contracts", "error", "That plan is no longer sold. Pick another one.");
   if (!tier || !template) back("/contracts", "error", "Pick a tier that has a template.");
   if (me.role !== "admin" && retainer?.closer_id !== me.id) back("/contracts", "error", "You can only create contracts for clients you closed.");
   const fee = Number(str(formData, "monthly_fee").replace(/[£,\s]/g, ""));

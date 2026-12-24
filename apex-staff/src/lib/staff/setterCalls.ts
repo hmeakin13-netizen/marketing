@@ -1,4 +1,5 @@
 /** Wisdom's call tracker: the choices on the log form, and the numbers at the top of the page. */
+import { normaliseTrade } from "./territories";
 
 export const OUTCOMES = [
   { key: "closed", label: "Closed" },
@@ -22,7 +23,19 @@ export const TRADES = [
   { key: "tree_surgeon", label: "Tree surgeon" },
   { key: "roofer", label: "Roofer" },
   { key: "landscaper", label: "Landscaper" },
+  { key: "fencing", label: "Fencing" },
+  { key: "windows_doors", label: "Windows & doors" },
+  { key: "driveways_patios", label: "Driveways & patios" },
 ] as const;
+
+/** The website and GoHighLevel say "windows-doors", "Tree surgeon" or free text; the tracker needs one of its own keys. */
+export function trackerTrade(text: string | null | undefined): (typeof TRADES)[number]["key"] | null {
+  const t = normaliseTrade(text);
+  if (t === "tree_surgery") return "tree_surgeon";
+  if (t === "roofing") return "roofer";
+  if (t === "landscaping") return "landscaper";
+  return t === "other" ? null : t;
+}
 export const RESERVE_AMOUNT = 100;
 /** Who rings whom on a callback. Some people insist on being the ones to ring back. */
 export const CALLBACK_BY = [

@@ -1,7 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getGhlConfig, type GhlConfig, type GhlEvent } from "./ghl";
-import type { SetterCall } from "./staff/setterCalls";
+import { trackerTrade, type SetterCall } from "./staff/setterCalls";
 
 /**
  * Everything that links Wisdom's call tracker to GoHighLevel:
@@ -15,6 +15,8 @@ const API = "https://services.leadconnectorhq.com";
 /** "20-minute call with Wisdom (Apex Leads)". Overridden by setter_calendar_id in the saved settings. */
 const SETTER_CALENDAR_ID = "CjNH5vIZze9LIP19vTmi";
 const SLOT_MINUTES = 20;
+/** "FL Trade": what the lead picked on the website form or told the WhatsApp AI. */
+const TRADE_FIELD_ID = "CCJdPFeeDyUkzgUkOsK9";
 /** Tags that mark a lead from the 10-free-leads WhatsApp funnel. */
 const WHATSAPP_TAGS = ["funnel-free-leads", "wa-inbound"];
 
@@ -58,7 +60,12 @@ interface Contact {
   contactName?: string;
   phone?: string | null;
   tags?: string[];
+  customFields?: { id: string; value?: unknown }[];
 }
+const contactTrade = (c: Contact | null) => {
+  const v = c?.customFields?.find((f) => f.id === TRADE_FIELD_ID)?.value;
+  return trackerTrade(Array.isArray(v) ? v.join(" ") : typeof v === "string" ? v : null);
+};
 const contactName = (c: Contact | null | undefined) => c?.name || c?.contactName || [c?.firstName, c?.lastName].filter(Boolean).join(" ") || "";
 
 /** The AI handles confirming and leaves a tag; GoHighLevel's own "confirmed" status is set on every booking, so it tells us nothing. */
@@ -82,7 +89,7 @@ export async function syncSetterCalls(admin: SupabaseClient, config: GhlConfig, 
   const { events = [] } = await call<{ events?: GhlEvent[] }>(config.token, `/calendars/events?${q}`, "GET", undefined, "2021-04-15");
   const [{ data: staff }, { data: rows }] = await Promise.all([
     admin.from("staff").select("id, ghl_user_id, role, active"),
-    admin.from("setter_calls").select("id, ghl_event_id, lead_name, lead_phone, logged_at").in("ghl_event_id", events.map((e) => e.id).concat("-")),
+    admin.from("setter_calls").select("id, ghl_event_id, lead_name, lead_phone, logged_at, trade").in("ghl_event_id", events.map((e) => e.id).concat("-")),
   ]);
   const byUser = new Map((staff ?? []).filter((s) => s.ghl_user_id).map((s) => [s.ghl_user_id as string, s.id as string]));
   const fallback = (staff ?? []).find((s) => s.role === "setter" && s.active)?.id as string | undefined;
@@ -105,6 +112,8 @@ export async function syncSetterCalls(admin: SupabaseClient, config: GhlConfig, 
     const upcoming = new Date(ev.startTime).getTime() > Date.now() - 3600000;
     // Look the person up when the call is new, or still to come (so the confirmed tag stays fresh).
     const c = !existing || (upcoming && !cancelled) ? await contact(ev.contactId) : null;
+    // Fill the trade in for him, but never over one that is already picked.
+    const trade = existing?.trade ? null : contactTrade(c);
     const row = {
       ghl_event_id: ev.id,
       ghl_contact_id: ev.contactId ?? null,
@@ -115,6 +124,7 @@ export async function syncSetterCalls(admin: SupabaseClient, config: GhlConfig, 
       ...(c
         ? { lead_name: contactName(c) || existing?.lead_name || "Unknown", lead_phone: c.phone ?? existing?.lead_phone ?? null, confirmed: confirmedFrom(c.tags) }
         : {}),
+      ...(trade ? { trade } : {}),
     };
     if (existing) {
       await admin.from("setter_calls").update(row).eq("id", existing.id);
