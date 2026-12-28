@@ -15,6 +15,7 @@ import { createInvoice, emailInvoice, issueDealInvoices } from "@/lib/invoices";
 import { emailConfigured } from "@/lib/email";
 import { getGhlConfig, saveGhlConfig, syncGhl, ghl, pushOutcomeToGhl } from "@/lib/ghl";
 import { emailSignInLink, makeSignInLink } from "@/lib/staff/login-link";
+import { META_API_VERSION, getMetaCapiConfig, runMetaCapi, saveMetaCapiConfig } from "@/lib/metaCapi";
 import { cal, getConfig, getStored, pickCloser, saveConfig, syncUpcoming, type CalendlyConfig } from "@/lib/calendly";
 import type { ShiftRow, StaffRow } from "@/lib/staff/types";
 import type { StaffRole, PaymentType } from "@/lib/staff/types";
@@ -706,6 +707,41 @@ export async function connectGhl(formData: FormData) {
   if (error) back("/settings", "error", `Couldn't connect GoHighLevel: ${error}`);
   revalidatePath("/", "layout");
   back("/settings", "ok", `GoHighLevel connected. ${count} booking${count === 1 ? "" : "s"} read from the Apex Sales Call calendar.`);
+}
+
+export async function connectMetaCapi(formData: FormData) {
+  await requireRole("admin");
+  const admin = createAdminClient();
+  const prev = await getMetaCapiConfig(admin);
+  const token = str(formData, "token") || prev?.token || "";
+  const dataset_id = str(formData, "dataset_id");
+  if (!token || !/^\d+$/.test(dataset_id)) back("/settings", "error", "Paste the Conversions API token and check the dataset ID.");
+  // Prove the token can see this dataset before saving anything.
+  const res = await fetch(`https://graph.facebook.com/${META_API_VERSION}/${dataset_id}?fields=id,name&access_token=${encodeURIComponent(token)}`, { cache: "no-store" });
+  if (!res.ok) back("/settings", "error", `Meta refused the token: ${(await res.text()).slice(0, 200)}`);
+  await saveMetaCapiConfig(admin, { token, dataset_id, connected_at: prev?.connected_at ?? new Date().toISOString(), last_error: null });
+  revalidatePath("/settings");
+  back("/settings", "ok", "Meta connected. Call outcomes go to Meta every hour from now on.");
+}
+
+export async function sendMetaCapiTest(formData: FormData) {
+  await requireRole("admin");
+  const code = str(formData, "test_code");
+  if (!/^TEST\w+$/i.test(code)) back("/settings", "error", "The test code starts with TEST.");
+  let r: Awaited<ReturnType<typeof runMetaCapi>> | null = null;
+  let failed = "";
+  try {
+    r = await runMetaCapi(createAdminClient(), { testEventCode: code });
+  } catch (e) {
+    failed = e instanceof Error ? e.message : "unknown error";
+  }
+  if (failed || !r) back("/settings", "error", `Test failed: ${failed}`);
+  if (r!.error) back("/settings", "error", r!.error);
+  back(
+    "/settings",
+    "ok",
+    r!.due === 0 ? "Nothing is due in the last 7 days, so there was nothing to test with." : `Sent ${r!.sent} test event${r!.sent === 1 ? "" : "s"}; Meta received ${r!.events_received ?? 0}. Check the Test events tab.`,
+  );
 }
 
 export async function syncGhlNow() {

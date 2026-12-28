@@ -5,7 +5,8 @@ import { getGhlConfig } from "@/lib/ghl";
 import { headers } from "next/headers";
 import { fmtDateTime } from "@/lib/staff/dates";
 import type { ShiftRow, StaffRow } from "@/lib/staff/types";
-import { connectCalendly, connectGhl, reapplyShifts, saveShift, syncCalendly, syncGhlNow } from "../../actions";
+import { connectCalendly, connectGhl, connectMetaCapi, reapplyShifts, saveShift, sendMetaCapiTest, syncCalendly, syncGhlNow } from "../../actions";
+import { DEFAULT_DATASET_ID, getMetaCapiConfig } from "@/lib/metaCapi";
 import { SubmitButton } from "@/components/staff/SubmitButton";
 import { Badge, Card, Field, Notice, PageHeader, SectionTitle, inputCls } from "@/components/staff/ui";
 
@@ -18,6 +19,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: { o
   const admin = createAdminClient();
   const config = await getConfig(admin);
   const ghlConfig = await getGhlConfig(admin);
+  const metaConfig = await getMetaCapiConfig(admin);
   const h = headers();
   const siteHost = h.get("x-forwarded-host") ?? h.get("host");
   const hasSavedToken = Boolean((await getStored(admin))?.token);
@@ -85,6 +87,63 @@ export default async function SettingsPage({ searchParams }: { searchParams: { o
               Appointment Status changed) and add a <b className="text-zinc-800">Webhook</b> action, POST to:
             </p>
             <input readOnly value={`https://${siteHost}/api/ghl/webhook?key=${ghlConfig.webhook_key}`} className={`${inputCls} mt-2 font-mono text-xs`} />
+          </details>
+        ) : null}
+      </Card>
+
+      <SectionTitle>Meta: send call outcomes back to the ads</SectionTitle>
+      <Card className="mb-8">
+        <p className="text-sm text-zinc-600">
+          Every hour the portal tells Meta who <b className="text-zinc-800">picked up</b> Wisdom&apos;s setter call, who{" "}
+          <b className="text-zinc-800">booked</b> a sales call, who <b className="text-zinc-800">showed</b> and who became a{" "}
+          <b className="text-zinc-800">client</b>, so the ads find more people like them. Each event is sent once. Only scrambled
+          (hashed) phone numbers and emails leave the portal.
+        </p>
+        <div className="mt-3 flex flex-wrap items-center gap-3">
+          {metaConfig ? (
+            <>
+              <Badge tone={metaConfig.last_error ? "bad" : "good"}>{metaConfig.last_error ? "Error" : "Connected"}</Badge>
+              <span className="text-sm text-zinc-600">
+                {metaConfig.last_run_at ? `last run ${fmtDateTime(metaConfig.last_run_at)} (${metaConfig.last_sent ?? 0} sent)` : "not run yet"}
+                {metaConfig.last_error ? ` · ${metaConfig.last_error}` : ""}
+              </span>
+            </>
+          ) : (
+            <Badge tone="bad">Not connected</Badge>
+          )}
+        </div>
+        <details className="mt-3 rounded-xl border border-zinc-200 p-3" open={!metaConfig}>
+          <summary className="cursor-pointer text-sm font-medium text-emerald-700">{metaConfig ? "Change token" : "Connect Meta"}</summary>
+          <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-zinc-600">
+            <li>In Meta <b className="text-zinc-800">Events Manager</b> open the dataset <b className="text-zinc-800">Apoex Leads pixel</b> (882413908252680).</li>
+            <li>Go to <b className="text-zinc-800">Settings → Conversions API → Generate access token</b> and copy it.</li>
+            <li>Paste it below. It is checked with Meta before it is saved, and never shown again.</li>
+          </ol>
+          <form action={connectMetaCapi} className="mt-4 grid gap-3 sm:grid-cols-3">
+            <Field label="Access token">
+              <input name="token" type="password" autoComplete="off" className={inputCls} placeholder={metaConfig ? "(saved — leave blank to keep)" : "EAA…"} />
+            </Field>
+            <Field label="Dataset ID">
+              <input name="dataset_id" required defaultValue={metaConfig?.dataset_id ?? DEFAULT_DATASET_ID} className={inputCls} />
+            </Field>
+            <div className="flex items-end">
+              <SubmitButton pendingText="Checking…">{metaConfig ? "Save" : "Connect"}</SubmitButton>
+            </div>
+          </form>
+        </details>
+        {metaConfig ? (
+          <details className="mt-3 rounded-xl border border-zinc-200 p-3">
+            <summary className="cursor-pointer text-sm font-medium text-zinc-700">Send a test</summary>
+            <p className="mt-2 text-sm text-zinc-600">
+              In Events Manager open the dataset, then <b className="text-zinc-800">Test events</b>, and copy the test code (TEST…). The
+              events due now go to that tab only: they don&apos;t count towards the ads and aren&apos;t marked as sent.
+            </p>
+            <form action={sendMetaCapiTest} className="mt-3 grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
+              <Field label="Test code">
+                <input name="test_code" required className={inputCls} placeholder="TEST12345" />
+              </Field>
+              <SubmitButton pendingText="Sending…">Send test</SubmitButton>
+            </form>
           </details>
         ) : null}
       </Card>
