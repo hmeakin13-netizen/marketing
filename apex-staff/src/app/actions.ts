@@ -716,12 +716,29 @@ export async function connectMetaCapi(formData: FormData) {
   const token = str(formData, "token") || prev?.token || "";
   const dataset_id = str(formData, "dataset_id");
   if (!token || !/^\d+$/.test(dataset_id)) back("/settings", "error", "Paste the Conversions API token and check the dataset ID.");
-  // Prove the token can see this dataset before saving anything.
+  // Check the token with Meta before saving. A Conversions API token made in Events Manager
+  // may only send events, so Meta can refuse to let it read the dataset (error #100/#10/#200).
+  // That is not a bad token: save it and let "Send test" prove it. Only a dead token (#190) is refused.
   const res = await fetch(`https://graph.facebook.com/${META_API_VERSION}/${dataset_id}?fields=id,name&access_token=${encodeURIComponent(token)}`, { cache: "no-store" });
-  if (!res.ok) back("/settings", "error", `Meta refused the token: ${(await res.text()).slice(0, 200)}`);
+  let readBlocked = false;
+  if (!res.ok) {
+    const text = await res.text();
+    let code: number | undefined;
+    try {
+      code = (JSON.parse(text) as { error?: { code?: number } }).error?.code;
+    } catch {}
+    if (code === 100 || code === 10 || code === 200) readBlocked = true;
+    else back("/settings", "error", `Meta refused the token: ${text.slice(0, 200)}`);
+  }
   await saveMetaCapiConfig(admin, { token, dataset_id, connected_at: prev?.connected_at ?? new Date().toISOString(), last_error: null });
   revalidatePath("/settings");
-  back("/settings", "ok", "Meta connected. Call outcomes go to Meta every hour from now on.");
+  back(
+    "/settings",
+    "ok",
+    readBlocked
+      ? "Meta token saved. This token can only send events, so it couldn't be checked by reading the dataset: use Send test below to prove it works."
+      : "Meta connected. Call outcomes go to Meta every hour from now on.",
+  );
 }
 
 export async function sendMetaCapiTest(formData: FormData) {
