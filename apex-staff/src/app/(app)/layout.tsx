@@ -26,6 +26,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
   if (admin) {
     // Questions for Harry live on their own page; the sidebar shows how many are waiting, open or shut.
     items.push({ href: "/questions", label: "Questions", icon: "?", group: TODAY, badge: await waitingQuestions() });
+    items.push({ href: "/money", label: "When to move money", icon: "£", group: TODAY });
   }
 
   if (manager) items.push({ href: "/scoreboard", label: "Scoreboard", icon: "▦", group: CLIENTS });
